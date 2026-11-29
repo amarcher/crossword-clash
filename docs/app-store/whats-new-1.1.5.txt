@@ -1,0 +1,3 @@
+Stats follow the daily you pick: head-to-head with friends and the days-solved calendar now show the Mini, Midi, Large or Daily Plus on their own.
+
+On iPad and Mac, the menu fits on one screen, and Race friends, Friends and Join open as dialogs.
