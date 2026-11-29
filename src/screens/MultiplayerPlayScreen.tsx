@@ -513,6 +513,7 @@ export function MultiplayerPlayScreen() {
                       players={multiplayerPlayers}
                       totalCells={totalWhiteCells}
                       isComplete={gameComplete}
+                      coop={isCoop}
                       clueCountsByPlayer={clueCountsByPlayer}
                       totalClues={puzzle.clues.length}
                     />
@@ -554,6 +555,7 @@ export function MultiplayerPlayScreen() {
                 players={multiplayerPlayers}
                 totalCells={totalWhiteCells}
                 isComplete={gameComplete}
+                coop={isCoop}
               />
             )}
           </div>

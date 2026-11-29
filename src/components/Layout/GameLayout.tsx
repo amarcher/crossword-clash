@@ -12,6 +12,12 @@ interface GameLayoutProps {
   clues: ReactNode;
   mobileClueBar?: ReactNode;
   keyboard?: ReactNode;
+  /**
+   * The apps only: what stands in for the clue column where it is hidden (a
+   * phone, or a short landscape screen), at the foot of the screen. The
+   * website runs `clues` under the grid instead, so it never shows this.
+   */
+  footer?: ReactNode;
 }
 
 /**
@@ -23,7 +29,7 @@ interface GameLayoutProps {
  * always a keyboard: the in-app keys and the button that brings them back are
  * never drawn, so the board does not resize at the first key press.
  */
-export function NativeGameLayout({ header, grid, clues, mobileClueBar, keyboard }: GameLayoutProps) {
+export function NativeGameLayout({ header, grid, clues, mobileClueBar, keyboard, footer }: GameLayoutProps) {
   const { t } = useTranslation();
   const mac = isMacApp();
   const used = useHardwareKeyboard();
@@ -36,6 +42,7 @@ export function NativeGameLayout({ header, grid, clues, mobileClueBar, keyboard 
         <aside className="native-game-clues">{clues}</aside>
       </main>
       <footer className="native-game-controls">
+        {footer && <div className="native-game-footer">{footer}</div>}
         {mobileClueBar}
         {mac ? null : hardware && keyboard ? (
           <div className="native-keyboard-toggle">

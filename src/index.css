@@ -162,6 +162,8 @@
   --native-grid-size: min(100cqw, 100cqh);
 }
 .native-game-clues { display: none; }
+/* The clue column's stand-in (GameLayout's footer): shown exactly where the column is not. */
+.native-game-footer { background: var(--color-canvas); padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
 /* The edge keys' press areas reach 40px past the keys (below); clipped here, or they
    make the fixed layout 36px wider than the screen and a focus scrolls it sideways
    (seen at the iPhone Duo's inner width, 2026-11-20). */
@@ -240,6 +242,7 @@
 .native-clue-sheet ul { overscroll-behavior: contain; }
 @media (min-width: 768px) {
   .native-game-clues { display: block; width: clamp(220px, 28vw, 380px); padding: 12px; min-height: 0; overflow: hidden; }
+  .native-game-footer { display: none; }
   /* With the clue list on screen and a physical keyboard (Tab, Space, arrows), the clue bar only repeats the list. */
   .native-game-layout[data-keyboard="hardware"] .native-clue-bar { display: none; }
 }
@@ -266,6 +269,7 @@
   .native-game-header { grid-column: 1 / -1; }
   .native-game-main { padding-bottom: env(safe-area-inset-bottom); }
   .native-game-clues { display: none; }
+  .native-game-footer { display: block; }
   .native-game-controls { align-self: end; }
   .native-game-layout[data-keyboard="hardware"] .native-clue-bar { display: flex; }
   .native-clue-bar, .native-clue-bar > button { min-height: 48px; }

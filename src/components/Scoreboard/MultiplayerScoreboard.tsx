@@ -8,6 +8,8 @@ interface MultiplayerScoreboardProps {
   isComplete: boolean;
   clueCountsByPlayer?: Map<string, number>;
   totalClues?: number;
+  /** A co-op room: everyone solved it together, so nobody is crowned. */
+  coop?: boolean;
 }
 
 export function MultiplayerScoreboard({
@@ -16,6 +18,7 @@ export function MultiplayerScoreboard({
   isComplete,
   clueCountsByPlayer,
   totalClues,
+  coop = false,
 }: MultiplayerScoreboardProps) {
   const { t } = useTranslation();
   const totalScore = players.reduce((sum, p) => sum + p.score, 0);
@@ -67,7 +70,7 @@ export function MultiplayerScoreboard({
                 style={{ backgroundColor: player.color }}
               />
               <span className="text-sm font-medium text-neutral-700 flex-1 truncate">
-                {isComplete && i === 0 && ranked[0].score > (ranked[1]?.score ?? 0) ? "🏆 " : ""}
+                {isComplete && !coop && i === 0 && ranked[0].score > (ranked[1]?.score ?? 0) ? "🏆 " : ""}
                 <PlusName userId={player.userId}>{player.displayName}</PlusName>
               </span>
               <span className="text-sm text-neutral-400 tabular-nums">
@@ -83,12 +86,13 @@ export function MultiplayerScoreboard({
       {isComplete && (
         <div className="text-center py-3 px-4 rounded-lg bg-green-50 border border-green-200">
           <p className="text-green-700 font-bold text-lg">{t('scoreboard.puzzleComplete')}</p>
-          {ranked.length > 1 && ranked[0].score > ranked[1].score && (
+          {coop && ranked.length > 1 && <p className="text-green-600 text-sm mt-1">{t('completion.coopSolved')}</p>}
+          {!coop && ranked.length > 1 && ranked[0].score > ranked[1].score && (
             <p className="text-green-600 text-sm mt-1">
               {t('scoreboard.wins', { name: ranked[0].displayName })}
             </p>
           )}
-          {ranked.length > 1 && ranked[0].score === ranked[1].score && (
+          {!coop && ranked.length > 1 && ranked[0].score === ranked[1].score && (
             <p className="text-green-600 text-sm mt-1">{t('scoreboard.tie')}</p>
           )}
         </div>
