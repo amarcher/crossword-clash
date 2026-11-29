@@ -7,6 +7,7 @@
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "./supabaseClient";
 import { analyticsAllowed } from "./consentStore";
+import { isTestDevice } from "./testDevice";
 import type { PlaySessionRecord } from "./playInsights";
 
 let accessToken: string | null = null;
@@ -26,6 +27,7 @@ export function watchPlayInsightsAuth(): void {
 
 /** The apps have no consent banner; on the web, follow the visitor's analytics choice. */
 export function playInsightsAllowed(): boolean {
+  if (isTestDevice()) return false;
   return import.meta.env.MODE === "mobile" || analyticsAllowed();
 }
 

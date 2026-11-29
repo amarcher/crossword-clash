@@ -14,6 +14,7 @@ import type { User } from "@supabase/supabase-js";
 import { fetchRaceVisibility } from "./race";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "./supabaseClient";
+import { isTestDevice } from "./testDevice";
 import { dayKey, puzzleIdentity } from "./soloStats";
 import { DAILY_SLOTS, currentDailyPuzzle, type DailySlot } from "./dailyFeed";
 import type { Puzzle } from "../types/puzzle";
@@ -219,8 +220,9 @@ export function boardPostsFrom(origin: string, native: boolean): boolean {
   return native || BOARD_ORIGINS.includes(origin);
 }
 
-/** Whether this page posts to the board — production and the apps only. */
+/** Whether this page posts to the board — production and the apps only, never a test device. */
 export function boardPostsHere(): boolean {
+  if (isTestDevice()) return false;
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return boardPostsFrom(origin, Capacitor.isNativePlatform());
 }

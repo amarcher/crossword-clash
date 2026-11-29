@@ -82,7 +82,13 @@
           gtag('consent', 'update', { analytics_storage: c.analytics ? 'granted' : 'denied', ad_storage: a, ad_user_data: a, ad_personalization: a });
         }
       } catch (e) {}
-      gtag('config', 'G-0DNSC7RPSN');
+      // A device marked for testing (src/lib/testDevice.ts) never starts analytics.
+      var testDevice = false;
+      try {
+        var q = new URLSearchParams(location.search).get('test');
+        testDevice = q === '1' || (q !== '0' && localStorage.getItem('crossword-clash:test-device') === '1');
+      } catch (e) {}
+      if (!testDevice) gtag('config', 'G-0DNSC7RPSN');
     </script>
   </head>
   <body>

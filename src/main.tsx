@@ -16,6 +16,7 @@ import { Capacitor } from "@capacitor/core";
 import { isMacApp } from "./lib/platform";
 import { startDeviceData } from "./lib/deviceData";
 import { supabase } from "./lib/supabaseClient";
+import { noteTestFlag } from "./lib/testDevice";
 
 document.documentElement.classList.toggle("native-app", Capacitor.isNativePlatform());
 document.documentElement.classList.toggle("mac-app", isMacApp());
@@ -34,6 +35,9 @@ i18n.on("languageChanged", (lng) => {
 window.addEventListener("vite:preloadError", (event) => {
   if (reloadOnceForChunkError()) event.preventDefault();
 });
+
+// `?test=1` marks this device for testing, `?test=0` clears it (lib/testDevice).
+noteTestFlag(window.location.search);
 
 initErrorReporting();
 

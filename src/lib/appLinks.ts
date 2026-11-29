@@ -14,6 +14,7 @@
  * module namespace ever sits in a promise (a Capacitor plugin object answers
  * `then`, see nativePluginProxy.test.ts).
  */
+import { noteTestFlag } from "./testDevice";
 
 /** The hosts whose links the apps claim; anything else is left alone. */
 export const APP_LINK_HOSTS = ["crosswordclash.com", "www.crosswordclash.com"];
@@ -77,6 +78,12 @@ export function startAppLinks(handle: (target: AppLinkTarget) => void): () => vo
   let launchUrl: string | null = null;
   const open = (url: string | null | undefined) => {
     if (stopped || !url) return;
+    // A link with ?test=1 marks an app install for testing (lib/testDevice), e.g. on a simulator.
+    try {
+      noteTestFlag(new URL(url).search);
+    } catch {
+      // Not a URL: nothing to note.
+    }
     const target = appLinkTarget(url);
     if (target) handle(target);
   };
