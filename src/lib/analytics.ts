@@ -13,6 +13,7 @@
  * No-ops safely when gtag is absent (dev without the GA script, tests, or an
  * ad-blocker). Never throws.
  */
+import { isTestDevice } from "./testDevice";
 
 type GtagFn = (...args: unknown[]) => void;
 
@@ -146,7 +147,7 @@ export type AnalyticsEvent =
 type EventParams = Record<string, string | number | boolean | undefined>;
 
 function gtag(): GtagFn | undefined {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined" || isTestDevice()) return undefined;
   return window.gtag;
 }
 

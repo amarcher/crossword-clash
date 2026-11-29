@@ -29,6 +29,8 @@ vi.mock("./supabaseClient", () => ({ supabase: { from: (table: string) => chain(
 
 let native = false;
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native } }));
+let testDevice = false;
+vi.mock("./testDevice", () => ({ isTestDevice: () => testDevice }));
 
 const { submitDailyResult, updateDailyDisplayName, boardPostsHere } = await import("./dailyLeaderboard");
 
@@ -42,6 +44,7 @@ beforeEach(() => {
   calls.length = 0;
   results = [];
   native = false;
+  testDevice = false;
 });
 
 afterEach(() => {
@@ -64,6 +67,13 @@ describe("board posting by origin", () => {
     expect(boardPostsHere()).toBe(true);
     await submitDailyResult(finish);
     expect(calls.some((c) => c.op === "upsert")).toBe(true);
+  });
+
+  it("never posts from a device marked for testing, even in the app", () => {
+    native = true;
+    testDevice = true;
+    servedFrom("capacitor://localhost");
+    expect(boardPostsHere()).toBe(false);
   });
 
   it("never replaces a time the player already has for the day, even a slower one: the first solve stands", async () => {
