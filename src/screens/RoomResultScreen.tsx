@@ -111,9 +111,9 @@ export function RoomResultScreen({ puzzle }: { puzzle: Puzzle }) {
   }, [dailySlot, navigate]);
   const totalCells = useMemo(() => puzzle.cells.flat().filter((c) => c.solution !== null).length, [puzzle]);
 
-  const side = room && (
-    <div className="flex flex-col gap-3 md:h-full md:gap-4">
-      <MultiplayerScoreboard players={room.players} totalCells={totalCells} isComplete clueCountsByPlayer={clueCounts} totalClues={puzzle.clues.length} />
+  const standings = room && (
+    <>
+      <MultiplayerScoreboard players={room.players} totalCells={totalCells} isComplete clueCountsByPlayer={clueCounts} totalClues={puzzle.clues.length} coop={room.coop} />
       <div className="grid grid-cols-2 gap-2 [&>*:only-child]:col-span-2">
         {replay && (
           <Button variant="soft" onClick={() => { track("room_replay_opened", { placement: "result" }); setReplayOpen(true); }}>
@@ -125,6 +125,11 @@ export function RoomResultScreen({ puzzle }: { puzzle: Puzzle }) {
           {t("menu.dailyPlaySolo")}
         </Button>
       </div>
+    </>
+  );
+  const side = room && (
+    <div className="flex flex-col gap-3 md:h-full md:gap-4">
+      {standings}
       <div className="min-h-0 flex-1">
         <CluePanel clues={puzzle.clues} activeClue={activeClue} onClueClick={setActiveClue} completedClues={completedClues} completedCluesByPlayer={cluesByPlayer} playerColorMap={colors} />
       </div>
@@ -159,6 +164,7 @@ export function RoomResultScreen({ puzzle }: { puzzle: Puzzle }) {
             <CrosswordGrid puzzle={puzzle} playerCells={cells} selectedCell={null} highlightedCells={highlighted} onCellClick={NOOP} playerColorMap={colors} completedClues={completedClues} interactive={false} />
           </div>
         }
+        footer={standings && <div className="flex flex-col gap-3">{standings}</div>}
         clues={side ?? <div aria-hidden="true" className="h-40 animate-pulse rounded-2xl bg-surface-sunken motion-reduce:animate-none" />}
       />
       {room && (
