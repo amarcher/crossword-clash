@@ -95,9 +95,9 @@ function answerOf(p, clue) {
 const SLOW = [["2026-11-12", "2D", 47], ["2026-11-05", "2D", 41], ["2026-11-12", "13A", 38], ["2026-11-11", "2D", 34], ["2026-11-03", "2D", 31], ["2026-11-03", "4D", 29], ["2026-11-09", "4D", 26]];
 const H2H = [["maya", 12, 7, 4, 1], ["theo", 9, 5, 4, 0], ["priya", 7, 3, 4, 0]];
 export async function stageStats(page) {
-  const rows = (slot) => H2H.map(([username, played, wins, losses, ties], i) => ({ friend_id: uid(100 + i), username, slot, played, wins, losses, ties }));
-  await page.route("**/rest/v1/rpc/my_head_to_head_by_slot*", (r) => r.fulfill({ json: ["mini", "midi", "large"].flatMap(rows) }));
-  await page.route("**/rest/v1/rpc/my_head_to_head?*", (r) => r.fulfill({ json: rows(undefined).map(({ slot, ...h }) => h) }));
+  const rows = H2H.map(([username, played, wins, losses, ties], i) => ({ friend_id: uid(100 + i), username, played, wins, losses, ties }));
+  await page.route("**/rest/v1/rpc/my_head_to_head_by_slot*", (r) => r.fulfill({ json: ["mini", "midi", "large"].flatMap((slot) => rows.map((h) => ({ ...h, slot }))) }));
+  await page.route("**/rest/v1/rpc/my_head_to_head?*", (r) => r.fulfill({ json: rows }));
   await page.route("**/rest/v1/rpc/my_slow_clues_for*", (r) => r.fulfill({ json: SLOW.map(([day, clue, seconds]) => {
     const p = feed(day, "mini");
     const list = p.clues[clue.endsWith("D") ? "down" : "across"];
