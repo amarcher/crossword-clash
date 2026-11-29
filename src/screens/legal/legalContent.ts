@@ -385,9 +385,26 @@ const en: LegalContent = {
         ],
       },
       {
-        heading: "Delete your data",
+        heading: "Delete your account",
+        paragraphs: ["You can delete your account yourself, in the iOS or Android app or on crosswordclash.com, while signed in:"],
+        items: [
+          "Tap the round letter at the top of the screen (your account menu), then Your account.",
+          "At the bottom of the page, under Sign out, tap Delete account.",
+          "Tap Delete account again to confirm.",
+        ],
+      },
+      {
+        heading: "What deleting removes",
         paragraphs: [
-          "If you have an account, you can delete it from the account menu. To have the game, puzzle and leaderboard records tied to your anonymous ID deleted, email " + C + " with your display name and, if you have it, a room code. Deleting the app removes everything stored on your device.",
+          "Deleting is immediate and can't be undone. It removes your account and the email address and name Apple or Google shared with us, your username, solve history and streaks, saved puzzle progress, friends and invitations, notification settings, the puzzles you published and your Plus record, and cancels a Plus subscription bought on the website. Billing records and reports you filed are kept without your account attached.",
+          "A Plus subscription bought in the App Store or Google Play keeps billing until you cancel it there, so cancel it first in your store's subscription settings.",
+          "Can't sign in any more? Email " + C + " from the address on the account and we'll delete it for you.",
+        ],
+      },
+      {
+        heading: "Delete your data without an account",
+        paragraphs: [
+          "To have the game, puzzle and leaderboard records tied to your anonymous ID deleted, email " + C + " with your display name and, if you have it, a room code. Deleting the app removes everything stored on your device.",
         ],
       },
     ],
@@ -727,9 +744,26 @@ const es: LegalContent = {
         ],
       },
       {
-        heading: "Eliminar tus datos",
+        heading: "Eliminar tu cuenta",
+        paragraphs: ["Puedes eliminar tu cuenta tú mismo, en la app de iOS o Android o en crosswordclash.com, con la sesión iniciada:"],
+        items: [
+          "Toca la letra redonda de la parte superior de la pantalla (el menú de tu cuenta) y luego Tu cuenta.",
+          "Al final de la página, debajo de Cerrar sesión, toca Eliminar cuenta.",
+          "Vuelve a tocar Eliminar cuenta para confirmar.",
+        ],
+      },
+      {
+        heading: "Qué se elimina",
         paragraphs: [
-          "Si tienes una cuenta, puedes eliminarla desde el menú de la cuenta. Para que eliminemos los registros de partidas, crucigramas y clasificación vinculados a tu identificador anónimo, escribe a " + C + " con tu nombre visible y, si lo tienes, un código de sala. Eliminar la app borra todo lo guardado en tu dispositivo.",
+          "La eliminación es inmediata y no se puede deshacer. Borra tu cuenta y el correo y el nombre que Apple o Google nos compartieron, tu nombre de usuario, tu historial de partidas y rachas, el progreso guardado de tus crucigramas, tus amigos e invitaciones, tus ajustes de notificaciones, los crucigramas que publicaste y tu registro de Plus, y cancela una suscripción a Plus comprada en el sitio web. Los registros de facturación y los reportes que enviaste se conservan sin tu cuenta.",
+          "Una suscripción a Plus comprada en el App Store o Google Play se sigue cobrando hasta que la canceles allí, así que cancélala antes en los ajustes de suscripciones de tu tienda.",
+          "¿Ya no puedes iniciar sesión? Escribe a " + C + " desde el correo de la cuenta y la eliminaremos por ti.",
+        ],
+      },
+      {
+        heading: "Eliminar tus datos sin cuenta",
+        paragraphs: [
+          "Para que eliminemos los registros de partidas, crucigramas y clasificación vinculados a tu identificador anónimo, escribe a " + C + " con tu nombre visible y, si lo tienes, un código de sala. Eliminar la app borra todo lo guardado en tu dispositivo.",
         ],
       },
     ],
