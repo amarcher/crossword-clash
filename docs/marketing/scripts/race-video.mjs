@@ -6,13 +6,18 @@ import { mkdirSync, existsSync, readdirSync, rmSync, readFileSync } from "node:f
 import { createRequire } from "node:module";
 const require = createRequire(process.cwd() + "/");
 const { chromium } = require("@playwright/test");
-const ST = process.env.ST, WIDE = !!process.env.WIDE, OUT = ST + "/reel/" + (WIDE ? "frames-wide" : "frames");
+const ST = process.env.ST, WIDE = !!process.env.WIDE, OUT = ST + "/reel/" + (process.env.OUT_DIR ?? (WIDE ? "frames-wide" : "frames"));
 import { copyFileSync } from "node:fs";
-rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+// ONLY re-renders some frames into an existing render.
+if (!process.env.ONLY) rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
 const W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920, u = WIDE ? 10.8 : W / 100;
 const seq = (dir) => readdirSync(ST + "/frames/" + dir).filter((f) => f.endsWith(".jpg")).sort().map((f) => "frames/" + dir + "/" + f);
 const pick = seq("pick"), solve = seq("solve"), race = seq("race"), end = seq(process.env.END ?? (WIDE ? "end-w" : "end-v"));
 const at = (list, t) => list[Math.min(list.length - 1, Math.floor(t * list.length))];
+// The end card plays at its own speed, then holds its last frame for a second.
+// Its first six frames fade in from the reel's dark scene before it, so they show the seventh.
+const endAt = (f) => end[Math.min(end.length - 1, Math.max(6, f))];
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const out5 = (x) => 1 - Math.pow(1 - clamp(x), 5);
 const inOut = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -26,7 +31,7 @@ const SCENES = [
   { n: 120, kind: "phone", img: (t) => at(pick, t), title: "Pick whose<br>solve to race", sub: "Friends who solved this morning are ready when you are." },
   { n: 210, kind: "phone", img: (t) => at(solve, t), title: "Their squares fill<br>in as you go", sub: "On your own clock, whenever you play." },
   { n: 150, kind: "phone", img: (t) => at(race, t), title: "See who got<br>there first", sub: "Everyone's solve, replayed on one clock." },
-  { n: 105, kind: "copy", img: (t) => at(end, t) },
+  { n: 135, kind: "copy", img: (t, f) => endAt(f) },
 ];
 // The end card is the promo reel's (frames 751–855), so the backdrop drifts as if this were that reel.
 const G0 = 750 - SCENES.slice(0, -1).reduce((a, x) => a + x.n, 0);
@@ -50,8 +55,8 @@ const frameHtml = (s, f, g) => {
   const wrap = (inner) => `<div id="tile" style="position:fixed;inset:0;z-index:99999;width:${W}px;height:${H}px;overflow:hidden;background:#f4f6fa">${backdrop(g)}${inner}</div>`;
   if (s.kind === "title") {
     return wrap(`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:${ink};opacity:${gone}">
-      <div id="lg" data-lf="${Math.min(90, f * 2)}" style="width:${(WIDE ? 78 : 88) * u}px;aspect-ratio:1222/326"></div>
-      <div style="font:800 ${(s.end ? 9.4 : 8.2) * u}px/1.05 'Bricolage Grotesque Variable',sans-serif;letter-spacing:-.025em;margin-top:${(WIDE ? 4 : 5) * u}px;${rise(28, 3)}">${s.title}</div>
+      <div id="lg" data-lf="${Math.min(90, (s.end ? 0 : 36) + f * 2)}" style="width:${(WIDE ? 78 : 88) * u}px;aspect-ratio:1222/326"></div>
+      <div style="font:800 ${(s.end ? 9.4 : 8.2) * u}px/1.05 'Bricolage Grotesque Variable',sans-serif;letter-spacing:-.025em;margin-top:${(WIDE ? 4 : 5) * u}px;${rise(10, 3)}">${s.title}</div>
       ${s.end && BADGES ? `<div style="display:flex;gap:${3 * u}px;align-items:center;margin-top:${8 * u}px;${rise(42, 3)}"><img src="/__store/badges/app-store.svg" style="height:${11 * u}px"><img src="/__store/badges/google-play.png" style="height:${16.37 * u}px;margin:${-2.68 * u}px"></div>` : ""}
     </div>`);
   }
@@ -82,7 +87,7 @@ const only = process.env.ONLY?.split(",").map(Number);
 let g = 0;
 for (const s of SCENES) for (let f = 0; f < s.n; f++, g++) {
   if (only && !only.includes(g)) continue;
-  if (s.kind === "copy") { copyFileSync(ST + "/" + s.img(f / (s.n - 1)), OUT + "/" + String(g + 1).padStart(5, "0") + ".jpg"); continue; }
+  if (s.kind === "copy") { copyFileSync(ST + "/" + s.img(f / (s.n - 1), f), OUT + "/" + String(g + 1).padStart(5, "0") + ".jpg"); continue; }
   await page.evaluate(async (h) => { const old = document.getElementById("tile"); document.body.insertAdjacentHTML("beforeend", h); const all = document.querySelectorAll("#tile"); const fresh = all[all.length - 1]; const lg = fresh.querySelector("#lg"); if (lg) { lg.appendChild(window.__host); window.__anim.goToAndStop(Number(lg.dataset.lf), true); } await Promise.all([...fresh.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))); old?.remove(); }, frameHtml(s, f, g));
   for (let k = 0; ; k++) { try { await page.screenshot({ path: OUT + "/" + String(g + 1).padStart(5, "0") + ".jpg", type: "jpeg", quality: 92, timeout: 15000, clip: { x: 0, y: 0, width: W, height: H } }); break; } catch (e) { if (k >= 3) throw e; } }
 }

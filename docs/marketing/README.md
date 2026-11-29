@@ -11,7 +11,7 @@ Clash YouTube channel (`@crosswordclashapp`, channel ID
 | `crossword-clash-reel-wide-social.mp4` | The wide reel with both store badges, for social posts | Facebook only, see below |
 | `crossword-clash-studio-short.mp4` | The studio video, 1080×1920, 26.5 s | https://youtube.com/shorts/mI40utmWlug |
 | `crossword-clash-studio-wide.mp4` | The studio video, 1920×1080 | https://youtu.be/Gn352Mn2-XE |
-| `crossword-clash-race.mp4` | The race video, 1080×1920, 21.5 s, both store badges | not posted |
+| `crossword-clash-race.mp4` | The race video, 1080×1920, 22.5 s, both store badges | not posted |
 | `crossword-clash-race-wide.mp4` | The race video, 1920×1080, both store badges (Facebook, YouTube) | not posted |
 | `crossword-clash-race-wide-play.mp4` | The race video, 1920×1080, Google Play badge only (a Play listing video) | not posted |
 
@@ -66,8 +66,11 @@ for 1.1.4's race features: picking whose solve to race, their squares filling in
 on the racer's grid on the racer's clock, the finish against them, and The race
 replayed on the day's board. It closes on the promo reel's end card (that reel's
 frames 751 to 855, taken from its encoded file, the first six held on the
-seventh so the reel's dark-to-light fade does not show) and uses the reel's
-music, faded out over the last 1.5 s.
+seventh so the reel's dark-to-light fade does not show), holds its last frame
+for another second so the video ends on the badges, and uses the reel's music,
+faded out over the last 1.5 s. The opening starts with the logo already
+drawing: a player that shows the first frame once the video ends shows the
+logo, not a blank backdrop.
 
 - `race-video-cap.mjs` captures on the iPhone 6.9" size through
   `scripts/store-shots/cap.mjs` (which blocks every write that would reach the
@@ -81,11 +84,15 @@ music, faded out over the last 1.5 s.
 - `race-video.mjs` renders the frames (`WIDE=1` for 16:9, `END=end-wp` for the
   Play-only end card); the end-card frames are extracted with
   `ffmpeg -i crossword-clash-reel.mp4 -vf "select=gte(n\,750)" -fps_mode passthrough`.
-- Encoded as below with `-af "afade=t=out:st=20.0:d=1.5"`; each file is under
-  10 MB, so the same files go to the social uploads.
+- Encoded as below with `-af "apad,afade=t=out:st=21.0:d=1.5" -t 22.5`; each
+  file is under 10 MB, so the same files go to the social uploads.
 
-App Store previews may not show device frames, so these cuts are not App Store
-previews; one would be a full-screen cut of the same captures.
+An App Store preview may only use screen captures of the app (App Review
+Guideline 2.3.4), so these cuts are not previews. The preview is
+`../app-store/preview/iphone-race.mp4`: the same captures (picker, race,
+replay) full screen at 886×1920, 30 fps, 16.5 s, with the music, encoded with
+`-vf "scale=886:-2,crop=886:1920:0:(ih-1920)/2" -c:a aac -b:a 256k -ar 44100 -ac 2`.
+It is not uploaded; 1.1.5 was already in review, so it goes with the next version.
 
 ## Rebuilding
 
