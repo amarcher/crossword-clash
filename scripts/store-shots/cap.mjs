@@ -5,10 +5,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
-/** The day whose dailies the tiles show, and the day before it for The race. Before
- * changing them, read the new days' titles and clues: store art must not show another
- * company's trademark, and the room and the race put clues and answers on screen. */
-export const SHOW_DAY = process.env.STORE_SHOTS_DAY ?? "2026-11-16";
+/** The day whose dailies the menu shows (one with a Daily Plus drawing), the day whose
+ * large the room plays, and the day for The race. Before changing them, read the new
+ * days' titles and clues: store art must not show another company's trademark, and the
+ * room and the race put clues and answers on screen. */
+export const SHOW_DAY = process.env.STORE_SHOTS_DAY ?? "2026-11-27";
+export const ROOM_DAY = process.env.STORE_SHOTS_ROOM_DAY ?? "2026-11-16";
 export const RACE_DAY = process.env.STORE_SHOTS_RACE_DAY ?? "2026-11-15";
 
 /** Each store set: the capture viewport, the tile's pixel size and the folder it is kept in.
@@ -64,7 +66,7 @@ export async function open(url, as, device, out, opts = {}) {
   if (d.platform) await context.addInitScript((name) => { window.CapacitorCustomPlatform = { name }; }, d.platform);
   if (opts.init) await context.addInitScript(opts.init);
   // The clock keeps running from here, so timers and the room's realtime channel work.
-  await context.clock.install({ time: new Date(`${SHOW_DAY}T10:30:00`) });
+  await context.clock.install({ time: new Date(`${opts.day ?? SHOW_DAY}T10:30:00`) });
   const page = await context.newPage();
   // Native mode makes the app post daily times even from localhost (boardPostsHere);
   // no scene finishes a ranked solve today, and none added later may post one.

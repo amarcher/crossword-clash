@@ -75,7 +75,7 @@ export function BonusCard() {
 
   // The grid first in its box: the wide menu (index.css) sizes the box's first child and lays the padlock over it.
   const thumb = (box: string, badge: string, icon: string, frame?: boolean) => (
-    <div data-card-thumb={frame ? "" : undefined} className={`relative ${box}`}>
+    <div data-card-thumb={frame ? "" : undefined} data-card-stamp={frame ? undefined : ""} className={`relative ${box}`}>
       <MiniGridThumb puzzle={shapePuzzle(card)} solved={solved} className={plus ? "" : "opacity-60"} />
       {!plus && (
         <span className="absolute inset-0 grid place-items-center" aria-hidden="true">

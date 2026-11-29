@@ -1,8 +1,8 @@
 // The screens behind the store tiles: six that need no room, and a three-player room.
 import { copyFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { open, SHOW_DAY, RACE_DAY } from "./cap.mjs";
-import { feed, stageRace, stageBoard, stageCommunity, synthSolve } from "./stage.mjs";
+import { open, ROOM_DAY, RACE_DAY } from "./cap.mjs";
+import { feed, stageRace, stageBoard, stageCommunity, stageStats, synthSolve } from "./stage.mjs";
 
 const PRODUCTION = "https://crosswordclash.com";
 const draft = JSON.parse(readFileSync(new URL("./studio-draft.json", import.meta.url), "utf8"));
@@ -45,8 +45,12 @@ export async function captureScenes(url, dev, raw) {
   await session({}, [
     ["menu", async (s) => { await s.go("/menu"); await s.shot("menu"); }],
     ["board", async (s) => { await s.go("/daily/leaderboard/midi"); await s.shot("board"); }],
-    ["stats", async (s) => { await s.go("/stats"); await s.page.evaluate(() => window.scrollTo(0, 0)); await s.page.waitForTimeout(300); await s.shot("stats"); }],
     ["archive", async (s) => { await s.go("/archive"); await s.shot("archive"); }],
+  ]);
+
+  // Stats on the room day: the test account's solves run up to it.
+  await session({ day: ROOM_DAY }, [
+    ["stats", async (s) => { await stageStats(s.page); await s.go("/stats"); await s.page.evaluate(() => window.scrollTo(0, 0)); await s.page.waitForTimeout(300); await s.shot("stats"); }],
   ]);
 
   await session({ tight: true }, [
@@ -104,20 +108,20 @@ export async function captureScenes(url, dev, raw) {
   return { failed, studioFrom: local ? "this checkout" : PRODUCTION };
 }
 
-/** A real room on the showcase day's large, hosted on a TV and played by three test
+/** A real room on the room day's large, hosted on a TV and played by three test
  * players, captured a little past halfway. `seats` names the set that plays as the
  * Plus account and the one that plays as the free account (either may be missing);
  * phones fill the empty seats. Each run leaves one finished test room on production;
  * a run that fails closes its room instead. */
 export async function captureRoom(url, seats, raw) {
-  const p = feed(SHOW_DAY, "large");
+  const p = feed(ROOM_DAY, "large");
   const cast = [["plus", "Maya", seats.plus], ["free", "Theo", seats.free], ["anon", "Priya", undefined]];
   for (const [, , dev] of cast) if (dev) for (const f of ["room-mid", "tv-game-mid"]) rmSync(join(raw, dev, `${f}.png`), { force: true });
   const sessions = [];
   let tv = null;
   let finished = false;
   try {
-    tv = await open(url, "anon", "tv", join(raw, "tv"));
+    tv = await open(url, "anon", "tv", join(raw, "tv"), { day: ROOM_DAY });
     sessions.push(tv);
     await tv.go("/host");
     await tv.page.getByRole("button", { name: `Host ${p.title} on TV` }).click();
@@ -126,7 +130,7 @@ export async function captureRoom(url, seats, raw) {
 
     const players = [];
     for (const [as, name, dev] of cast) {
-      const s = await open(url, as, dev ?? "iphone", join(raw, dev ?? "filler"));
+      const s = await open(url, as, dev ?? "iphone", join(raw, dev ?? "filler"), { day: ROOM_DAY });
       sessions.push(s);
       await s.go("/join");
       const inputs = s.page.locator("input:visible");

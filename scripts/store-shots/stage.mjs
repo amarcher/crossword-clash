@@ -82,3 +82,26 @@ export async function stageCommunity(page) {
     await route.fulfill({ status: 200, headers: res.headers(), json: out });
   });
 }
+/** The answer to a clue ("12D") in a feed puzzle, read from its grid. */
+function answerOf(p, clue) {
+  const num = Number(clue.slice(0, -1)); const down = clue.endsWith("D");
+  let i = p.gridnums.indexOf(num); let out = "";
+  while (i >= 0 && i < p.grid.length && p.grid[i] !== "." && (down || Math.floor(i / p.W) === Math.floor(p.gridnums.indexOf(num) / p.W))) { out += p.grid[i]; i += down ? p.W : 1; }
+  return out;
+}
+/** Invented minis slowest clues, from real early-November minis whose clues name no
+ * brand, film, band or team (read them before changing one), and head-to-heads with
+ * the invented friends: the stats page's two lists on the Daily Mini tab. */
+const SLOW = [["2026-11-12", "2D", 47], ["2026-11-05", "2D", 41], ["2026-11-12", "13A", 38], ["2026-11-11", "2D", 34], ["2026-11-03", "2D", 31], ["2026-11-03", "4D", 29], ["2026-11-09", "4D", 26]];
+const H2H = [["maya", 12, 7, 4, 1], ["theo", 9, 5, 4, 0], ["priya", 7, 3, 4, 0]];
+export async function stageStats(page) {
+  const rows = H2H.map(([username, played, wins, losses, ties], i) => ({ friend_id: uid(100 + i), username, played, wins, losses, ties }));
+  await page.route("**/rest/v1/rpc/my_head_to_head_by_slot*", (r) => r.fulfill({ json: ["mini", "midi", "large"].flatMap((slot) => rows.map((h) => ({ ...h, slot }))) }));
+  await page.route("**/rest/v1/rpc/my_head_to_head?*", (r) => r.fulfill({ json: rows }));
+  await page.route("**/rest/v1/rpc/my_slow_clues_for*", (r) => r.fulfill({ json: SLOW.map(([day, clue, seconds]) => {
+    const p = feed(day, "mini");
+    const list = p.clues[clue.endsWith("D") ? "down" : "across"];
+    const text = list.find((c) => c.startsWith(`${clue.slice(0, -1)}. `)).replace(/^\d+\. /, "");
+    return { puzzle_title: p.title, clue, seconds, played_on: day, puzzle_key: null, clue_text: text, answer: answerOf(p, clue) };
+  }) }));
+}
