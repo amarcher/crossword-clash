@@ -166,6 +166,16 @@ Done by Claude, nothing submitted or rolled out:
 - **Data safety:** data is collected and is encrypted in transit; users can
   request deletion (Support page). Collected, not shared, required:
   - *Personal info → User IDs* (anonymous player ID), App functionality.
+  - *Personal info → Name* and *Email address* (what Apple or Google share
+    at sign-in; the name is the account label in `src/lib/account.ts`),
+    *Financial info → Purchase history* (the Plus entitlement record).
+    Collected, not shared, not ephemeral, optional, App functionality and
+    Account management. Added November 29, 2026 for 1.1.5 after Play's
+    pre-review check flagged "Email address not declared" on bundle 45.
+    The same change set *Data collection and security* to account creation
+    by **OAuth** (it had said the app allows no accounts) with
+    `https://crosswordclash.com/support` as the delete-account link, and
+    "No" to deleting some data without deleting the account.
   - *App activity → Other user-generated content* (display name), App
     functionality.
   - *App activity → Other actions* (game progress, leaderboard times), App
