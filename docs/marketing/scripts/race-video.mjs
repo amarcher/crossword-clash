@@ -61,9 +61,12 @@ const frameHtml = (s, f, g) => {
     </div>`);
   }
   const chip = s.plus ? `<div style="display:inline-block;background:#f5bd2c;color:#141a26;font:800 ${2.7 * u}px 'Figtree Variable',sans-serif;letter-spacing:.14em;padding:${0.9 * u}px ${2.2 * u}px;border-radius:999px;margin-bottom:${2.2 * u}px">CROSSWORD CLASH PLUS</div><br>` : "";
-  // The phone holds still once it has risen in: a slow zoom made the grid swim as letters went in.
-  const a = out5((f - 3) / 26);
-  const cardStyle = `opacity:${Math.min(a * 1.5, 1) * gone};transform:translateY(${(1 - a) * 16 * u - exit * 3 * u}px) scale(${0.94 + 0.06 * a});transform-origin:50% 0;will-change:transform`;
+  // The phone rises in once and holds one place until the last phone scene ends: only the
+  // titles change between them. A zoom, or a fresh rise per scene, made the grid swim as
+  // letters went in.
+  const k = SCENES.indexOf(s), fromPhone = SCENES[k - 1]?.kind === "phone", toPhone = SCENES[k + 1]?.kind === "phone";
+  const a = fromPhone ? 1 : out5((f - 3) / 26), cardExit = toPhone ? 0 : exit;
+  const cardStyle = `opacity:${Math.min(a * 1.5, 1) * (1 - cardExit)};transform:translateY(${(1 - a) * 16 * u - cardExit * 3 * u}px) scale(${0.94 + 0.06 * a});transform-origin:50% 0;will-change:transform`;
   const body = `<div style="display:flex;justify-content:center;${cardStyle}">${device(s.img(t), WIDE ? 39 : 70, WIDE ? 4 : 7, WIDE ? 0.75 : 1.2)}</div>`;
   if (WIDE) return wrap(`<div style="position:absolute;inset:0;display:flex;align-items:center;color:${ink}">
       <div style="flex:none;width:${88 * u}px;box-sizing:border-box;padding-left:${12 * u}px;position:relative;z-index:2">
@@ -74,7 +77,7 @@ const frameHtml = (s, f, g) => {
     </div>`);
   return wrap(`<div style="position:relative;z-index:2;text-align:center;padding:${8 * u}px ${6 * u}px ${5 * u}px;color:${ink}">
       <div style="${rise(0, 3)}"><div style="font:800 ${9.6 * u}px/1.02 'Bricolage Grotesque Variable',sans-serif;letter-spacing:-.025em">${s.title}</div></div>
-      <div style="font:500 ${3.9 * u}px/1.3 'Figtree Variable',sans-serif;margin-top:${2.4 * u}px;color:${soft};text-wrap:balance;${rise(5, 3)}">${s.sub}</div>
+      <div style="font:500 ${3.9 * u}px/1.3 'Figtree Variable',sans-serif;margin-top:${2.4 * u}px;height:${2 * 1.3 * 3.9 * u}px;color:${soft};text-wrap:balance;${rise(5, 3)}">${s.sub}</div>
     </div>${body}`);
 };
 const browser = await chromium.launch({ channel: "chrome" });
