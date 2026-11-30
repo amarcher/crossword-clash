@@ -61,8 +61,9 @@ const frameHtml = (s, f, g) => {
     </div>`);
   }
   const chip = s.plus ? `<div style="display:inline-block;background:#f5bd2c;color:#141a26;font:800 ${2.7 * u}px 'Figtree Variable',sans-serif;letter-spacing:.14em;padding:${0.9 * u}px ${2.2 * u}px;border-radius:999px;margin-bottom:${2.2 * u}px">CROSSWORD CLASH PLUS</div><br>` : "";
-  const a = out5((f - 3) / 26), zoom = 1 + 0.03 * t;
-  const cardStyle = `opacity:${Math.min(a * 1.5, 1) * gone};transform:translateY(${(1 - a) * 16 * u - exit * 3 * u}px) scale(${(0.94 + 0.06 * a) * zoom});transform-origin:50% 0;will-change:transform`;
+  // The phone holds still once it has risen in: a slow zoom made the grid swim as letters went in.
+  const a = out5((f - 3) / 26);
+  const cardStyle = `opacity:${Math.min(a * 1.5, 1) * gone};transform:translateY(${(1 - a) * 16 * u - exit * 3 * u}px) scale(${0.94 + 0.06 * a});transform-origin:50% 0;will-change:transform`;
   const body = `<div style="display:flex;justify-content:center;${cardStyle}">${device(s.img(t), WIDE ? 39 : 70, WIDE ? 4 : 7, WIDE ? 0.75 : 1.2)}</div>`;
   if (WIDE) return wrap(`<div style="position:absolute;inset:0;display:flex;align-items:center;color:${ink}">
       <div style="flex:none;width:${88 * u}px;box-sizing:border-box;padding-left:${12 * u}px;position:relative;z-index:2">
