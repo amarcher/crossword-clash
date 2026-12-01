@@ -348,6 +348,8 @@ describe("ArchiveScreen (/archive)", () => {
     repairOffer = { day: yesterday, streak: 12 };
     accountState = { available: true, ready: true, user: { id: "me" }, plus: true, plusReady: true, openAccount, openPaywall };
     const first = renderScreen();
+    // The screen opened on the missed day's month, which on the 1st is last month.
+    shownMonth = monthOf(yesterday);
     const row = await screen.findByTestId("archive-repair");
     expect(row.textContent).toContain("Repair your 12-day streak");
     expect(row.textContent).toContain("Solve any of this day's puzzles today");
