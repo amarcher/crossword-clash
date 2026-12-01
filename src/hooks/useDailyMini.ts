@@ -1,9 +1,38 @@
 import { useEffect, useState } from "react";
 import { useHydrated } from "../lib/hydration";
-import { todaysDailySlot } from "../lib/dailyLeaderboard";
+import { todayKey, todaysDailySlot } from "../lib/dailyLeaderboard";
 import { DAILY_SLOTS, knownDailyPuzzle, refreshDailyPuzzle, resolveDailyPuzzle, type DailySlot } from "../lib/dailyFeed";
 import type { DailyMini } from "../lib/dailyMinis";
 import type { Puzzle } from "../types/puzzle";
+
+/** How often an open page checks whether the local day has changed. */
+const DAY_CHECK_MS = 60_000;
+
+/**
+ * The local calendar day, kept current while the page stays open: re-read
+ * when the page comes back to the foreground and once a minute. An app left
+ * in the background overnight is the same mounted menu the next evening, and
+ * without this it went on showing yesterday's dailies (solved, if the player
+ * had solved them) until the app was restarted.
+ */
+export function useToday(): string {
+  const [day, setDay] = useState(() => todayKey());
+  useEffect(() => {
+    const check = () => setDay(todayKey());
+    check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    const timer = setInterval(check, DAY_CHECK_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+      clearInterval(timer);
+    };
+  }, []);
+  return day;
+}
 
 /**
  * Today's puzzle in a daily slot. Undefined only while the feed is being
@@ -17,10 +46,12 @@ export function useDailyPuzzle(slot: DailySlot): DailyMini | null | undefined {
   const hydrated = useHydrated();
   const [daily, setDaily] = useState<DailyMini | null | undefined>(() => (hydrated ? knownDailyPuzzle(slot) : undefined));
   const unknown = daily === undefined;
+  const day = useToday();
 
   useEffect(() => {
     // Re-read synchronously on a slot change so the previous slot's puzzle
-    // never shows under the new slot's name.
+    // never shows under the new slot's name, and on a new day so yesterday's
+    // puzzle never stands in for today's.
     const ready = knownDailyPuzzle(slot);
     setDaily(ready);
     let alive = true;
@@ -39,7 +70,7 @@ export function useDailyPuzzle(slot: DailySlot): DailyMini | null | undefined {
     return () => {
       alive = false;
     };
-  }, [slot, unknown]);
+  }, [slot, unknown, day]);
 
   return daily;
 }
@@ -62,6 +93,7 @@ export function useTodaysDailySlot(
   puzzle: Pick<Puzzle, "title" | "width" | "height" | "cells"> | null,
 ): DailySlot | null {
   const [slot, setSlot] = useState(() => todaysDailySlot(puzzle));
+  const day = useToday();
 
   useEffect(() => {
     let alive = true;
@@ -72,7 +104,7 @@ export function useTodaysDailySlot(
     return () => {
       alive = false;
     };
-  }, [puzzle]);
+  }, [puzzle, day]);
 
   return slot;
 }
