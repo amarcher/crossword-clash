@@ -27,6 +27,7 @@ const widths = flag("width", "390,700,820,1100,1440,1700").split(",").map(Number
 const budget = Number(flag("budget", "0.001"));
 const settle = Number(flag("wait", "5000"));
 let url = flag("url", null);
+const CONCURRENCY = Number(flag("parallel", "3"));
 const today = new Date().toLocaleDateString("en-CA");
 const ROUTES = [
   "/", "/menu", "/account", "/archive", "/stats", "/race", "/race/friends", "/join", "/pick-puzzle",
@@ -101,9 +102,10 @@ const worst = new Map(); // route → { [state@width]: score }
 const failures = [];
 try {
   const browser = await chromium.launch({ channel: "chrome" });
-  await Promise.all(
-    states.flatMap((as) =>
-      widths.map(async (width) => {
+  // A few browsers at a time: eighteen at once starved the dev server, and reads
+  // slower than any visitor's ran past the pages' wait and showed as shifts.
+  const jobs = states.flatMap((as) => widths.map((width) => ({ as, width })));
+  const run = async ({ as, width }) => {
         const auth = await session(as);
         const context = await browser.newContext({ viewport: { width, height: width < 700 ? 844 : 900 } });
         if (auth) await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${ref}-auth-token`, JSON.stringify(auth)]);
@@ -112,16 +114,23 @@ try {
         for (const route of routes) {
           await page.goto(url + route, { waitUntil: "load" });
           await page.waitForTimeout(settle);
-          const shifts = await page.evaluate(() => window.__shifts);
+          // A page that sends the visitor elsewhere (a link for Plus only, a finished room) is measured where it lands.
+          const shifts = await page.evaluate(() => window.__shifts).catch(async () => {
+            await page.waitForLoadState("load");
+            await page.waitForTimeout(settle);
+            return page.evaluate(() => window.__shifts);
+          });
           const score = shifts.reduce((sum, s) => sum + s.value, 0);
           if (!worst.has(route)) worst.set(route, {});
           worst.get(route)[`${as}@${width}`] = score;
           if (score > budget) failures.push({ route, as, width, score, shifts });
         }
         await context.close();
-      }),
-    ),
-  );
+  };
+  const queue = [...jobs];
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+    while (queue.length) await run(queue.shift());
+  }));
   await browser.close();
 } finally {
   server?.kill();

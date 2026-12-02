@@ -28,7 +28,7 @@ vi.mock("../contexts/GameContext", () => ({ useGame: () => game, loadSavedSessio
 
 let bestTimes: Record<string, number> = {};
 let repairOffer: { day: string; streak: number } | null = null;
-vi.mock("../hooks/useSolveHistory", () => ({ useBestTimes: () => bestTimes, useRepairOffer: () => repairOffer }));
+vi.mock("../hooks/useSolveHistory", () => ({ useBestTimes: () => bestTimes, useRepairOffer: () => repairOffer, useSolveHistory: () => ({ loading: false }) }));
 
 // null = no AccountProvider (nothing locked); set per test to gate.
 const openAccount = vi.fn();

@@ -49,8 +49,11 @@ export function SpectatorScreen() {
             className="w-full rounded-xl border border-stage-line bg-stage-raised p-3 text-center font-mono text-3xl font-bold tracking-widest text-gold-400 placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           />
           <button disabled={entry.length !== 6 || !user} className={buttonClass("primary", "lg", "w-full")}>{t("spectator.join")}</button>
-          {code && loading && user && <p role="status" className="text-slate-300">{t("playing.reconnecting")}</p>}
-          {(error || (!authLoading && !user)) && <p role="alert" className="text-gold-400">{t("spectator.error")}</p>}
+          {/* One line kept for the status or the error, so the centred form never moves when either arrives. */}
+          <div className="min-h-[1.5em]">
+            {code && loading && user && <p role="status" className="text-slate-300">{t("playing.reconnecting")}</p>}
+            {(error || (!authLoading && !user)) && <p role="alert" className="text-gold-400">{t("spectator.error")}</p>}
+          </div>
         </form>
         <TransitionLink className="tv-t-md inline-flex min-h-11 items-center text-slate-300 underline underline-offset-4 hover:text-white" to="/menu">{t("completion.backToMenu")}</TransitionLink>
       </TVScreen>

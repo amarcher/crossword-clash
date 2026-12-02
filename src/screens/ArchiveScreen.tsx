@@ -11,7 +11,7 @@ import { PlusNudge } from "../components/Plus/PlusNudge";
 import { BonusArchive } from "../components/Plus/BonusArchive";
 import { useMaybeAccount } from "../contexts/AccountContext";
 import { useGame, loadSavedSession } from "../contexts/GameContext";
-import { useBestTimes, useRepairOffer } from "../hooks/useSolveHistory";
+import { useBestTimes, useRepairOffer, useSolveHistory } from "../hooks/useSolveHistory";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
 import { track } from "../lib/analytics";
 import { ShapeThumb } from "../components/ui/ShapeThumb";
@@ -103,7 +103,8 @@ export function ArchiveScreen() {
   // archiveWindowFor). Where no account can be offered (the apps, offline
   // builds) nothing is locked — a lock with no key would be a dead end.
   const account = useMaybeAccount();
-  const accountSettled = useSettled(accountKnown(account));
+  // The calendar's marks come from the solve history: it waits for that too, so the day panel under it never re-lays out.
+  const historyLoading = useSolveHistory().loading;
   const window = archiveWindowFor({
     plusOn: plusEnabled(),
     available: !!account?.available,
@@ -116,6 +117,8 @@ export function ArchiveScreen() {
 
   // The route's lazy() warmed the index, so this is normally known on the first render.
   const [entries, setEntries] = useState<DailyIndexEntry[] | null | undefined>(() => knownPublishedIndex(today) ?? undefined);
+  // And the index: a streak repair on offer moves the selection to its day once the index names it.
+  const accountSettled = useSettled(accountKnown(account) && !historyLoading && entries !== undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -543,7 +546,7 @@ export function ArchiveScreen() {
           </>
         )}
         {/* Picking for a room lists only what can be picked. */}
-        {!roomPick && <BonusArchive />}
+        {accountSettled && !roomPick && <BonusArchive />}
       </div>
     </PageShell>
   );
