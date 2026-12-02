@@ -196,14 +196,14 @@ function RouteDialogFrame({ onClose, children }: { onClose: () => void; children
   return (
     <RouteDialogContext.Provider value={value}>
       <div className="fixed inset-0 z-[60] flex items-center justify-center overscroll-contain p-8">
-        <div data-testid="route-dialog-backdrop" className="lf-fade-in absolute inset-0 bg-stage/55 backdrop-blur-[3px]" onClick={() => closeRef.current()} />
+        <div data-testid="route-dialog-backdrop" className="ov-scrim absolute inset-0" onClick={() => closeRef.current()} />
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="lf-pop-in relative flex max-h-full max-w-full flex-col overflow-hidden rounded-[1.25rem] bg-canvas shadow-overlay ring-1 ring-black/10 focus:outline-none"
+          className="ov-dialog relative flex max-h-full max-w-full flex-col overflow-hidden rounded-3xl bg-canvas shadow-overlay focus:outline-none"
         >
           {children}
         </div>

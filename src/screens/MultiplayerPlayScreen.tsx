@@ -6,7 +6,7 @@ import { useBeforeUnload } from "../hooks/useBeforeUnload";
 import QRCode from "react-qr-code";
 import { CrosswordGrid, useGridNavigation } from "../components/CrosswordGrid";
 import { ActiveClueCard, CluePanel } from "../components/CluePanel";
-import { buttonClass } from "../components/ui";
+import { buttonClass, Presence } from "../components/ui";
 import { MobileClueBar, MobileClueSheet } from "../components/ClueBar";
 import { GameLayout } from "../components/Layout/GameLayout";
 import { PuzzleKeyboard } from "../components/CrosswordGrid/PuzzleKeyboard";
@@ -597,9 +597,9 @@ export function MultiplayerPlayScreen() {
             : undefined
         }
       />
-      {replayOpen && roomReplay && (
+      <Presence>{replayOpen && roomReplay && (
         <RoomReplayDialog puzzle={puzzle} replay={roomReplay} players={playerResults ?? []} playerColorMap={playerColorMap ?? {}} onClose={() => setReplayOpen(false)} />
-      )}
+      )}</Presence>
     </>
   );
 }

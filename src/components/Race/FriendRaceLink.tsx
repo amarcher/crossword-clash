@@ -8,6 +8,7 @@ import type { RaceSolve } from "../../lib/friendRace";
 import { loadViewerRace } from "../../lib/viewerRace";
 import { track } from "../../lib/analytics";
 import type { Puzzle, PuzzleRef } from "../../types/puzzle";
+import { Presence } from "../ui";
 
 // Loaded on the first tap: the menu carries the link, not the race.
 const FriendRaceDialog = lazy(() => import("./FriendRaceDialog").then((m) => ({ default: m.FriendRaceDialog })));
@@ -66,11 +67,11 @@ export function FriendRaceLink({ puzzle, puzzleKey, seconds, shareRef, placement
         {loading ? <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Flag className="size-4 shrink-0" aria-hidden="true" />}
         <span className="min-w-0 truncate">{t("friendRace.short", { count: friends.length, name: friends[0].username })}</span>
       </button>
-      {race && (
+      <Presence>{race && (
         <Suspense fallback={null}>
           <FriendRaceDialog puzzle={puzzle} solves={race.solves} letters={race.letters} shareRef={shareRef} onClose={() => setRace(null)} />
         </Suspense>
-      )}
+      )}</Presence>
     </>
   );
 }

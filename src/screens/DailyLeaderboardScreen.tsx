@@ -6,7 +6,7 @@ import { PageShell, type ShellWidth } from "../components/PageShell";
 import { BoardSignForm } from "../components/BoardSignForm";
 import { BoardJoinPrompt } from "../components/BoardJoinPrompt";
 import { useBoardJoin } from "../hooks/useBoardJoin";
-import { Button, Card, Eyebrow } from "../components/ui";
+import { Button, Card, Eyebrow, Presence } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useRaceName } from "../hooks/useRaceName";
 import { useGame } from "../contexts/GameContext";
@@ -705,8 +705,8 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
           )}
         </div>
       )}
-      {theRace && <FriendRaceDialog puzzle={theRace.puzzle} solves={theRace.solves} letters={theRace.letters} shareRef={{ day, slot }} onClose={() => setTheRace(null)} />}
-      {watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}
+      <Presence>{theRace && <FriendRaceDialog puzzle={theRace.puzzle} solves={theRace.solves} letters={theRace.letters} shareRef={{ day, slot }} onClose={() => setTheRace(null)} />}</Presence>
+      <Presence>{watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}</Presence>
     </section>
   );
 }

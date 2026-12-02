@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CalendarX2, Loader2, Timer } from "lucide-react";
-import { Button, Card, MiniGridThumb, TransitionLink } from "../components/ui";
+import { Button, Card, MiniGridThumb, Presence, TransitionLink } from "../components/ui";
 import { PlusBadge } from "../components/ui/PlusBadge";
 import { FlowPage } from "../components/Flow";
 import { SharedRace } from "../components/Race/SharedRace";
@@ -191,7 +191,7 @@ export function BonusLinkScreen() {
           {!plus && <p className="text-center text-sm text-balance text-muted">{t("bonusLink.pitch")}</p>}
         </div>
       </Card>
-      {watching && !plus && ghost && (
+      <Presence>{watching && !plus && ghost && (
         <Suspense fallback={null}>
           <FriendRaceDialog
             puzzle={board}
@@ -203,7 +203,7 @@ export function BonusLinkScreen() {
             onClose={close}
           />
         </Suspense>
-      )}
+      )}</Presence>
       {watching && race && (
         <SharedRace
           puzzle={board}

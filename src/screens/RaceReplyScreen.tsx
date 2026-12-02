@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Flag, Loader2, PlayCircle, Reply } from "lucide-react";
-import { Button, Card, TransitionLink, buttonClass } from "../components/ui";
+import { Button, buttonClass, Card, Presence, TransitionLink } from "../components/ui";
 import { FlowPage } from "../components/Flow";
 import { ReplayDialog, type ReplaySolve } from "../components/Race/ReplayDialog";
 import { replyPuzzleLabel, replyVerdict } from "../components/Race/RaceRepliesCard";
@@ -130,7 +130,7 @@ export function RaceReplyScreen() {
           </TransitionLink>
         )}
       </Card>
-      {watching && solves.length > 0 && puzzle && <ReplayDialog puzzle={puzzle} solves={solves} onClose={() => setWatching(false)} />}
+      <Presence>{watching && solves.length > 0 && puzzle && <ReplayDialog puzzle={puzzle} solves={solves} onClose={() => setWatching(false)} />}</Presence>
     </FlowPage>
   );
 }

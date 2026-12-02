@@ -7,7 +7,7 @@ import { TVLayout } from "../../components/Layout/TVLayout";
 import { TVCluePanel } from "../../components/Layout/TVCluePanel";
 import { TVJoinCard } from "../../components/Layout/TVJoinCard";
 import { TVScoreboard } from "../../components/Layout/TVScoreboard";
-import { buttonClass } from "../../components/ui";
+import { buttonClass, Presence } from "../../components/ui";
 import { CompletionModal } from "../../components/CompletionModal";
 import { TTSMuteButton, TTSSettingsModal } from "../../components/TTSControls";
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
@@ -218,9 +218,9 @@ export function HostSpectateScreen() {
         }
         darkMode
       />
-      {replayOpen && roomReplay && puzzle && (
+      <Presence>{replayOpen && roomReplay && puzzle && (
         <RoomReplayDialog puzzle={puzzle} replay={roomReplay} players={playerResults} playerColorMap={playerColorMap} darkMode onClose={() => setReplayOpen(false)} />
-      )}
+      )}</Presence>
     </>
   );
 }

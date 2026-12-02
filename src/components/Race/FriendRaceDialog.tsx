@@ -216,8 +216,8 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
 
   return (
     <div className="fixed inset-0 z-[65] flex items-end justify-center overscroll-contain sm:items-center" style={{ padding: "max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))" }}>
-      <div className="lf-fade-in absolute inset-0 bg-stage/60 backdrop-blur-[2px]" onClick={onClose} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="lf-pop-in relative flex max-h-full w-full max-w-md flex-col sm:max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-overlay">
+      <div className="ov-scrim absolute inset-0" onClick={onClose} />
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="ov-dialog relative flex max-h-full w-full max-w-md flex-col sm:max-w-3xl overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-overlay">
         <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-4">
           <div className="flex items-start gap-1">
             <div className="min-w-0 flex-1">

@@ -9,7 +9,7 @@ import { GameLayout } from "../components/Layout/GameLayout";
 import { MultiplayerScoreboard } from "../components/Scoreboard/MultiplayerScoreboard";
 import { RoomReplayDialog } from "../components/Race/RoomReplayDialog";
 import { AccountControl } from "../components/Account/AccountControl";
-import { Button } from "../components/ui";
+import { Button, Presence } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useGame } from "../contexts/GameContext";
 import { useTodaysDailySlot } from "../hooks/useDailyMini";
@@ -192,7 +192,7 @@ export function RoomResultScreen({ puzzle }: { puzzle: Puzzle }) {
           onWatchRoomReplay={replay ? () => setReplayOpen(true) : undefined}
         />
       )}
-      {room && replay && replayOpen && <RoomReplayDialog puzzle={puzzle} replay={replay} players={results} playerColorMap={colors} onClose={() => setReplayOpen(false)} />}
+      <Presence>{room && replay && replayOpen && <RoomReplayDialog puzzle={puzzle} replay={replay} players={results} playerColorMap={colors} onClose={() => setReplayOpen(false)} />}</Presence>
     </>
   );
 }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { displayTheme } from "../../lib/dailyFeed";
 import { useTranslation } from "react-i18next";
 import { CalendarDays, ChartLine, ChevronRight, Flag, Flame, Newspaper, PlayCircle, Swords, Trophy, UserRound, X, type LucideIcon } from "lucide-react";
-import { buttonClass, PlusName } from "../ui";
+import { buttonClass, PlusName, Presence } from "../ui";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { formatDuration } from "../../lib/soloStats";
 import {
@@ -421,8 +421,6 @@ export function CompletionModal({
     [challengePuzzle, linkRef, refDaily, shareSeconds, shareDaily, shareStreak, shareStanding, playerCells, wrongCells, playerColors, t, i18n.language, isMultiplayer, replayId, sharedWho],
   );
 
-  if (!open) return null;
-
   const hasNextUp = !!nextUp && nextUp.length > 0 && !!onNextUp;
 
   const bg = darkMode ? "bg-stage-raised ring-1 ring-stage-line" : "bg-surface";
@@ -469,7 +467,9 @@ export function CompletionModal({
         </div>
   );
 
+  // <Presence> keeps the closed screen on while it animates out.
   return (
+    <Presence>{open && (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center"
       // In the apps the dialog sits outside #root's padding, so it keeps clear of the status bar itself.
@@ -482,7 +482,7 @@ export function CompletionModal({
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-stage/60 backdrop-blur-[2px]"
+        className="ov-scrim absolute inset-0"
         onPointerDown={() => { pressedOutside.current = true; }}
         onClick={() => {
           if (!pressedOutside.current) return;
@@ -498,7 +498,7 @@ export function CompletionModal({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className={`modal-enter scroll-quiet outline-none relative z-20 w-full max-w-md md:max-w-3xl max-h-[min(96dvh,100%)] overflow-y-auto overscroll-contain rounded-3xl ${bg} shadow-overlay p-5 sm:p-6`}
+        className={`ov-dialog ov-dialog-slow ov-stagger scroll-quiet outline-none relative z-20 w-full max-w-md md:max-w-3xl max-h-[min(96dvh,100%)] overflow-y-auto overscroll-contain rounded-3xl ${bg} shadow-overlay p-5 sm:p-6`}
         role="dialog"
         aria-modal="true"
         aria-label={t('completion.ariaLabel')}
@@ -523,7 +523,7 @@ export function CompletionModal({
 
         {/* Trophy and title share a line: the dialog is meant to fit a screen without scrolling (Andrew, 2026-11-20). */}
         <div className={`flex items-center justify-center gap-3 ${isMultiplayer ? "mb-1" : "mb-3"}`}>
-          <span className={`trophy-pulse grid size-10 shrink-0 place-items-center rounded-full ${darkMode ? "bg-gold-500/15" : "bg-gold-50 ring-1 ring-gold-100"}`}>
+          <span className={`ov-pop grid size-10 shrink-0 place-items-center rounded-full ${darkMode ? "bg-gold-500/15" : "bg-gold-50 ring-1 ring-gold-100"}`}>
             <Trophy className="size-5 text-gold-500" strokeWidth={2} aria-hidden="true" />
           </span>
           <h2 className={`font-display text-2xl font-bold tracking-tight ${text}`}>
@@ -955,6 +955,7 @@ export function CompletionModal({
         </div>
       </div>
     </div>
+    )}</Presence>
   );
 }
 

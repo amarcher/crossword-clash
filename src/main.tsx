@@ -20,6 +20,8 @@ import { noteTestFlag } from "./lib/testDevice";
 
 document.documentElement.classList.toggle("native-app", Capacitor.isNativePlatform());
 document.documentElement.classList.toggle("mac-app", isMacApp());
+// Blur behind dialogs costs frames on older Android phones: the scrim goes flat there (index.css, .ov-scrim).
+document.documentElement.classList.toggle("android", Capacitor.getPlatform() === "android" || /Android/.test(navigator.userAgent));
 
 // Keep <html lang> in sync with the active language
 document.documentElement.lang = i18n.language;

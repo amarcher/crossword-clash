@@ -16,9 +16,9 @@ export function SoloPause({ title, seconds, error, idle = false, onResume, onExi
   useFocusTrap(ref, onExit);
   return (
     <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="solo-pause-title"
-      className="fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto bg-canvas p-6"
+      className="ov-fade fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto bg-canvas p-6"
       style={{ paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}>
-      <div className="w-full max-w-sm text-center">
+      <div className="ov-dialog w-full max-w-sm text-center">
         <Pause className="mx-auto mb-5 size-8 text-brand-600" aria-hidden="true" />
         <h1 id="solo-pause-title" className="font-display text-3xl font-bold text-ink">{t("soloPause.paused")}</h1>
         <p className="mt-3 break-words text-lg font-semibold text-ink">{title}</p>
