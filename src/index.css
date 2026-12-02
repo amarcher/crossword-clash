@@ -81,9 +81,30 @@
   --color-stage-raised: #171e2f;
   --color-stage-line: #273047;
 
+  /* Elevation (Andrew, 2026-12-02): 0 flat (canvas, board), 1 card, 2 raised
+     (hover, banners, a sticky bar with content under it), 3 popover (menus,
+     selects, toasts: a 1px ring holds the edge), 4 modal (dialogs and sheets,
+     over the scrim). `overlay` is level 4 under its older name. */
   --shadow-card: 0 1px 2px rgb(20 26 38 / 0.04), 0 1px 1px rgb(20 26 38 / 0.03);
   --shadow-raised: 0 1px 2px rgb(20 26 38 / 0.05), 0 8px 24px -8px rgb(20 26 38 / 0.12);
-  --shadow-overlay: 0 24px 64px -16px rgb(20 26 38 / 0.35);
+  --shadow-popover: 0 0 0 1px rgb(20 26 38 / 0.06), 0 4px 8px -2px rgb(20 26 38 / 0.1), 0 14px 28px -6px rgb(20 26 38 / 0.18);
+  --shadow-overlay: 0 0 0 1px rgb(20 26 38 / 0.05), 0 10px 20px -6px rgb(20 26 38 / 0.16), 0 28px 60px -12px rgb(20 26 38 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.7);
+  /* The one shade behind every modal (seven tints were in use). */
+  --color-scrim: rgb(14 19 32 / 0.44);
+}
+
+/* Motion (Andrew, 2026-12-02; the rules are in CLAUDE.md, "Motion"). Entrances
+   ease out, exits ease in at about 65% of the time, things moving on screen
+   use `move`, and the spring is kept for small celebrations. */
+:root {
+  --dur-instant: 90ms;
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 340ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @layer base {
@@ -430,57 +451,6 @@ select,
   background: linear-gradient(to bottom left, var(--color-brand-500) 50%, transparent 50%);
 }
 
-/* Completion modal — scale-up + fade-in */
-@keyframes modal-enter {
-  0% {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.modal-enter {
-  animation: modal-enter 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* Trophy pulse — gentle scale pulse */
-@keyframes trophy-pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.15);
-  }
-}
-
-.trophy-pulse {
-  animation: trophy-pulse 1.5s ease-in-out 3;
-}
-
-/* Primary call-to-action on the completion modal — a gentle glow that settles,
-   drawing the eye to "Play Again" without nagging. */
-@keyframes cta-primary-glow {
-  0% {
-    box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3),
-      0 0 0 0 rgba(59, 130, 246, 0.5);
-  }
-  60% {
-    box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3),
-      0 0 0 8px rgba(59, 130, 246, 0);
-  }
-  100% {
-    box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3),
-      0 0 0 0 rgba(59, 130, 246, 0);
-  }
-}
-
-.cta-primary {
-  animation: cta-primary-glow 1.6s ease-out 2;
-}
-
 /* Lockout countdown pulse */
 @keyframes lockout-pulse {
   0%, 100% {
@@ -498,9 +468,6 @@ select,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal-enter,
-  .trophy-pulse,
-  .cta-primary,
   .lockout-pulse {
     animation: none;
   }
@@ -524,6 +491,47 @@ select,
 @keyframes bounce-up {
   0%, 100% { transform: translateY(0); opacity: 0.9; }
   50% { transform: translateY(-10px); opacity: 1; }
+}
+
+/* Overlays. Every modal is a scrim plus a panel; <Presence> keeps it on
+   screen after it closes, marked data-presence="closed", until the exit
+   below has run (it waits for the animations named *-out). Dialogs rise a
+   little from the middle and settle; the completion screen does the same,
+   slower, with its rows following (Andrew chose calm over a bounce). */
+.ov-scrim {
+  background: var(--color-scrim);
+  backdrop-filter: blur(2px);
+  animation: ov-fade-in var(--dur-base) var(--ease-enter) both;
+}
+/* Blur costs frames on older Android phones (Andrew, 2026-12-02). */
+.android .ov-scrim { backdrop-filter: none; }
+/* A veil that is not a scrim (the start gates' light canvas, the pause screen) fades the same way. */
+.ov-fade { animation: ov-fade-in var(--dur-base) var(--ease-enter) both; }
+.ov-dialog { animation: ov-dialog-in var(--dur-base) var(--ease-enter) both; }
+.ov-dialog-slow { animation-duration: var(--dur-slow); }
+[data-presence="closed"] .ov-scrim { animation: ov-fade-out var(--dur-fast) var(--ease-exit) both; }
+[data-presence="closed"] .ov-fade { animation: ov-fade-out var(--dur-fast) var(--ease-exit) both; }
+[data-presence="closed"] .ov-dialog { animation: ov-dialog-out var(--dur-fast) var(--ease-exit) both; }
+.ov-stagger > * { animation: ov-rise var(--dur-base) var(--ease-enter) both; animation-delay: calc(180ms + var(--ov-i, 0) * 45ms); }
+.ov-stagger > :nth-child(2) { --ov-i: 1; }
+.ov-stagger > :nth-child(3) { --ov-i: 2; }
+.ov-stagger > :nth-child(4) { --ov-i: 3; }
+.ov-stagger > :nth-child(5) { --ov-i: 4; }
+.ov-stagger > :nth-child(6) { --ov-i: 5; }
+.ov-stagger > :nth-child(7) { --ov-i: 6; }
+.ov-stagger > :nth-child(n + 8) { --ov-i: 7; }
+.ov-pop { animation: ov-pop 420ms var(--ease-spring) 140ms both; }
+@keyframes ov-fade-in { from { opacity: 0; } }
+@keyframes ov-fade-out { to { opacity: 0; } }
+@keyframes ov-dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes ov-dialog-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes ov-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ov-pop { from { opacity: 0; transform: scale(0.4); } }
+/* Reduced motion keeps the feedback as a short fade: a popup is still seen
+   opening and closing, nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .ov-dialog, .ov-stagger > *, .ov-pop { animation-name: ov-fade-in; animation-delay: 0ms; }
+  [data-presence="closed"] .ov-dialog { animation-name: ov-fade-out; }
 }
 
 /* library facelift */

@@ -64,13 +64,13 @@ export function ReportDialog({ puzzleId, onClose }: ReportDialogProps) {
         paddingLeft: "max(1rem, env(safe-area-inset-left))",
       }}
     >
-      <div data-testid="report-backdrop" className="lf-fade-in absolute inset-0 bg-stage/60 backdrop-blur-[2px]" onClick={onClose} />
+      <div data-testid="report-backdrop" className="ov-scrim absolute inset-0" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="lf-pop-in scroll-quiet relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-6 text-ink shadow-overlay"
+        className="ov-dialog scroll-quiet relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface p-6 text-ink shadow-overlay"
       >
         <div className="flex items-start gap-3.5">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold-50 text-gold-700">

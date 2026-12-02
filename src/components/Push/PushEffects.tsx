@@ -5,7 +5,7 @@ import { useMaybeAccount } from "../../contexts/AccountContext";
 import { Bell } from "lucide-react";
 import { checkPushPermission, DAILY_FINISH_CLOSED_EVENT, enablePush, fetchPushPrefs, pushAvailable, registerPushToken, savePushPrefs, startPushTaps } from "../../lib/push";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
-import { Button } from "../ui";
+import { Button, Presence } from "../ui";
 import { track } from "../../lib/analytics";
 
 /** localStorage: set once the first-open ask has been answered (or was found unnecessary) on this device. */
@@ -145,7 +145,7 @@ export function PushEffects() {
     [navigate],
   );
 
-  return ask ? <PushAsk which={ask} onAnswer={answer} /> : null;
+  return <Presence>{ask && <PushAsk which={ask} onAnswer={answer} />}</Presence>;
 }
 
 /** Our own question before the OS sheet. Not now sits left; the yes is the one filled button, on the right. */
@@ -155,8 +155,9 @@ function PushAsk({ which, onAnswer }: { which: Ask; onAnswer: (yes: boolean) => 
   useFocusTrap(ref, () => onAnswer(false));
   const first = which === "first";
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-5">
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="push-ask-title" className="modal-enter w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-overlay outline-none">
+    <div className="fixed inset-0 z-50 grid place-items-center p-5">
+      <div className="ov-scrim absolute inset-0" />
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="push-ask-title" className="ov-dialog relative w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-overlay outline-none">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
           <Bell className="size-7" aria-hidden="true" />
         </span>

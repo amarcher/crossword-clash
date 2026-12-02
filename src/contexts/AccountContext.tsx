@@ -10,6 +10,7 @@ import { checkoutReturn, reconcileEntitlements, withoutCheckoutParam } from "../
 import { nativePurchaseAvailable, syncNativePurchaseUser } from "../lib/nativePurchase";
 import { plusEnabled, type PlusFeature } from "../lib/plus";
 import { track } from "../lib/analytics";
+import { Presence } from "../components/ui";
 
 export interface OpenAccountOptions {
   /**
@@ -173,7 +174,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   return (
     <AccountContext.Provider value={value}>
       {children}
-      {sheet && available && (
+      <Presence>{sheet && available && (
         <AccountSheet
           account={value}
           initialView={sheet.view}
@@ -183,7 +184,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           onClose={close}
           onSignedIn={() => setJustReturned(true)}
         />
-      )}
+      )}</Presence>
     </AccountContext.Provider>
   );
 }

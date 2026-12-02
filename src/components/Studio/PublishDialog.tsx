@@ -346,13 +346,13 @@ export function PublishDialog({ state, dispatch, user, existing, onClose, onChan
         paddingLeft: "max(1rem, env(safe-area-inset-left))",
       }}
     >
-      <div data-testid="publish-backdrop" className="lf-fade-in absolute inset-0 bg-stage/60 backdrop-blur-[2px]" onClick={onClose} />
+      <div data-testid="publish-backdrop" className="ov-scrim absolute inset-0" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="lf-pop-in scroll-quiet relative max-h-full w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-6 text-ink shadow-overlay"
+        className="ov-dialog scroll-quiet relative max-h-full w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface p-6 text-ink shadow-overlay"
       >
         <div className="flex items-start gap-3.5">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">

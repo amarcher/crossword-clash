@@ -8,7 +8,7 @@ import { TVSegmented } from "../../components/Layout/TVSegmented";
 import { TTSSettingsModal } from "../../components/TTSControls";
 import { unlockNarratorAudio } from "../../lib/narrator/audioUnlock";
 import { track } from "../../lib/analytics";
-import { buttonClass, MiniGridThumb } from "../../components/ui";
+import { buttonClass, MiniGridThumb, Presence } from "../../components/ui";
 import { RoomStartGate } from "../../components/RoomStartGate";
 import { useRoomSolves } from "../../hooks/useRoomSolves";
 import { priorSolveChip } from "../../lib/roomSolves";
@@ -42,9 +42,9 @@ export function HostLobbyScreen() {
 
   return (
     <div className="tv-stage">
-      {multiplayer.startsAtMs !== null && host.puzzle && (
+      <Presence>{multiplayer.startsAtMs !== null && host.puzzle && (
         <RoomStartGate tv puzzle={host.puzzle} startsAtMs={multiplayer.startsAtMs} onCancel={multiplayer.cancelStart} />
-      )}
+      )}</Presence>
       <div className="tv-lobby">
         {/* Join column */}
         <section className="tv-card tv-lobby-join flex min-h-0 flex-col items-center justify-between text-center" style={{ padding: "calc(var(--u) * 2)" }}>

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, PlayCircle } from "lucide-react";
-import { Button } from "../ui";
+import { Button, Presence } from "../ui";
 import { useAuth } from "../../contexts/AuthContext";
 import { useGame } from "../../contexts/GameContext";
 import { useBestTimes } from "../../hooks/useSolveHistory";
@@ -68,7 +68,7 @@ export function WatchSolveButton({ puzzle, puzzleKey, friendId, friendName }: { 
         {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4" aria-hidden="true" />}
         {t(failed ? "race.watchRetry" : "race.watchSolve")}
       </Button>
-      {race && (
+      <Presence>{race && (
         <Suspense fallback={null}>
           <FriendRaceDialog
             puzzle={puzzle}
@@ -78,7 +78,7 @@ export function WatchSolveButton({ puzzle, puzzleKey, friendId, friendName }: { 
             onClose={() => setRace(null)}
           />
         </Suspense>
-      )}
+      )}</Presence>
     </>
   );
 }

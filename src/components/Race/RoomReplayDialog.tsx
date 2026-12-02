@@ -70,11 +70,11 @@ export function RoomReplayDialog({ puzzle, replay, players, playerColorMap, dark
 
   return (
     <div className="fixed inset-0 z-[65] flex items-end justify-center overscroll-contain sm:items-center" style={{ padding: "max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))" }}>
-      <div className="lf-fade-in absolute inset-0 bg-stage/60 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="ov-scrim absolute inset-0" onClick={onClose} />
       {/* The grid sizes itself from the viewport (CrosswordGrid): as big as the
           width or the height leaves room for, so the whole replay fits a phone
           and a TV without scrolling, and the panel wraps it. */}
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`lf-pop-in relative max-h-full w-fit max-w-full overflow-y-auto rounded-2xl border p-5 shadow-overlay ${panel}`}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`ov-dialog relative max-h-full w-fit max-w-full overflow-y-auto rounded-3xl border p-5 shadow-overlay ${panel}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg font-bold leading-snug tracking-tight">{t("roomReplay.title")}</h2>

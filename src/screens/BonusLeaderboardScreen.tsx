@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Flag, Flame, Loader2, Lock, Trophy, U
 import { PageShell } from "../components/PageShell";
 import { BoardTable } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
-import { Button, Card } from "../components/ui";
+import { Button, Card, Presence } from "../components/ui";
 import { PlusBadge } from "../components/ui/PlusBadge";
 import { useAuth } from "../contexts/AuthContext";
 import { useGame } from "../contexts/GameContext";
@@ -382,7 +382,7 @@ export function BonusLeaderboardScreen() {
             )
           ))}
       </div>
-      {theRace && card && (
+      <Presence>{theRace && card && (
         <FriendRaceDialog
           puzzle={theRace.puzzle}
           solves={theRace.solves}
@@ -391,8 +391,8 @@ export function BonusLeaderboardScreen() {
           cta={plus || solved ? undefined : { label: t("challenge.solveYourself"), onClick: pitch }}
           onClose={() => setTheRace(null)}
         />
-      )}
-      {watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}
+      )}</Presence>
+      <Presence>{watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}</Presence>
     </PageShell>
   );
 }

@@ -38,11 +38,11 @@ export function RoomStartGate({ puzzle, detail, startsAtMs, onCancel, tv = false
         aria-modal="true"
         aria-labelledby="room-start-title"
         data-testid="room-start-gate"
-        className={`absolute inset-0 z-10 flex items-center justify-center p-6 ${tv ? "bg-stage/50" : "bg-canvas/50"}`}
+        className={`ov-fade absolute inset-0 z-10 flex items-center justify-center p-6 ${tv ? "bg-stage/50" : "bg-canvas/50"}`}
         style={{ paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
       >
         <div
-          className="w-full max-w-xs rounded-3xl border border-line bg-surface p-6 text-center shadow-overlay"
+          className="ov-dialog w-full max-w-xs rounded-3xl border border-line bg-surface p-6 text-center shadow-overlay"
           style={tv ? { maxWidth: "max(20rem, calc(var(--u) * 30))", padding: "calc(var(--u) * 2.4)" } : undefined}
         >
           <h1 id="room-start-title" className={`font-display font-bold break-words text-ink ${tv ? "tv-t-2xl" : "text-2xl"}`}>{puzzle.title}</h1>

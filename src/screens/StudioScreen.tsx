@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { Capacitor } from "@capacitor/core";
 import { CircleHelp, Download, Flame, Globe, LayoutGrid, Play, Save, Sparkles, Square, Undo2 } from "lucide-react";
 import { PageShell } from "../components/PageShell";
-import { Button, Card, Eyebrow, Select } from "../components/ui";
+import { Button, Card, Eyebrow, Presence, Select } from "../components/ui";
 import { StudioGrid } from "../components/Studio/StudioGrid";
 import { TitleField } from "../components/Studio/TitleField";
 import type { HiddenGridInputHandlers } from "../hooks/useHiddenGridInput";
@@ -917,7 +917,7 @@ export function StudioScreen() {
           </WordSheet>
         </>
       )}
-      {publishOpen && (
+      <Presence>{publishOpen && (
         <PublishDialog state={state} dispatch={dispatch} user={account.user} existing={published[state.id] ?? null} onClose={() => setPublishOpen(false)}
           onChanged={refreshPublished}
           onViewPuzzle={
@@ -929,7 +929,7 @@ export function StudioScreen() {
               : undefined
           }
         />
-      )}
+      )}</Presence>
     </PageShell>
   );
 }

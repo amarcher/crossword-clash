@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TriangleAlert } from "lucide-react";
-import { buttonClass } from "../ui";
+import { buttonClass, Presence } from "../ui";
 
 export interface ConfirmOptions {
   title: string;
@@ -60,7 +60,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      {current && <ConfirmDialog key={current.id} {...current} onSettle={settle} />}
+      <Presence>{current && <ConfirmDialog key={current.id} {...current} onSettle={settle} />}</Presence>
     </ConfirmContext.Provider>
   );
 }
@@ -133,14 +133,14 @@ function ConfirmDialog({
         paddingLeft: "max(1rem, env(safe-area-inset-left))",
       }}
     >
-      <div data-testid="confirm-backdrop" className="lf-fade-in absolute inset-0 bg-stage/60 backdrop-blur-[2px]" onClick={() => onSettle(false)} />
+      <div data-testid="confirm-backdrop" className="ov-scrim absolute inset-0" onClick={() => onSettle(false)} />
       <div
         ref={panelRef}
         role={danger ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={body ? bodyId : undefined}
-        className="lf-pop-in relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-6 text-ink shadow-overlay"
+        className="ov-dialog relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface p-6 text-ink shadow-overlay"
       >
         <div className="flex items-start gap-3.5">
           {danger && (

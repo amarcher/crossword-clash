@@ -3,7 +3,7 @@ import { Navigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Flag, Loader2, Timer } from "lucide-react";
 import { AdSlot } from "../components/AdSlot";
-import { Button, Card, MiniGridThumb } from "../components/ui";
+import { Button, Card, MiniGridThumb, Presence } from "../components/ui";
 import { FlowPage } from "../components/Flow";
 import { useGame } from "../contexts/GameContext";
 import { formatDuration, puzzleIdentity } from "../lib/soloStats";
@@ -201,7 +201,7 @@ export function ChallengeScreen() {
       <div className="mt-6 flex justify-center">
         <AdSlot placement="puzzle-ready-bottom" />
       </div>
-      {watching && ready && (
+      <Presence>{watching && ready && (
         <Suspense fallback={null}>
           {versus ? (
             <FriendRaceDialog puzzle={puzzle} solves={solves} letters shareRef={challenge.ref} onClose={() => setWatching(false)} />
@@ -218,7 +218,7 @@ export function ChallengeScreen() {
             />
           )}
         </Suspense>
-      )}
+      )}</Presence>
     </FlowPage>
   );
 }

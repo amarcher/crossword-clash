@@ -23,6 +23,7 @@ import { usePageViews } from "../hooks/usePageViews";
 import { startAppLinks } from "../lib/appLinks";
 import { DialogOutlet } from "../components/RouteDialog";
 import { MenuScreen } from "../screens/MenuScreen";
+import { Presence } from "../components/ui";
 
 /**
  * Inner component that handles routing side effects:
@@ -128,7 +129,7 @@ export function RoutingEffects({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
-      {showRoomClosedModal && <RoomClosedModal onDismiss={dismissRoomClosed} />}
+      <Presence>{showRoomClosedModal && <RoomClosedModal onDismiss={dismissRoomClosed} />}</Presence>
     </>
   );
 }
@@ -144,8 +145,8 @@ function RoomClosedModal({ onDismiss }: { onDismiss: () => void }) {
       aria-labelledby="room-closed-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
     >
-      <div className="absolute inset-0 bg-stage/60 backdrop-blur-[2px]" onClick={onDismiss} />
-      <div ref={panelRef} className="relative z-10 w-full max-w-sm rounded-2xl bg-surface p-6 text-center shadow-2xl ring-1 ring-line sm:p-8">
+      <div className="ov-scrim absolute inset-0" onClick={onDismiss} />
+      <div ref={panelRef} className="ov-dialog relative z-10 w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-overlay sm:p-8">
         <h2 id="room-closed-title" className="mb-2 font-display text-xl font-bold text-ink">
           {t("lobby.roomClosedTitle")}
         </h2>

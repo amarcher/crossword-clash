@@ -10,6 +10,7 @@ import { decodeRaceReplay } from "../../lib/replayCode";
 import { fetchReplayShare } from "../../lib/replayShare";
 import { track } from "../../lib/analytics";
 import type { Puzzle, PuzzleRef } from "../../types/puzzle";
+import { Presence } from "../ui";
 
 // Loaded when a link asks for it: the page under the race does not carry it.
 const FriendRaceDialog = lazy(() => import("./FriendRaceDialog").then((m) => ({ default: m.FriendRaceDialog })));
@@ -121,10 +122,11 @@ export function SharedRace({ puzzle, puzzleKey, shareId, names, shareRef, onSolv
     }
   };
 
-  if (!shown) return null;
   return (
+    <Presence>{shown && (
     <Suspense fallback={null}>
       <FriendRaceDialog puzzle={puzzle} solves={shown.solves} letters={shown.letters} clip={shown.clip} shareRef={shareRef} friendable={friendable?.size ? friendable : undefined} onAddFriend={addFriend} cta={(shown.clip || locked) && onSolve && unsolved ? { label: t("challenge.solveYourself"), onClick: onSolve } : undefined} onClose={onClose} />
     </Suspense>
+    )}</Presence>
   );
 }

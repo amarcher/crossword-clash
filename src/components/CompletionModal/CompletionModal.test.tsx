@@ -75,7 +75,7 @@ describe("CompletionModal", () => {
   it("closes on a tap outside only when the press began outside (the last letter's tap must not close it)", () => {
     const onClose = vi.fn();
     const { container } = render(<CompletionModal {...SOLO_PROPS} onClose={onClose} />);
-    const backdrop = container.querySelector(".backdrop-blur-\\[2px\\]")!;
+    const backdrop = container.querySelector(".ov-scrim")!;
     // The click a phone makes of a tap that began on a key, before the dialog was there.
     fireEvent.click(backdrop);
     expect(onClose).not.toHaveBeenCalled();

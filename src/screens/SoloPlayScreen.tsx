@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CrosswordGrid, useGridNavigation } from "../components/CrosswordGrid";
 import { ArrowLeft, Flag, Pause, X } from "lucide-react";
 import { ActiveClueCard, CluePanel } from "../components/CluePanel";
-import { buttonClass } from "../components/ui";
+import { buttonClass, Presence } from "../components/ui";
 import { MobileClueBar, MobileClueSheet } from "../components/ClueBar";
 import { GameLayout } from "../components/Layout/GameLayout";
 import { PuzzleKeyboard } from "../components/CrosswordGrid/PuzzleKeyboard";
@@ -1130,7 +1130,7 @@ export function SoloPlayScreen() {
         }
       />
       </div>
-      {startGate && !isComplete && (
+      <Presence>{startGate && !isComplete && (
         <SoloStartGate
           title={puzzle.title}
           detail={t("menu.dailyMeta", { width: puzzle.width, height: puzzle.height, count: puzzle.clues.length })}
@@ -1148,9 +1148,9 @@ export function SoloPlayScreen() {
             else navigate("/menu");
           }}
         />
-      )}
-      {paused && !startGate && !account.sheetOpen && <SoloPause title={puzzle.title} seconds={getElapsedSeconds()} error={saveFailed || timerSaveFailed || !!game.soloSaveError} idle={idlePaused}
-        onResume={() => setStartGate("pause")} onExit={handleExit} onRetry={checkpoint} />}
+      )}</Presence>
+      <Presence>{paused && !startGate && !account.sheetOpen && <SoloPause title={puzzle.title} seconds={getElapsedSeconds()} error={saveFailed || timerSaveFailed || !!game.soloSaveError} idle={idlePaused}
+        onResume={() => setStartGate("pause")} onExit={handleExit} onRetry={checkpoint} />}</Presence>
       <CompletionModal
         // The result follows the last letter by a frame; opened without it, the dialog drew once with no time, streak or clip.
         open={showCompletionModal && (!!soloResult || !puzzleKey)}
@@ -1201,8 +1201,8 @@ export function SoloPlayScreen() {
         onSignIn={account.available && account.ready && !account.user ? handleSignIn : undefined}
         onSeeStats={account.available && account.user ? handleSeeStats : undefined}
       />
-      {replay && <ReplayDialog puzzle={puzzle} solves={replay} onClose={() => setReplay(null)} />}
-      {friendRace && <FriendRaceDialog puzzle={puzzle} solves={friendRace.solves} letters={friendRace.letters} shareRef={puzzleRef} onClose={() => setFriendRace(null)} />}
+      <Presence>{replay && <ReplayDialog puzzle={puzzle} solves={replay} onClose={() => setReplay(null)} />}</Presence>
+      <Presence>{friendRace && <FriendRaceDialog puzzle={puzzle} solves={friendRace.solves} letters={friendRace.letters} shareRef={puzzleRef} onClose={() => setFriendRace(null)} />}</Presence>
     </>
   );
 }

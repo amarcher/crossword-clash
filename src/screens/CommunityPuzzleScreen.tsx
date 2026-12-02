@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Check, EyeOff, Flag, Link2, MoreHorizontal, PencilLine } from "lucide-react";
 import { PageShell } from "../components/PageShell";
 import { ReportDialog } from "../components/ReportDialog";
-import { Button, Card, MiniGridThumb, PlusBadgeFor, TransitionLink } from "../components/ui";
+import { Button, Card, MiniGridThumb, PlusBadgeFor, Presence, TransitionLink } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useGame } from "../contexts/GameContext";
 import { useBestTimes } from "../hooks/useSolveHistory";
@@ -325,7 +325,7 @@ export function CommunityPuzzleScreen() {
   return (
     <PageShell as="main" width="2xl" bar={{ backLabel: t("community.title"), backTo: tv ? withTvIntent("/puzzles") : "/puzzles" }}>
       {body}
-      {reporting && row && <ReportDialog puzzleId={row.id} onClose={() => setReporting(false)} />}
+      <Presence>{reporting && row && <ReportDialog puzzleId={row.id} onClose={() => setReporting(false)} />}</Presence>
       {raceLink && raceOpen && puzzle && row?.status === "published" && <SharedRace puzzle={puzzle} puzzleKey={row.puzzle_key} shareId={raceLink.id} names={raceLink.names} shareRef={{ shortId }} onClose={closeRace} />}
     </PageShell>
   );
