@@ -60,7 +60,6 @@ const frameHtml = (s, f, g) => {
       ${s.end && BADGES ? `<div style="display:flex;gap:${3 * u}px;align-items:center;margin-top:${8 * u}px;${rise(42, 3)}"><img src="/__store/badges/app-store.svg" style="height:${11 * u}px"><img src="/__store/badges/google-play.png" style="height:${16.37 * u}px;margin:${-2.68 * u}px"></div>` : ""}
     </div>`);
   }
-  const chip = s.plus ? `<div style="display:inline-block;background:#f5bd2c;color:#141a26;font:800 ${2.7 * u}px 'Figtree Variable',sans-serif;letter-spacing:.14em;padding:${0.9 * u}px ${2.2 * u}px;border-radius:999px;margin-bottom:${2.2 * u}px">CROSSWORD CLASH PLUS</div><br>` : "";
   // The phone rises in once and holds one place until the last phone scene ends: only the
   // titles change between them. A zoom, or a fresh rise per scene, made the grid swim as
   // letters went in.
