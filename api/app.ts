@@ -14,8 +14,8 @@
 /** Must match IOS_APP_ID in src/lib/platform.ts (app.test.ts checks). */
 export const IOS_APP_ID = "6811111993";
 export const ANDROID_PACKAGE = "com.crosswordclash.app";
-/** Apple's provider ID for App Analytics campaign links; null until it is copied from App Store Connect. */
-export const APP_STORE_PROVIDER_TOKEN: string | null = null;
+/** Apple's provider ID (the "Andrew Archer" team that owns the app) for App Analytics campaign links. */
+export const APP_STORE_PROVIDER_TOKEN: string | null = "119002707";
 
 /** A source or campaign name as given on the link: lowercase letters, digits and dashes, or the fallback. */
 function tag(value: string | null, fallback: string): string {
