@@ -39,6 +39,8 @@ interface SoloStartGateProps {
   answered?: boolean;
   onStart: () => void;
   onBack: () => void;
+  /** Up with the page it opens over: the route's cross-fade brings it in, so it has no entrance of its own (a second fade after the page's read as two steps). */
+  withPage?: boolean;
 }
 
 /** "a", "a and b", "a, b and 2 more": who a row is about, short enough for one line. */
@@ -60,7 +62,7 @@ function nameList(t: (key: string, o?: Record<string, unknown>) => string, names
  * the card is the countdown alone. "Start now" skips the count; "Go back" leaves with
  * nothing started.
  */
-export function SoloStartGate({ title, detail, race, live, answered, onStart, onBack }: SoloStartGateProps) {
+export function SoloStartGate({ title, detail, race, live, answered, onStart, onBack, withPage = false }: SoloStartGateProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, onBack);
@@ -148,10 +150,10 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
       aria-modal="true"
       aria-labelledby="solo-start-title"
       data-testid="solo-start-gate"
-      className="ov-fade fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto bg-canvas/50 p-6"
+      className={`${withPage ? "" : "ov-fade "}fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto bg-canvas/50 p-6`}
       style={{ paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
     >
-      <div className={`ov-dialog w-full rounded-3xl border border-line bg-surface p-6 text-center shadow-overlay ${step === "ask" || step === "pick" ? "max-w-sm" : "max-w-xs"}`}>
+      <div className={`${withPage ? "" : "ov-dialog "}w-full rounded-3xl border border-line bg-surface p-6 text-center shadow-overlay ${step === "ask" || step === "pick" ? "max-w-sm" : "max-w-xs"}`}>
         <h1 id="solo-start-title" className="font-display text-2xl font-bold break-words text-ink">{title}</h1>
 
         {step === "ask" ? (

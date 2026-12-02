@@ -527,6 +527,12 @@ select,
 .ov-banner-top { animation: ov-banner-top var(--dur-base) var(--ease-enter) both; }
 .ov-banner-bottom { animation: ov-banner-bottom var(--dur-base) var(--ease-enter) both; }
 .ov-expand { display: grid; animation: ov-expand var(--dur-base) var(--ease-move) both; }
+/* A board opening from its loading panel: the card grows from the panel's
+   height to the table's (ov-expand on a grid kept at least that tall) and
+   the table fades in; what sits under it follows once it has opened. */
+.ov-open { display: grid; min-height: 9.25rem; animation: ov-expand var(--dur-slow) var(--ease-move) both; }
+.ov-open > * { min-height: 0; overflow: hidden; animation: ov-fade-in var(--dur-base) var(--ease-enter) both; }
+.ov-after { animation: ov-fade-in var(--dur-base) var(--ease-enter) var(--dur-slow) both; }
 .ov-stagger > * { animation: ov-rise var(--dur-base) var(--ease-enter) both; animation-delay: calc(180ms + var(--ov-i, 0) * 45ms); }
 .ov-stagger > :nth-child(2) { --ov-i: 1; }
 .ov-stagger > :nth-child(3) { --ov-i: 2; }
@@ -553,7 +559,8 @@ select,
    opening and closing, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   .ov-dialog, .ov-sheet, .ov-menu, .ov-banner-top, .ov-banner-bottom, .ov-stagger > *, .ov-pop { animation-name: ov-fade-in; animation-delay: 0ms; }
-  .ov-expand { animation: none; }
+  .ov-expand, .ov-open { animation: none; }
+  .ov-after { animation-delay: 0ms; }
   [data-presence="closed"] :is(.ov-dialog, .ov-sheet, .ov-menu) { animation-name: ov-fade-out; }
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, UNSAFE_DataRouterContext } from "react-router";
+import { Navigate, UNSAFE_DataRouterContext, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CrosswordGrid, useGridNavigation } from "../components/CrosswordGrid";
 import { ArrowLeft, Flag, Pause, X } from "lucide-react";
@@ -66,6 +66,7 @@ import { SHARE_URL } from "../lib/resultCard";
 import { useBoardJoin } from "../hooks/useBoardJoin";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
 import { RoomResultScreen } from "./RoomResultScreen";
+import { navigateBackWithTransition } from "../lib/transitionNavigate";
 
 /** The viewer's own solve beside someone else's in a race replay: the brand blue. */
 const MY_REPLAY_COLOR = "#3a6bf0";
@@ -74,6 +75,7 @@ export function SoloPlayScreen() {
   const { t, i18n } = useTranslation();
   const ownName = useRaceName();
   const navigate = useTransitionNavigate();
+  const routerNavigate = useNavigate();
   const dataRouter = useContext(UNSAFE_DataRouterContext);
   const game = useGame();
   const mp = useMultiplayerContext();
@@ -169,6 +171,10 @@ export function SoloPlayScreen() {
     if (!isStarted(attempt)) return "fresh";
     return peekSoloStart(key) ? "resume" : null;
   });
+  // The gate that is up when the page opens arrives with it in the route's
+  // cross-fade; one raised later (the Paused card's Resume) has its own entrance.
+  const [gateWithPage, setGateWithPage] = useState(startGate !== null);
+  if (gateWithPage && startGate === null) setGateWithPage(false);
   const [soloChosen, setSoloChosen] = useState(peekSoloChosen);
   const takeSoloStart = useCallback((k: string) => {
     const start = consumeSoloStart(k);
@@ -1132,6 +1138,7 @@ export function SoloPlayScreen() {
       </div>
       <Presence>{startGate && !isComplete && (
         <SoloStartGate
+          withPage={gateWithPage}
           title={puzzle.title}
           detail={t("menu.dailyMeta", { width: puzzle.width, height: puzzle.height, count: puzzle.clues.length })}
           answered={startGate !== "fresh" || soloChosen}
@@ -1139,12 +1146,15 @@ export function SoloPlayScreen() {
           live={startGate === "fresh" && supabase && user ? { names: liveFriends, onChoose: openLiveRoom } : undefined}
           onStart={() => { setStartGate(null); handleResume(); }}
           onBack={() => {
-            setStartGate(null);
             // From the Paused card, back to it.
-            if (startGate === "pause") return;
+            if (startGate === "pause") {
+              setStartGate(null);
+              return;
+            }
+            // Leaving: the card stays up and goes with the page in the cross-fade.
             rememberSoloLanding("menu");
             // Back to wherever Play was pressed; a puzzle opened with no page behind it goes to the menu.
-            if (window.history.state?.idx > 0) window.history.back();
+            if (window.history.state?.idx > 0) void navigateBackWithTransition(routerNavigate);
             else navigate("/menu");
           }}
         />

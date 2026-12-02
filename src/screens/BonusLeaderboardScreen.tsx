@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Flag, Flame, Loader2, Lock, Trophy, Users, WifiOff } from "lucide-react";
 import { PageShell } from "../components/PageShell";
-import { BoardTable } from "../components/Leaderboard/BoardTable";
+import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
 import { Button, Card, Presence } from "../components/ui";
 import { PlusBadge } from "../components/ui/PlusBadge";
@@ -255,6 +255,7 @@ export function BonusLeaderboardScreen() {
 
   const dayLabel = new Intl.DateTimeFormat(i18n.language, { weekday: "short", month: "short", day: "numeric" }).format(new Date(`${day}T12:00:00`));
 
+  const boardReady = useBoardReady(rows);
   return (
     <PageShell width="md" widthMd="5xl" bar={{ backLabel: t("completion.backToMenu") }}>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mt-6">
@@ -322,23 +323,31 @@ export function BonusLeaderboardScreen() {
             <BoardMessage icon={<WifiOff className="size-5" aria-hidden="true" />}>{t("leaderboard.offline")}</BoardMessage>
           ) : cards !== null && !card ? (
             <BoardMessage icon={<Trophy className="size-5" aria-hidden="true" />}>{t("bonus.boardNone")}</BoardMessage>
-          ) : rows === null ? (
+          ) : rows === null || !boardReady ? (
             <div role="status">
               <BoardMessage icon={<Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}>{t("leaderboard.loading")}</BoardMessage>
             </div>
           ) : rows.length === 0 ? (
             <BoardMessage icon={<Trophy className="size-5" aria-hidden="true" />}>{t(only ? "leaderboard.emptyFriends" : past ? "leaderboard.emptyPast" : "bonus.boardEmpty")}</BoardMessage>
           ) : (
-            <BoardTable
-              rows={rows}
-              userId={user?.id}
-              raceable={solved ? undefined : candidateIds}
-              onRace={raceRow}
-              watchable={solved ? candidateIds : undefined}
-              onWatch={(userId) => void watchRow(userId)}
-            />
+            <div className="ov-open">
+              <div>
+                <BoardTable
+                  rows={rows}
+                  userId={user?.id}
+                  raceable={solved ? undefined : candidateIds}
+                  onRace={raceRow}
+                  watchable={solved ? candidateIds : undefined}
+                  onWatch={(userId) => void watchRow(userId)}
+                />
+              </div>
+            </div>
           )}
         </Card>
+
+        {/* What sits under the board arrives once its players have (Andrew, 2026-12-02). */}
+        {(boardReady || !supabase || (cards !== null && !card)) && (
+        <div className="ov-after grid gap-4">
 
         {card && racingFriends.length > 0 && (
           <Button size="lg" variant="secondary" block onClick={() => void openTheRace()} disabled={raceLoading} data-testid="the-race">
@@ -382,6 +391,8 @@ export function BonusLeaderboardScreen() {
               </div>
             )
           ))}
+        </div>
+        )}
       </div>
       <Presence>{theRace && card && (
         <FriendRaceDialog

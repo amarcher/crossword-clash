@@ -12,6 +12,8 @@ import { leaderboardPath } from "../../lib/dailyLeaderboard";
 import { plusEnabled } from "../../lib/plus";
 import { formatDuration } from "../../lib/soloStats";
 import { track } from "../../lib/analytics";
+import { dayKey } from "../../lib/soloStats";
+import { prefetchOnIntent } from "../../routeModules";
 
 /**
  * The "Daily Plus" on the menu (called the bonus in code, data and analytics; bonus.ts; Plus only, no free play): the card,
@@ -25,6 +27,18 @@ import { track } from "../../lib/analytics";
  * drawing fading in when it loads. Only a day without a drawing changes the
  * card, back to the plain thumbnail.
  */
+/**
+ * The last card and drawing answer this session, by day: coming back to the
+ * menu (the puzzle's Go back) drew the placeholder again for a moment while
+ * the card refetched (Andrew, 2026-12-02). A remembered day draws at once.
+ */
+let remembered: { day: string; card: Card_ | undefined; art: "shown" | "none" | null } | null = null;
+
+/** Tests: forget the remembered card. */
+export function forgetBonusCard(): void {
+  remembered = null;
+}
+
 export function BonusCard() {
   const { t } = useTranslation();
   const account = useMaybeAccount();
@@ -32,13 +46,15 @@ export function BonusCard() {
   const navigate = useTransitionNavigate();
   const bestTimes = useBestTimes();
   // null while on its way, undefined on a day without one.
-  const [card, setCard] = useState<Card_ | null | undefined>(null);
+  const today = dayKey(new Date());
+  const known = remembered?.day === today ? remembered : null;
+  const [card, setCard] = useState<Card_ | null | undefined>(known ? known.card : null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // The day's drawing: its place is kept while it loads ("pending"), it fades
   // in ("shown"), and a day without one (a 404, or the SPA shell answering for
   // the path) gets the plain card ("none").
-  const [art, setArt] = useState<"pending" | "shown" | "none">("pending");
+  const [art, setArt] = useState<"pending" | "shown" | "none">(known?.art ?? "pending");
   const on = plusEnabled() && !!account?.available;
 
   useEffect(() => {
@@ -47,6 +63,7 @@ export function BonusCard() {
     void fetchBonusCard().then((c) => {
       if (!live) return;
       setCard(c ?? undefined);
+      remembered = { day: today, card: c ?? undefined, art: remembered?.day === today ? remembered.art : null };
       if (!c) return;
       track("bonus_viewed", {});
     });
@@ -141,12 +158,18 @@ export function BonusCard() {
           data-art
           data-card-art={hasArt ? "" : undefined}
           className={hasArt ? `${ART_BOX} object-contain mix-blend-multiply transition-opacity duration-150 ${art === "shown" ? "" : "opacity-0"}` : "hidden"}
-          onLoad={() => setArt("shown")}
-          onError={() => setArt("none")}
+          onLoad={() => {
+            setArt("shown");
+            if (remembered?.day === today) remembered.art = "shown";
+          }}
+          onError={() => {
+            setArt("none");
+            if (remembered?.day === today) remembered.art = "none";
+          }}
         />
       </div>
       <div data-card-actions className="grid gap-2 px-5 pb-5 sm:px-6 sm:pb-6">
-        <Button size="lg" variant={solved ? "secondary" : "primary"} block onClick={() => void play()} disabled={busy} aria-busy={busy || undefined}>
+        <Button size="lg" variant={solved ? "secondary" : "primary"} block onClick={() => void play()} disabled={busy} aria-busy={busy || undefined} {...(plus ? prefetchOnIntent("/solo/play") : {})}>
           {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !plus && <Lock className="size-4" aria-hidden="true" />}
           {plus ? t(solved ? "menu.dailyView" : "menu.dailyPlay") : t("bonus.playWithPlus")}
         </Button>
