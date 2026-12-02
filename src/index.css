@@ -168,17 +168,22 @@
    make the fixed layout 36px wider than the screen and a focus scrolls it sideways
    (seen at the iPhone Duo's inner width, 2026-11-20). */
 .native-game-controls { flex: none; background: #dde2ea; overflow-x: clip; }
-.native-clue-bar { min-height: 60px; background: var(--color-brand-50); border-top: 1px solid var(--color-brand-100); }
-.native-clue-bar > button { min-height: 60px; }
+/* One height whatever the clue: two lines of it, padding and the border. The board is
+   centred in the space above, so a bar that grew for a two-line clue moved the board a
+   pixel down and back as the player went from clue to clue (Andrew, 2026-12-01). A clue
+   longer than two lines is set smaller on three (MobileClueBar's data-long) and scrolls
+   past that, never growing the bar. */
+.native-clue-bar { height: calc(2 * 16px * 1.3 + 20px + 1px); background: var(--color-brand-50); border-top: 1px solid var(--color-brand-100); }
 .native-clue-bar > button > span.line-clamp-2 {
   font-size: 16px;
   line-height: 1.3;
   display: block;
-  max-height: 100px;
+  max-height: 100%;
   overflow-y: auto;
   padding-block: 10px;
   overscroll-behavior: contain;
 }
+.native-clue-bar > button > span.line-clamp-2[data-long] { font-size: 13px; line-height: 1.25; padding-block: 5px; }
 .puzzle-keyboard {
   padding: 8px 4px max(10px, env(safe-area-inset-bottom));
   max-width: 780px;
@@ -272,6 +277,8 @@
   .native-game-footer { display: block; }
   .native-game-controls { align-self: end; }
   .native-game-layout[data-keyboard="hardware"] .native-clue-bar { display: flex; }
+  /* The board has its own column here, so the bar may fit its clue. */
+  .native-clue-bar { height: auto; }
   .native-clue-bar, .native-clue-bar > button { min-height: 48px; }
   .puzzle-key { height: 44px; }
 }
