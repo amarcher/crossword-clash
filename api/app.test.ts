@@ -13,7 +13,7 @@ describe("/app, the install link", () => {
   });
 
   it("sends an iPhone to the App Store page, tagged with the campaign", () => {
-    expect(storeTarget(IPHONE_INSTAGRAM, "meta", "race-reel")).toBe(`https://apps.apple.com/app/apple-store/id${IOS_APP_ID}?ct=meta-race-reel&mt=8`);
+    expect(storeTarget(IPHONE_INSTAGRAM, "meta", "race-reel")).toBe(`https://apps.apple.com/app/apple-store/id${IOS_APP_ID}?pt=119002707&ct=meta-race-reel&mt=8`);
   });
 
   it("sends an Android phone to Play with a referrer Play Console reports", () => {
@@ -31,7 +31,7 @@ describe("/app, the install link", () => {
   it("answers a 302 that no shared cache keeps, and ignores tags it does not accept", () => {
     const res = GET(new Request("https://crosswordclash.com/app?s=meta&c=Race%20Reel<script>", { headers: { "user-agent": IPHONE_INSTAGRAM } }));
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(`https://apps.apple.com/app/apple-store/id${IOS_APP_ID}?ct=meta-app-link&mt=8`);
+    expect(res.headers.get("location")).toBe(`https://apps.apple.com/app/apple-store/id${IOS_APP_ID}?pt=119002707&ct=meta-app-link&mt=8`);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
 });
