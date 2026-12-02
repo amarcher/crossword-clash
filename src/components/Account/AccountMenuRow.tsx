@@ -5,6 +5,7 @@ import { useAccountContext } from "../../contexts/AccountContext";
 import { plusEnabled } from "../../lib/plus";
 import { ListGroup, ListRow } from "../ui";
 import { PlusSeal } from "../ui/PlusBadge";
+import { accountKnown, useSettled } from "../../hooks/useSettled";
 
 /** The gold Plus seal where a row takes an icon. */
 const MenuSeal = () => <PlusSeal size="1.5rem" />;
@@ -28,7 +29,10 @@ export function AccountMenuRow({ children }: { children?: ReactNode }) {
   const ownRows = account.available && account.ready;
   const showSignIn = ownRows && !account.user;
   const showPlus = ownRows && plusEnabled() && account.plusReady;
-  if (!showSignIn && !showPlus && !children) return null;
+  // The group draws once the account says which rows it has: a sign-in row
+  // arriving above the studio row pushed it down 65px (Andrew, 2026-12-02).
+  const settled = useSettled(accountKnown(account));
+  if (!settled || (!showSignIn && !showPlus && !children)) return null;
 
   return (
     <ListGroup>

@@ -13,6 +13,8 @@ import { plusEnabled } from "./plus";
 type Key = `id:${string}` | `name:${string}`;
 
 const known = new Map<Key, boolean>();
+/** The keys the server has answered for (known holds a provisional false from the moment one is asked). */
+const answered = new Set<Key>();
 const listeners = new Set<() => void>();
 let pendingIds = new Set<string>();
 let pendingNames = new Set<string>();
@@ -47,13 +49,25 @@ async function flush(): Promise<void> {
     // Offline: no badges this session for these names; asked again on the next mount.
     for (const id of ids) known.delete(`id:${id}`);
     for (const n of names) known.delete(`name:${n}`);
+    // Nothing more is coming this time: a list waiting on these names draws without their badges.
+    for (const id of ids) answered.add(`id:${id}`);
+    for (const n of names) answered.add(`name:${n}`);
+    for (const listener of listeners) listener();
     return;
   }
-  for (const id of ids) known.set(`id:${id}`, false);
-  for (const n of names) known.set(`name:${n}`, false);
+  for (const id of ids) {
+    known.set(`id:${id}`, false);
+    answered.add(`id:${id}`);
+  }
+  for (const n of names) {
+    known.set(`name:${n}`, false);
+    answered.add(`name:${n}`);
+  }
   for (const r of rows) {
     known.set(`id:${r.user_id}`, !!r.plus_badge);
     known.set(`name:${r.username_lower}`, !!r.plus_badge);
+    answered.add(`id:${r.user_id}`);
+    answered.add(`name:${r.username_lower}`);
   }
   for (const listener of listeners) listener();
 }
@@ -87,14 +101,43 @@ export function usePlusBadge(who: { userId?: string | null; username?: string | 
 
 /** The viewer changed their own badge (the account switch): show it at once, without a refetch. */
 export function setKnownPlusBadge(who: { userId?: string | null; username?: string | null }, on: boolean): void {
-  if (who.userId) known.set(`id:${who.userId}`, on);
-  if (who.username) known.set(`name:${who.username.toLowerCase()}`, on);
+  if (who.userId) {
+    known.set(`id:${who.userId}`, on);
+    answered.add(`id:${who.userId}`);
+  }
+  if (who.username) {
+    known.set(`name:${who.username.toLowerCase()}`, on);
+    answered.add(`name:${who.username.toLowerCase()}`);
+  }
   for (const listener of listeners) listener();
+}
+
+/**
+ * Whether every one of these people's badges has been answered, so a list
+ * can draw its names with their badges already beside them (Andrew,
+ * 2026-12-02: a badge arriving on a row nudged the row). Asks for any not yet
+ * asked. True at once while the Plus switch is off.
+ */
+export function usePlusBadgesKnown(whos: { userId?: string | null; username?: string | null }[]): boolean {
+  const keys = plusEnabled() ? whos.map(keyFor).filter((k): k is Key => k !== null) : [];
+  const signature = keys.join(",");
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!signature) return;
+    const listener = () => setTick((n) => n + 1);
+    listeners.add(listener);
+    for (const key of signature.split(",") as Key[]) request(key);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, [signature]);
+  return keys.every((k) => answered.has(k));
 }
 
 /** Tests: forget everything. */
 export function resetPlusBadges(): void {
   known.clear();
+  answered.clear();
   pendingIds = new Set();
   pendingNames = new Set();
   scheduled = false;

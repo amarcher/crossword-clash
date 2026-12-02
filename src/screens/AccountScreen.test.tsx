@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { User } from "@supabase/supabase-js";
 import "../i18n/i18n";
@@ -20,7 +20,7 @@ vi.mock("../routeModules", () => ({ prefetchOnIntent: () => ({}), prefetchRoute:
 const friendsFlag = { on: false };
 vi.mock("../lib/friends", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/friends")>()), friendsEnabled: () => friendsFlag.on }));
 const friends = vi.hoisted(() => ({
-  value: { active: true, friendships: { friends: [] as { userId: string; username: string; since: string }[], incoming: [] as { userId: string; username: string }[], outgoing: [] }, respond: vi.fn(async () => {}) },
+  value: { active: true, ready: true, friendships: { friends: [] as { userId: string; username: string; since: string }[], incoming: [] as { userId: string; username: string }[], outgoing: [] }, respond: vi.fn(async () => {}) },
 }));
 vi.mock("../contexts/FriendsContext", () => ({ useFriends: () => friends.value }));
 
@@ -48,6 +48,8 @@ const fetchDailyForDay = vi.fn(async () => ({ puzzle, theme: "Board games" }));
 vi.mock("../lib/dailyFeed", () => ({ fetchDailyForDay: (...args: unknown[]) => fetchDailyForDay(...(args as [])) }));
 
 const plusFlag = { on: false };
+// Your puzzles reads the server; these tests run with community puzzles off.
+vi.mock("../lib/community", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/community")>()), communityEnabled: () => false }));
 vi.mock("../lib/plus", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/plus")>()), plusEnabled: () => plusFlag.on }));
 vi.mock("../components/Plus/PlusPurchaseControls", () => ({ PlusPurchaseControls: () => <div data-testid="purchase-controls">Renews on…</div> }));
 const signOut = vi.fn(async () => {});
@@ -104,7 +106,7 @@ beforeEach(() => {
   store = {};
   plusFlag.on = false;
   friendsFlag.on = false;
-  friends.value = { active: true, friendships: { friends: [], incoming: [], outgoing: [] }, respond: vi.fn(async () => {}) };
+  friends.value = { active: true, ready: true, friendships: { friends: [], incoming: [], outgoing: [] }, respond: vi.fn(async () => {}) };
 });
 afterEach(() => {
   cleanup();
@@ -177,9 +179,14 @@ describe("AccountScreen (/account)", () => {
     renderScreen();
     expect(screen.getByText(/No solves yet/)).toBeTruthy();
     cleanup();
+    // A history still loading holds the page (it draws once, in one piece) until it has waited long enough.
+    vi.useFakeTimers();
     history = { signedIn: true, summary: null, rows: null, loading: true, failed: false };
     renderScreen();
+    expect(screen.queryByText("Loading your solves…")).toBeNull();
+    act(() => void vi.advanceTimersByTime(1500));
     expect(screen.getByText("Loading your solves…")).toBeTruthy();
+    vi.useRealTimers();
     cleanup();
     history = { signedIn: true, summary: null, rows: null, loading: false, failed: true };
     renderScreen();
@@ -241,6 +248,7 @@ describe("AccountScreen (/account)", () => {
     friendsFlag.on = true;
     friends.value = {
       active: true,
+      ready: true,
       friendships: { friends: [{ userId: "b", username: "bob", since: "2026-10-01T00:00:00Z" }], incoming: [{ userId: "a", username: "alicia" }], outgoing: [] },
       respond: vi.fn(async () => {}),
     };
@@ -254,7 +262,7 @@ describe("AccountScreen (/account)", () => {
     expect(navigate).toHaveBeenCalledWith("/race/friends");
     cleanup();
 
-    friends.value = { active: true, friendships: { friends: [], incoming: [], outgoing: [] }, respond: vi.fn(async () => {}) };
+    friends.value = { active: true, ready: true, friendships: { friends: [], incoming: [], outgoing: [] }, respond: vi.fn(async () => {}) };
     renderScreen();
     expect(screen.getByText("0 friends")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add friends" })).toBeTruthy();
@@ -262,7 +270,7 @@ describe("AccountScreen (/account)", () => {
 
     const openAccount = vi.fn();
     context.value = account({ profile: null, openAccount });
-    friends.value = { active: false, friendships: { friends: [], incoming: [], outgoing: [] }, respond: vi.fn(async () => {}) };
+    friends.value = { active: false, ready: true, friendships: { friends: [], incoming: [], outgoing: [] }, respond: vi.fn(async () => {}) };
     renderScreen();
     const prompt = screen.getByRole("heading", { name: "Friends" }).closest("section")!;
     expect(within(prompt).getByText("Pick a username to add friends")).toBeTruthy();

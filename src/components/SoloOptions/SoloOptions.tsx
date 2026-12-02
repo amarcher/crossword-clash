@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Settings2 } from "lucide-react";
 import { hapticsAvailable, wrongLetterHaptic } from "../../lib/haptics";
 import { useSoloSettings } from "../../lib/soloSettings";
+import { Presence } from "../ui";
 
 interface AutocheckSwitchProps {
   /** The Autocheck setting as the grid plays by it (soloSettings.ts). */
@@ -115,17 +116,17 @@ export function SoloOptions({ autocheck, onAutocheckChange, className = "" }: Au
       >
         <Settings2 className="size-5" aria-hidden="true" />
       </button>
-      {open && (
+      <Presence>{open && (
         <div
           id={panelId}
           role="dialog"
           aria-label={t("autocheck.options")}
-          className="absolute right-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface p-1.5 shadow-overlay ring-1 ring-line"
+          className="ov-menu absolute right-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface p-1.5 shadow-popover"
         >
           <AutocheckSwitch autocheck={autocheck} onAutocheckChange={onAutocheckChange} />
           <HapticsSwitch />
         </div>
-      )}
+      )}</Presence>
     </div>
   );
 }

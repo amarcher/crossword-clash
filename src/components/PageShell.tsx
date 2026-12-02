@@ -145,7 +145,10 @@ export function PageShell({ width, widthMd, widthLg, bar, background = "crosswor
       <div className={`${barColumnClass(width, widthLg, widthMd)} mb-2 md:mb-3`}>
         <SiteBar {...bar} />
       </div>
-      <div data-page-column className={`${pageColumnClass(width, widthLg, widthMd)} ${grow ? "flex flex-1 flex-col" : ""}`}>
+      {/* flow-root: a first child's top margin stays inside the column instead of
+          collapsing through it, so the column keeps its place when a page's
+          content replaces its loading state (pnpm shifts saw it move 12px). */}
+      <div data-page-column className={`${pageColumnClass(width, widthLg, widthMd)} ${grow ? "flex flex-1 flex-col" : "flow-root"}`}>
         {heading && <PageHeader heading={heading} />}
         {children}
       </div>

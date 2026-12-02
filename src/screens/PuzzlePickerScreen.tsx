@@ -20,6 +20,7 @@ import { unsolvedDailies } from "../lib/nextUp";
 import { puzzleIdentity } from "../lib/soloStats";
 import type { DailySlot } from "../lib/dailyFeed";
 import { pickerPath, usePickPuzzle, type PickerIntent } from "../hooks/usePickPuzzle";
+import { useSettled } from "../hooks/useSettled";
 
 export { pickerPath };
 export type { PickerIntent };
@@ -62,6 +63,10 @@ export function PuzzlePickerScreen() {
     if (!daily) return fail();
     await choose(daily.puzzle, entry.identity, entry.slot);
   };
+  // The lists draw together, once today's dailies and the fresh ones are known
+  // (Andrew, 2026-12-02: nothing moves after it lands); they used to fill in
+  // one by one and push the sections under them about.
+  const settled = useSettled(dailiesSettled && fresh !== undefined);
   const dayLabel = useMemo(() => new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }), [i18n.language]);
 
   return (
@@ -77,6 +82,10 @@ export function PuzzlePickerScreen() {
         </p>
       )}
 
+      {!settled ? (
+        <div className="min-h-[60vh]" aria-busy="true" />
+      ) : (
+      <>
       <section aria-labelledby="picker-dailies" className="mb-8">
         <div className="mb-3 flex items-center gap-2">
           <CalendarDays className="size-4 text-gold-700" aria-hidden="true" />
@@ -166,6 +175,8 @@ export function PuzzlePickerScreen() {
         {nativeNytImportAvailable() && <ListRow icon={Newspaper} tone="neutral" to={`/nyt-import?pick=${intent}`} title={t("nytImport.title")} />}
         <ListRow icon={Upload} tone="neutral" to={`/solo/import?pick=${intent}`} title={t("menu.ownPuzzle")} />
       </ListGroup>
+      </>
+      )}
     </PageShell>
   );
 }

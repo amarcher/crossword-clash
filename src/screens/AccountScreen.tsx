@@ -29,6 +29,7 @@ import { loadProgressStore } from "../lib/soloProgress";
 import { dayKey, formatDuration, loadSoloTimer } from "../lib/soloStats";
 import type { SolveRow } from "../lib/solveHistory";
 import { prefetchOnIntent } from "../routeModules";
+import { useSettled } from "../hooks/useSettled";
 
 const SLOT_EYEBROW = { mini: "menu.dailyMiniEyebrow", midi: "menu.dailyMidiEyebrow", large: "menu.dailyLargeEyebrow" } as const satisfies Record<DailySlot, string>;
 const PROVIDER_NAMES: Record<string, string> = { apple: "Apple", google: "Google" };
@@ -142,10 +143,19 @@ export function AccountScreen() {
     });
   };
 
-  if (!ready || !user) {
+  // The page draws once, with what it shows already there (Andrew, 2026-12-02:
+  // nothing moves after it lands). Its header, Recent solves and Your puzzles
+  // used to arrive one by one and push everything under them, 0.6 on Chrome's
+  // shift score on an iPad-wide window. A slow or failed read stops holding it
+  // after SETTLE_MS.
+  const settled = useSettled(
+    account.profileReady && account.plusReady && !history.loading && dailies !== null && friends.ready && (mine !== null || !communityEnabled()),
+  );
+  if (!ready || !user || !settled) {
     return (
-      <PageShell width="md" bar={{ backLabel: t("completion.backToMenu") }} grow>
-        <div className="flex flex-1 items-center justify-center">
+      // The same shell as the page itself, so the column keeps its place when the page arrives.
+      <PageShell width="md" widthMd="5xl" widthLg="5xl" bar={{ backLabel: t("completion.backToMenu") }}>
+        <div className="flex min-h-[60vh] items-center justify-center" aria-busy="true">
           <p className="text-sm text-muted">{t("friends.loading")}</p>
         </div>
       </PageShell>

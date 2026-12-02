@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { slotsOf, type Grid } from "../../lib/seedgrid/grid";
 import { heatLevel } from "../../lib/seedgrid/studioState";
 import { useHiddenGridInput, type HiddenGridInputHandlers } from "../../hooks/useHiddenGridInput";
+import { Presence } from "../ui";
 
 interface StudioGridProps {
   grid: Grid;
@@ -244,11 +245,11 @@ export const StudioGrid = memo(function StudioGrid({ grid, cursor, direction, ac
           );
         })}
       </div>
-      {menu && (
+      <Presence>{menu && (
         <div
           role="menu"
           aria-label="Square"
-          className="absolute z-20 min-w-44 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-overlay"
+          className={`ov-menu ${menu.flip ? "origin-top-right" : "origin-top-left"} absolute z-20 min-w-44 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-popover`}
           style={menu.flip ? { right: `calc(100% - ${menu.x + 8}px)`, top: menu.y + 4 } : { left: Math.max(0, menu.x - 8), top: menu.y + 4 }}
           onPointerDown={(e) => e.stopPropagation()}
         >
@@ -291,7 +292,7 @@ export const StudioGrid = memo(function StudioGrid({ grid, cursor, direction, ac
             </button>
           ))}
         </div>
-      )}
+      )}</Presence>
     </div>
   );
 });

@@ -13,6 +13,7 @@ import { plusEnabled } from "../../lib/plus";
 import { PlusName } from "../ui/PlusBadge";
 import { studioRouteEnabled } from "../../lib/studioGate";
 import { prefetchRoute } from "../../routeModules";
+import { Presence } from "../ui";
 
 interface AccountControlProps {
   /** Where the control sits, for the funnel (`account_sign_in_started { placement }`). */
@@ -179,14 +180,14 @@ export function AccountControl({ placement = "header", className = "" }: Account
           {avatarInitial(name)}
         </span>
       </button>
-      {open && (
+      <Presence>{open && (
         <div
           ref={menuRef}
           id={menuId}
           role="menu"
           aria-label={name}
           onKeyDown={onMenuKey}
-          className="lf-pop-in absolute right-0 top-full z-50 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-overlay"
+          className="ov-menu absolute right-0 top-full z-50 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-popover"
         >
           <div className="flex items-center gap-3 px-3 pb-2.5 pt-2">
             <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 font-display text-sm font-bold text-brand-700 ring-1 ring-brand-100">
@@ -224,7 +225,7 @@ export function AccountControl({ placement = "header", className = "" }: Account
             </button>
           ))}
         </div>
-      )}
+      )}</Presence>
     </div>
   );
 }

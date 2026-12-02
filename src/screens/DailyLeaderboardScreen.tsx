@@ -54,6 +54,7 @@ import type { Puzzle } from "../types/puzzle";
 import { dailyPath } from "../lib/dailyChallenge";
 import { readFriendsOnly, subscribeFriendsOnly, writeFriendsOnly } from "../lib/boardPrefs";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
+import { useSettled } from "../hooks/useSettled";
 
 /** The viewer's own solve in a replay, as on the play screen. */
 const MY_REPLAY_COLOR = "#3a6bf0";
@@ -588,6 +589,7 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
   const theme = past ? info?.theme || info?.title || "" : displayTheme(daily);
   const emptyMessage = only ? "leaderboard.emptyFriends" : past ? "leaderboard.emptyPast" : "leaderboard.empty";
 
+  const boardSettled = useSettled(rows !== null || !supabase);
   return (
     <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="grid min-w-0 gap-4">
       {labelled && (
@@ -629,6 +631,10 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
         )}
       </Card>
 
+      {/* What sits under the board arrives with its rows: under the loading
+          panel it moved when the table replaced it (Andrew, 2026-12-02). */}
+      {boardSettled && (
+      <>
       {racingFriends.length > 0 && (
         <Button size="lg" variant="secondary" block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
           {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Flag className="size-4.5" aria-hidden="true" />}
@@ -707,6 +713,8 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
       )}
       <Presence>{theRace && <FriendRaceDialog puzzle={theRace.puzzle} solves={theRace.solves} letters={theRace.letters} shareRef={{ day, slot }} onClose={() => setTheRace(null)} />}</Presence>
       <Presence>{watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}</Presence>
+      </>
+      )}
     </section>
   );
 }

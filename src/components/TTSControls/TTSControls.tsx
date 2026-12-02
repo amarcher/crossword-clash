@@ -8,7 +8,7 @@ import type { NarratorEngine } from "../../lib/ttsSettings";
 import { usePlusStatus } from "../../hooks/usePlus";
 import { plusEnabled } from "../../lib/plus";
 import { unlockNarratorAudio } from "../../lib/narrator/audioUnlock";
-import { Select } from "../ui";
+import { Presence, Select } from "../ui";
 
 type TTSMuteButtonProps = Pick<SpeechSettings, "muted" | "toggleMute" | "openSettings">;
 
@@ -105,17 +105,17 @@ export function TTSSettingsModal({
     return groups;
   }, [voices]);
 
-  if (!settingsOpen) return null;
 
   const hasNarrator = narratorEngine !== null;
 
   return (
+    <Presence>{settingsOpen && (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={closeSettings} />
+      <div className="ov-scrim absolute inset-0" onClick={closeSettings} />
 
       <div
         ref={modalRef}
-        className="relative z-20 w-full max-w-sm rounded-2xl border border-stage-line bg-stage-raised shadow-overlay p-6 text-white"
+        className="ov-dialog relative z-20 w-full max-w-sm rounded-3xl border border-stage-line bg-stage-raised shadow-overlay p-6 text-white"
         role="dialog"
         aria-modal="true"
         aria-label={t('tts.voiceSettings')}
@@ -273,5 +273,6 @@ export function TTSSettingsModal({
         </div>
       </div>
     </div>
+    )}</Presence>
   );
 }

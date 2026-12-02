@@ -266,7 +266,8 @@ export function BonusLeaderboardScreen() {
             {t("bonus.boardTitle")}
             <PlusBadge interactive={false} size="0.8em" />
           </h1>
-          {card && <p className="mt-1.5 truncate text-sm text-muted">{card.theme ? `${card.title} · ${card.theme}` : card.title}</p>}
+          {/* Its line is kept while the card loads, so the board under it never drops (Andrew, 2026-12-02). */}
+          <p className="mt-1.5 min-h-5 truncate text-sm text-muted">{card ? (card.theme ? `${card.title} · ${card.theme}` : card.title) : "\u00a0"}</p>
           {streak > 0 && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-3 py-1 text-sm font-semibold text-gold-700 ring-1 ring-gold-100">
               <Flame className="size-4" aria-hidden="true" />

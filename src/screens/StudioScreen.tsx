@@ -457,12 +457,19 @@ export function StudioScreen() {
 
   // ---- The panels, laid out two ways below ----
 
-  const engineNotice =
-    engine.kind === "error" ? (
-      <EngineError listUrl={STUDIO_WORD_LIST_URL} message={engine.message} onRetry={startEngine} />
-    ) : engine.kind === "loading" && engine.progress ? (
-      <WordListDownload progress={engine.progress} />
-    ) : null;
+  // The download's progress (and a failed download's Retry) floats over the
+  // editor at the bottom, above the phone's tab bar: in the page it pushed the
+  // whole editor down while the list loaded and back up when it was done
+  // (Andrew, 2026-12-02: nothing moves after it lands).
+  const engineNotice = (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:bottom-6">
+      {engine.kind === "error" ? (
+        <EngineError className="ov-banner-bottom pointer-events-auto w-full max-w-md shadow-popover!" listUrl={STUDIO_WORD_LIST_URL} message={engine.message} onRetry={startEngine} />
+      ) : engine.kind === "loading" && engine.progress ? (
+        <WordListDownload className="ov-banner-bottom pointer-events-auto w-full max-w-md shadow-popover!" progress={engine.progress} />
+      ) : null}
+    </div>
+  );
 
   const playTestButton = (block = false) => (
     <Button variant={block ? "secondary" : "ghost"} size={block ? "md" : "sm"} block={block} onClick={playTest} disabled={!complete} title={Capacitor.isNativePlatform() ? "Open this puzzle in the solver" : "Open this puzzle in the solver, in a new tab"}>
@@ -877,8 +884,9 @@ export function StudioScreen() {
         backLabel: "Back to menu",
         backTo: "/menu",
         right: (
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted tabular-nums sm:inline">{status}</span>
+          <div className="flex min-h-9 items-center gap-3">
+            {/* A fixed width: "Loading words…" and the count are different lengths, and the bar's logo moved sideways when one replaced the other. */}
+            <span className="hidden min-w-[8.5rem] whitespace-nowrap text-right text-sm text-muted tabular-nums sm:inline">{status}</span>
             <StudioAccount account={account} />
           </div>
         ),

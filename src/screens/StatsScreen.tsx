@@ -9,6 +9,7 @@ import { useSolveHistory } from "../hooks/useSolveHistory";
 import { averageByWeekday, calendarDays, calendarWeeks, fetchSlowCluesFor, fetchStats, headToHeadFor, lastDays, rankedCount, slotPuzzleKeys, summarizeSlot, withClueText, type DailyResult, type StatsData, type StatsSlot } from "../lib/stats";
 import { dayKey, formatDuration, shiftDayKey } from "../lib/soloStats";
 import { DAILY_SLOTS } from "../lib/dailyFeed";
+import { useSettled } from "../hooks/useSettled";
 
 const SLOT_LABEL = { mini: "menu.dailyMiniEyebrow", midi: "menu.dailyMidiEyebrow", large: "menu.dailyLargeEyebrow", bonus: "bonus.eyebrow" } as const;
 /** Four tabs do not fit a phone under their full names: there they go by the short one. */
@@ -120,6 +121,13 @@ export function StatsScreen() {
   }, [history.rows, slotKeys, slot, today]);
   const headToHead = useMemo(() => (data ? headToHeadFor(data, slot) : []), [data, slot]);
 
+  // Everything under the tabs draws once, when the figures and the calendar
+  // have come (Andrew, 2026-12-02: nothing moves after it lands). Its
+  // "Loading…" lines were replaced by charts up to 160px taller, and the
+  // sections under them jumped: 0.3 on Chrome's shift score on a phone. A slow
+  // or failed read stops holding it after SETTLE_MS.
+  const settled = useSettled((!!data || failed) && (calendar !== null || !history.signedIn));
+
   return (
     <PageShell width="md" widthMd="5xl" widthLg="5xl" bar={{ backLabel: t("completion.backToMenu") }}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pb-10 pt-3">
@@ -128,6 +136,8 @@ export function StatsScreen() {
           <p className="mt-1 text-sm text-muted">{t("stats.subtitle")}</p>
         </div>
 
+        {/* The tabs too: Daily Plus is a fourth tab only once Plus is known, and the bar resized under the reader. */}
+        {settled && (
         <div role="radiogroup" aria-label={t("stats.slot")} className={`grid gap-1 rounded-xl bg-surface-sunken p-1 ${slots.length === 4 ? "grid-cols-4 sm:w-[27rem]" : "grid-cols-3 sm:w-80"}`}>
           {slots.map((s) => (
             <button
@@ -150,7 +160,12 @@ export function StatsScreen() {
             </button>
           ))}
         </div>
+        )}
 
+        {!settled ? (
+          <p className="py-16 text-center text-sm text-muted" aria-busy="true">{t("stats.loading")}</p>
+        ) : (
+        <>
         {failed && (
           <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
             {t("stats.loadFailed")}
@@ -285,6 +300,8 @@ export function StatsScreen() {
               </span>
             </p>
           </Card>
+        )}
+        </>
         )}
       </div>
     </PageShell>

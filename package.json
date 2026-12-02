@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "e2e": "playwright test",
+    "shifts": "node scripts/shifts.mjs",
     "shots": "node scripts/shots.mjs",
     "store:shots": "node scripts/store-shots/index.mjs",
     "build:daily-index": "node --experimental-strip-types --import ./scripts/ts-resolve-hook.mjs scripts/build-daily-index.mts",

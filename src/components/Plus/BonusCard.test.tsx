@@ -39,7 +39,10 @@ describe("BonusCard", () => {
 
   it("wears the dailies' card frame, so the wide menu sizes it like them (index.css)", async () => {
     render(<BonusCard />, { wrapper: MemoryRouter });
-    const card = await screen.findByRole("region", { name: "Daily Plus" });
+    await screen.findByText("Grounds for Arrest");
+    // A day without a drawing: the plain card, the grid in the thumbnail's box.
+    fireEvent.error(document.querySelector("img[data-art]")!);
+    const card = screen.getByRole("region", { name: "Daily Plus" });
     expect(card.hasAttribute("data-menu-card")).toBe(true);
     for (const part of ["head", "body", "text", "title", "thumb", "actions", "foot"]) expect(card.querySelectorAll(`[data-card-${part}]`)).toHaveLength(1);
     expect(card.querySelector("[data-card-title]")!.textContent).toBe("Grounds for Arrest");
@@ -59,19 +62,22 @@ describe("BonusCard", () => {
     expect(game.setSoloTheme).toHaveBeenCalledWith("Coffee");
   });
 
-  it("shows the day's drawing once it loads, with the grid as a small stamp, and the plain card without one", async () => {
+  it("keeps the drawing's place while it loads, fades it in, and falls back to the plain card without one", async () => {
     const { container } = render(<BonusCard />, { wrapper: MemoryRouter });
+    // Before the card arrives, a placeholder of its size holds its place.
+    expect(screen.getByRole("region", { name: "Daily Plus" }).getAttribute("aria-busy")).toBe("true");
     await screen.findByText("Grounds for Arrest");
     const art = container.querySelector("img[data-art]") as HTMLImageElement;
     expect(art.getAttribute("src")).toBe("/plus-art/2026-11-13.webp");
     expect(art.getAttribute("alt")).toBe("");
-    expect(art.className).toBe("hidden");
-    // Plain card: the thumbnail at full size. With the drawing: a small stamp under the title.
+    // Loading: the drawing's box and the stamp under the title are already laid out, the drawing invisible.
     const has = (cls: string) => container.querySelector(`div.${cls}`) !== null;
-    expect(has("w-20")).toBe(true);
-    fireEvent.load(art);
-    expect(art.className).toContain("mix-blend-multiply");
+    expect(art.className).toContain("w-28");
+    expect(art.className).toContain("opacity-0");
+    expect(has("w-11")).toBe(true);
     expect(has("w-20")).toBe(false);
+    fireEvent.load(art);
+    expect(art.className).not.toContain("opacity-0");
     expect(has("w-11")).toBe(true);
     fireEvent.error(art);
     expect(art.className).toBe("hidden");
@@ -87,7 +93,6 @@ describe("BonusCard", () => {
     unmount();
     bonus.fetchBonusCard.mockResolvedValue(null);
     const { container } = render(<BonusCard />, { wrapper: MemoryRouter });
-    await Promise.resolve();
-    expect(container.textContent).toBe("");
+    await waitFor(() => expect(container.textContent).toBe(""));
   });
 });

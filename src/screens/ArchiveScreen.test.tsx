@@ -28,7 +28,7 @@ vi.mock("../contexts/GameContext", () => ({ useGame: () => game, loadSavedSessio
 
 let bestTimes: Record<string, number> = {};
 let repairOffer: { day: string; streak: number } | null = null;
-vi.mock("../hooks/useSolveHistory", () => ({ useBestTimes: () => bestTimes, useRepairOffer: () => repairOffer }));
+vi.mock("../hooks/useSolveHistory", () => ({ useBestTimes: () => bestTimes, useRepairOffer: () => repairOffer, useSolveHistory: () => ({ loading: false }) }));
 
 // null = no AccountProvider (nothing locked); set per test to gate.
 const openAccount = vi.fn();
@@ -263,7 +263,7 @@ describe("ArchiveScreen (/archive)", () => {
   });
 
   it("locks days older than a week for an anonymous visitor who could sign in, and opens the account sheet", async () => {
-    accountState = { available: true, ready: true, user: null, openAccount, openPaywall };
+    accountState = { available: true, ready: true, user: null, plusReady: true, openAccount, openPaywall };
     renderScreen();
     await waitFor(() => expect(screen.getByText("Movie Night")).toBeTruthy());
     // Today is open: Play is offered (for both of today's unsolved dailies).
@@ -282,7 +282,7 @@ describe("ArchiveScreen (/archive)", () => {
   });
 
   it("does not lock anything for a signed-in account, or where no account can be offered", async () => {
-    accountState = { available: true, ready: true, user: { id: "me" }, openAccount, openPaywall };
+    accountState = { available: true, ready: true, user: { id: "me" }, plusReady: true, openAccount, openPaywall };
     renderScreen();
     await waitFor(() => expect(screen.getByText("Movie Night")).toBeTruthy());
     fireEvent.click(dayCell(lastWeek));
@@ -336,7 +336,7 @@ describe("ArchiveScreen (/archive)", () => {
     cleanup();
 
     // Anonymous: the 7-day sign-in rule, unchanged.
-    accountState = { available: true, ready: true, user: null, plus: false, openAccount, openPaywall };
+    accountState = { available: true, ready: true, user: null, plus: false, plusReady: true, openAccount, openPaywall };
     renderScreen();
     await waitFor(() => expect(screen.getByText("Movie Night")).toBeTruthy());
     fireEvent.click(dayCell(lastWeek));

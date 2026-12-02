@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMaybeAccount } from "../../contexts/AccountContext";
 import { usePlusBadge } from "../../lib/plusBadges";
+import { Presence } from "./Presence";
 
 /** A scalloped seal: the radius rises and falls ten times around the circle, like a rosette. */
 function sealPath(cx: number, cy: number, r: number, lobes: number, depth: number): string {
@@ -92,12 +93,12 @@ export function PlusBadge({ size = "0.95em", interactive = true }: PlusBadgeProp
       >
         <PlusSeal size={size} />
       </button>
-      {open && (
+      <Presence>{open && (
         <span
           id={popoverId}
           role="dialog"
           aria-label={t("plus.badgeLabel")}
-          className="lf-pop-in absolute left-1/2 top-full z-40 mt-1.5 w-max max-w-56 -translate-x-1/2 rounded-xl border border-line bg-surface px-3 py-2 text-left text-sm font-normal normal-case tracking-normal text-ink shadow-overlay"
+          className="ov-menu origin-top absolute left-1/2 top-full z-40 mt-1.5 w-max max-w-56 -translate-x-1/2 rounded-xl border border-line bg-surface px-3 py-2 text-left text-sm font-normal normal-case tracking-normal text-ink shadow-popover"
         >
           <span className="flex items-center gap-1.5 font-semibold">
             <PlusSeal size="1em" />
@@ -117,7 +118,7 @@ export function PlusBadge({ size = "0.95em", interactive = true }: PlusBadgeProp
             </button>
           )}
         </span>
-      )}
+      )}</Presence>
     </span>
   );
 }

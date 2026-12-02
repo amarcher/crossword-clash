@@ -2,6 +2,7 @@ import { useCallback, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { Capacitor } from "@capacitor/core";
+import { Presence } from "../ui";
 
 interface MobileClueSheetProps {
   open: boolean;
@@ -39,19 +40,19 @@ export function MobileClueSheet({
 
   useFocusTrap(open ? sheetRef : { current: null }, close);
 
-  if (!open) return null;
 
   return (
+    <Presence>{open && (
     <div className={`fixed inset-0 z-50 ${native ? "native-clue-sheet" : "md:hidden"}`}>
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-stage/30"
+        className="ov-scrim absolute inset-0"
         onClick={close}
       />
       {/* Sheet */}
       <div
         ref={sheetRef}
-        className="absolute inset-x-0 bottom-0 max-h-[60dvh] bg-surface rounded-t-2xl shadow-xl flex flex-col"
+        className="ov-sheet absolute inset-x-0 bottom-0 max-h-[60dvh] bg-surface rounded-t-3xl shadow-overlay flex flex-col"
         role="dialog"
         aria-modal="true"
         aria-label={t('clueSheet.ariaLabel')}
@@ -68,5 +69,6 @@ export function MobileClueSheet({
         </div>
       </div>
     </div>
+    )}</Presence>
   );
 }

@@ -35,6 +35,7 @@ import {
 } from "../lib/communityPuzzles";
 import { hideAuthor, unhideAuthor } from "../lib/hiddenAuthors";
 import { inProgressKeys, loadProgressStore } from "../lib/soloProgress";
+import { accountKnown, useSettled } from "../hooks/useSettled";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -55,6 +56,7 @@ export function CommunityBrowseScreen() {
   const { handleSoloPuzzleLoaded, setSoloTheme, setUrlPuzzle } = useGame();
   // "Make your own" is a studio link for a subscriber and the Plus pitch for everyone else (PlusNudge decides the rest).
   const account = useMaybeAccount();
+  const accountSettled = useSettled(accountKnown(account));
   const pitchPlus = plusEnabled() && !!account?.available && account.ready && !account.plus;
   const uiLang: CommunityLang = i18n.language?.startsWith("es") ? "es" : "en";
 
@@ -182,10 +184,22 @@ export function CommunityBrowseScreen() {
   const chipOn = `${chipBase} bg-ink text-white border-ink`;
   const chipOff = `${chipBase} bg-surface text-ink-soft border-line-strong hover:bg-surface-sunken active:bg-line`;
 
+  const bar = tv ? { backLabel: username ? t("community.title") : t("importer.tvBack"), backTo: username ? withTvIntent("/puzzles") : TV_CHOOSER_PATH } : { backLabel: username ? t("community.title") : t("completion.backToMenu"), backTo: username ? "/puzzles" : "/menu" };
+  // The header's last line is the Plus nudge or the studio link, which only
+  // the account's Plus status decides: the page waits for it rather than
+  // push the filters and the list down when it comes (Andrew, 2026-12-02).
+  if (!accountSettled) {
+    return (
+      <PageShell width="5xl" bar={bar}>
+        <div className="min-h-[60vh]" aria-busy="true" />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell
       width="5xl"
-      bar={tv ? { backLabel: username ? t("community.title") : t("importer.tvBack"), backTo: username ? withTvIntent("/puzzles") : TV_CHOOSER_PATH } : { backLabel: username ? t("community.title") : t("completion.backToMenu"), backTo: username ? "/puzzles" : "/menu" }}
+      bar={bar}
       below={
         <>
           <div className="sticky top-0 z-20 border-y border-line bg-canvas/90 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-canvas/75">
@@ -304,17 +318,20 @@ export function CommunityBrowseScreen() {
           <Users className="size-6" aria-hidden="true" />
         </span>
         <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{username ? t("community.authorTitle", { author: username }) : t("community.title")}</h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-muted sm:text-base">
+        <p className="mx-auto mt-2 min-h-5 max-w-xl text-sm text-muted sm:min-h-6 sm:text-base">
           {username ? (status === "ready" && done ? t("community.authorSubtitle", { count: rows.length }) : "") : ""}
         </p>
-        {username && authorId && !authorHidden && (
+        {/* Its place is kept while the author is looked up, so the list never moves. */}
+        {username && !authorHidden && (
           <button
             type="button"
+            disabled={!authorId}
             onClick={() => {
+              if (!authorId) return;
               hideAuthor(authorId);
               track("author_hidden");
             }}
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500"
+            className={`mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500 ${authorId ? "" : "invisible"}`}
           >
             <EyeOff className="size-4" aria-hidden="true" />
             {t("community.hideAuthor", { author: username })}

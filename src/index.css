@@ -88,7 +88,7 @@
   --shadow-card: 0 1px 2px rgb(20 26 38 / 0.04), 0 1px 1px rgb(20 26 38 / 0.03);
   --shadow-raised: 0 1px 2px rgb(20 26 38 / 0.05), 0 8px 24px -8px rgb(20 26 38 / 0.12);
   --shadow-popover: 0 0 0 1px rgb(20 26 38 / 0.06), 0 4px 8px -2px rgb(20 26 38 / 0.1), 0 14px 28px -6px rgb(20 26 38 / 0.18);
-  --shadow-overlay: 0 0 0 1px rgb(20 26 38 / 0.05), 0 10px 20px -6px rgb(20 26 38 / 0.16), 0 28px 60px -12px rgb(20 26 38 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --shadow-overlay: 0 0 0 1px rgb(20 26 38 / 0.05), 0 10px 20px -6px rgb(20 26 38 / 0.16), 0 28px 60px -12px rgb(20 26 38 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.08);
   /* The one shade behind every modal (seven tints were in use). */
   --color-scrim: rgb(14 19 32 / 0.44);
 }
@@ -512,6 +512,21 @@ select,
 [data-presence="closed"] .ov-scrim { animation: ov-fade-out var(--dur-fast) var(--ease-exit) both; }
 [data-presence="closed"] .ov-fade { animation: ov-fade-out var(--dur-fast) var(--ease-exit) both; }
 [data-presence="closed"] .ov-dialog { animation: ov-dialog-out var(--dur-fast) var(--ease-exit) both; }
+/* Sheets come up from the bottom edge and go back down; `translate`, so a
+   drag's inline transform (the Studio word sheet) composes with it. */
+.ov-sheet { animation: ov-sheet-in var(--dur-slow) var(--ease-enter) both; }
+[data-presence="closed"] .ov-sheet { animation: ov-sheet-out 220ms var(--ease-exit) both; }
+/* Menus and popovers grow out of the control that opened them: top right by
+   default (most open from a button at the right), origin-* classes for others. */
+.ov-menu { transform-origin: top right; animation: ov-menu-in var(--dur-fast) var(--ease-enter) both; }
+[data-presence="closed"] .ov-menu { animation: ov-menu-out 100ms var(--ease-exit) both; }
+/* Banners: floating ones drop from the top edge or rise from the bottom;
+   an in-flow notice that arrives late opens its own room (ov-expand: the
+   0fr to 1fr row trick, its child min-h-0 and clipped) so what is under it
+   slides down instead of jumping. */
+.ov-banner-top { animation: ov-banner-top var(--dur-base) var(--ease-enter) both; }
+.ov-banner-bottom { animation: ov-banner-bottom var(--dur-base) var(--ease-enter) both; }
+.ov-expand { display: grid; animation: ov-expand var(--dur-base) var(--ease-move) both; }
 .ov-stagger > * { animation: ov-rise var(--dur-base) var(--ease-enter) both; animation-delay: calc(180ms + var(--ov-i, 0) * 45ms); }
 .ov-stagger > :nth-child(2) { --ov-i: 1; }
 .ov-stagger > :nth-child(3) { --ov-i: 2; }
@@ -525,13 +540,21 @@ select,
 @keyframes ov-fade-out { to { opacity: 0; } }
 @keyframes ov-dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
 @keyframes ov-dialog-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes ov-sheet-in { from { translate: 0 100%; } }
+@keyframes ov-sheet-out { to { translate: 0 100%; } }
+@keyframes ov-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.95); } }
+@keyframes ov-menu-out { to { opacity: 0; } }
+@keyframes ov-banner-top { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes ov-banner-bottom { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ov-expand { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 @keyframes ov-rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes ov-pop { from { opacity: 0; transform: scale(0.4); } }
 /* Reduced motion keeps the feedback as a short fade: a popup is still seen
    opening and closing, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
-  .ov-dialog, .ov-stagger > *, .ov-pop { animation-name: ov-fade-in; animation-delay: 0ms; }
-  [data-presence="closed"] .ov-dialog { animation-name: ov-fade-out; }
+  .ov-dialog, .ov-sheet, .ov-menu, .ov-banner-top, .ov-banner-bottom, .ov-stagger > *, .ov-pop { animation-name: ov-fade-in; animation-delay: 0ms; }
+  .ov-expand { animation: none; }
+  [data-presence="closed"] :is(.ov-dialog, .ov-sheet, .ov-menu) { animation-name: ov-fade-out; }
 }
 
 /* library facelift */
@@ -665,13 +688,6 @@ select,
   .tv-code { font-size: 15vw; }
 }
 
-/* Cookie consent banner */
-@keyframes consent-enter {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
-}
-.consent-enter { animation: consent-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) { .consent-enter { animation: none; } }
 
 /* Dropdown list entrance (ui/Select). */
 @keyframes select-in {
@@ -876,6 +892,10 @@ input[type="date"]::-webkit-date-and-time-value {
      drawing on top, centred, the title under it with two lines kept for it,
      so the grids of a row line up whatever their titles. Still capped. */
   @container menu-card (max-aspect-ratio: 5 / 4) and (min-height: 26rem) {
+    /* Two lines kept for the label and theme: a theme that wraps (often only
+       once the web font replaces the fallback) used to push the grid down
+       after it was drawn, and the row's grids now line up whatever the themes. */
+    [data-menu-card] > [data-card-head] { min-height: calc(1.25rem + 3.25rem); align-content: flex-start; }
     [data-menu-card] > [data-card-body] { flex-direction: column-reverse; align-items: stretch; justify-content: center; gap: 0.75rem; }
     [data-menu-card] [data-card-thumb] { align-self: center; width: clamp(6.5rem, 55cqi, 11rem); height: clamp(6.5rem, 55cqi, 11rem); }
     [data-menu-card] [data-card-art] { align-self: center; width: clamp(6.5rem, 55cqi, 11rem); height: clamp(6.5rem, 55cqi, 11rem); }

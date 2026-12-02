@@ -11,7 +11,7 @@ import { PlusNudge } from "../components/Plus/PlusNudge";
 import { BonusArchive } from "../components/Plus/BonusArchive";
 import { useMaybeAccount } from "../contexts/AccountContext";
 import { useGame, loadSavedSession } from "../contexts/GameContext";
-import { useBestTimes, useRepairOffer } from "../hooks/useSolveHistory";
+import { useBestTimes, useRepairOffer, useSolveHistory } from "../hooks/useSolveHistory";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
 import { track } from "../lib/analytics";
 import { ShapeThumb } from "../components/ui/ShapeThumb";
@@ -43,6 +43,7 @@ import {
   type ArchiveItem,
   type ArchiveStatus,
 } from "../lib/archive";
+import { accountKnown, useSettled } from "../hooks/useSettled";
 
 const SLOT_EYEBROW = { mini: "menu.dailyMiniEyebrow", midi: "menu.dailyMidiEyebrow", large: "menu.dailyLargeEyebrow" } as const satisfies Record<DailySlot, string>;
 
@@ -102,6 +103,8 @@ export function ArchiveScreen() {
   // archiveWindowFor). Where no account can be offered (the apps, offline
   // builds) nothing is locked — a lock with no key would be a dead end.
   const account = useMaybeAccount();
+  // The calendar's marks come from the solve history: it waits for that too, so the day panel under it never re-lays out.
+  const historyLoading = useSolveHistory().loading;
   const window = archiveWindowFor({
     plusOn: plusEnabled(),
     available: !!account?.available,
@@ -114,6 +117,8 @@ export function ArchiveScreen() {
 
   // The route's lazy() warmed the index, so this is normally known on the first render.
   const [entries, setEntries] = useState<DailyIndexEntry[] | null | undefined>(() => knownPublishedIndex(today) ?? undefined);
+  // And the index: a streak repair on offer moves the selection to its day once the index names it.
+  const accountSettled = useSettled(accountKnown(account) && !historyLoading && entries !== undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -266,7 +271,12 @@ export function ArchiveScreen() {
           </p>
         )}
 
-        {entries === null ? (
+        {/* The Plus nudge needs the account's Plus status, which lands after the
+            calendar: the calendar waits for it rather than drop 84px when it
+            comes (Andrew, 2026-12-02: nothing moves after it lands). */}
+        {!accountSettled ? (
+          <div className="min-h-[28rem]" aria-busy="true" />
+        ) : entries === null ? (
           <p className="py-16 text-center text-sm text-muted">{t("archive.unavailable")}</p>
         ) : entries && entries.length === 0 ? (
           <p className="py-16 text-center text-sm text-muted">{t("archive.empty")}</p>
@@ -536,7 +546,7 @@ export function ArchiveScreen() {
           </>
         )}
         {/* Picking for a room lists only what can be picked. */}
-        {!roomPick && <BonusArchive />}
+        {accountSettled && !roomPick && <BonusArchive />}
       </div>
     </PageShell>
   );

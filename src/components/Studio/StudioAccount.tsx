@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LogIn, LogOut } from "lucide-react";
-import { Button } from "../ui";
+import { Button, Presence } from "../ui";
 import { ProviderButton } from "../Account/ProviderButton";
 import { accountName, fetchEnabledProviders, resumeStudioSignIn, signInToStudio, signOutOfStudio, type StudioProvider } from "../../lib/studioAuth";
 import type { StudioAccount as Account } from "../../hooks/useStudioAccount";
@@ -91,8 +91,8 @@ export function StudioAccount({ account }: { account: Account }) {
         </Button>
       )}
 
-      {open && (
-        <div role="dialog" aria-label={user ? "Account" : "Sign in"} className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-line bg-surface p-3 shadow-lg">
+      <Presence>{open && (
+        <div role="dialog" aria-label={user ? "Account" : "Sign in"} className="ov-menu absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-line bg-surface p-3 shadow-popover">
           {user ? (
             <>
               <p className="truncate text-sm font-semibold text-ink">{name}</p>
@@ -131,7 +131,7 @@ export function StudioAccount({ account }: { account: Account }) {
           )}
           {error && <p role="alert" className="mt-2 rounded-xl bg-gold-50 px-3 py-2 text-xs text-ink-soft">{error}</p>}
         </div>
-      )}
+      )}</Presence>
     </div>
   );
 }

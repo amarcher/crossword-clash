@@ -20,6 +20,7 @@ import { parseDailyChallenge, parseRaceLink } from "../lib/dailyChallenge";
 import { SharedRace } from "../components/Race/SharedRace";
 import { formatDuration } from "../lib/soloStats";
 import { emitToast } from "../lib/toastBus";
+import { useSettled } from "../hooks/useSettled";
 
 const ITEM =
   "flex w-full min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-surface-sunken active:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:outline-none";
@@ -167,8 +168,10 @@ export function CommunityPuzzleScreen() {
   // Reached from the TV's chooser: the one action hands the puzzle to the TV (tvHandoff.ts).
   const tv = isTvIntent(params);
 
+  // The card draws once, with its fonts (Andrew, 2026-12-02: nothing moves after it lands).
+  const settled = useSettled(state.kind !== "loading");
   let body: React.ReactNode;
-  if (state.kind === "loading") {
+  if (!settled) {
     body = (
       <p className="py-12 text-center text-sm text-subtle" aria-busy="true">
         {t("community.loading")}
@@ -251,14 +254,14 @@ export function CommunityPuzzleScreen() {
               <MoreHorizontal className="size-5" aria-hidden="true" />
               <span className="sm:sr-only">{t("community.more")}</span>
             </button>
-            {menuOpen && (
+            <Presence>{menuOpen && (
               <div
                 ref={menuRef}
                 id={menuId}
                 role="menu"
                 aria-label={t("community.more")}
                 onKeyDown={onMenuKey}
-                className="lf-pop-in absolute right-0 top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-overlay"
+                className="ov-menu absolute right-0 top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-popover"
               >
                 <button
                   type="button"
@@ -315,7 +318,7 @@ export function CommunityPuzzleScreen() {
                   </>
                 )}
               </div>
-            )}
+            )}</Presence>
           </div>
         </div>
       </Card>

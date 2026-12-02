@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Presence } from "../ui";
 
 interface StudioPopoverProps {
   /** Accessible name of the trigger, e.g. "How the word list works". */
@@ -52,15 +53,15 @@ export function StudioPopover({ label, icon, align = "right", className = "", la
       >
         {icon}
       </button>
-      {open && (
+      <Presence>{open && (
         <div
           id={panelId}
           role="note"
-          className={`absolute top-full z-30 mt-1 ${narrow ? "w-max" : "w-72"} max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-3 text-xs leading-relaxed text-ink-soft shadow-overlay ${align === "right" ? "right-0" : "left-0"}`}
+          className={`ov-menu absolute top-full z-30 mt-1 ${narrow ? "w-max" : "w-72"} max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-3 text-xs leading-relaxed text-ink-soft shadow-popover ${align === "right" ? "right-0" : "left-0 origin-top-left"}`}
         >
           {children}
         </div>
-      )}
+      )}</Presence>
     </span>
   );
 }

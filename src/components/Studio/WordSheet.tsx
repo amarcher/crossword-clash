@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
+import { Presence } from "../ui";
 
 interface WordSheetProps {
   open: boolean;
@@ -48,13 +49,13 @@ export function WordSheet({ open, onClose, label, anchor, children }: WordSheetP
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
   return (
+    <Presence>{open && (
     <section
       role="dialog"
       aria-modal="false"
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-2xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-overlay"
+      className="ov-sheet fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-overlay"
       style={{ height, transform: drag ? `translateY(${drag}px)` : undefined }}
     >
       <div
@@ -90,5 +91,6 @@ export function WordSheet({ open, onClose, label, anchor, children }: WordSheetP
       </div>
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">{children}</div>
     </section>
+    )}</Presence>
   );
 }

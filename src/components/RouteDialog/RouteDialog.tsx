@@ -195,7 +195,10 @@ function RouteDialogFrame({ onClose, children }: { onClose: () => void; children
   const value = { titleId, close, setOnClose };
   return (
     <RouteDialogContext.Provider value={value}>
-      <div className="fixed inset-0 z-[60] flex items-center justify-center overscroll-contain p-8">
+      {/* Hung from near the top rather than centred: these are whole screens whose
+          lists arrive after them, and a centred dialog moved up by half of every
+          row added (Andrew, 2026-12-02: nothing moves after it lands). */}
+      <div className="fixed inset-0 z-[60] flex items-start justify-center overscroll-contain p-8 pt-[max(2rem,8vh)]">
         <div data-testid="route-dialog-backdrop" className="ov-scrim absolute inset-0" onClick={() => closeRef.current()} />
         <div
           ref={panelRef}
