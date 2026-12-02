@@ -17,12 +17,13 @@ vi.mock("../../hooks/useSolveHistory", () => ({ useBestTimes: () => ({}) }));
 vi.mock("../../lib/plus", async (orig) => ({ ...(await orig<typeof import("../../lib/plus")>()), plusEnabled: () => true }));
 vi.mock("../../lib/analytics", () => ({ track: vi.fn() }));
 
-const { BonusCard } = await import("./BonusCard");
+const { BonusCard, forgetBonusCard } = await import("./BonusCard");
 
 beforeEach(() => {
   bonus.fetchBonusCard.mockResolvedValue(card);
   bonus.loadBonusPuzzle.mockReset();
   navigate.mockClear();
+  forgetBonusCard();
 });
 afterEach(cleanup);
 

@@ -2,6 +2,7 @@ import type { NavigateFunction, NavigateOptions } from "react-router";
 import { prefetchRoute } from "../routeModules";
 import { nextRouteCommit } from "./routeCommit";
 import { pageIsScrolled } from "./pageScroll";
+import { Capacitor } from "@capacitor/core";
 import { canViewTransition, withViewTransition } from "./viewTransition";
 
 /**
@@ -58,7 +59,9 @@ async function run(navigate: NavigateFunction, to: string, options: NavigateOpti
   // start card showed a row too high and jumped into place (Andrew, 2026-11-20;
   // recorded in the simulator, and gone with a plain navigation). Putting the page
   // at the top first, inside the fade's update, did not remove that frame.
-  if (!canViewTransition() || pageIsScrolled()) {
+  // The apps only: on the website a scrolled menu's Play cut to the puzzle with
+  // no fade at all (Andrew, 2026-12-02, at phone width).
+  if (!canViewTransition() || (Capacitor.isNativePlatform() && pageIsScrolled())) {
     await navigate(to, options);
     return;
   }
@@ -78,6 +81,23 @@ async function run(navigate: NavigateFunction, to: string, options: NavigateOpti
   await withViewTransition(async () => {
     const committed = nextRouteCommit();
     await navigate(to, { ...options, flushSync: true });
+    await committed;
+  });
+}
+
+/**
+ * Back one step in history inside the same cross-fade: the puzzle's "Go back"
+ * cut straight to the menu (Andrew, 2026-12-02). The page behind was on screen
+ * a moment ago, so its chunk is loaded and nothing is waited for.
+ */
+export async function navigateBackWithTransition(navigate: NavigateFunction): Promise<void> {
+  if (!canViewTransition() || (Capacitor.isNativePlatform() && pageIsScrolled())) {
+    await navigate(-1);
+    return;
+  }
+  await withViewTransition(async () => {
+    const committed = nextRouteCommit();
+    await navigate(-1);
     await committed;
   });
 }

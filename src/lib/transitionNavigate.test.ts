@@ -8,6 +8,8 @@ import { canViewTransition, withViewTransition } from "./viewTransition";
 vi.mock("../routeModules", () => ({ prefetchRoute: vi.fn() }));
 vi.mock("./routeCommit", () => ({ nextRouteCommit: vi.fn(async () => {}) }));
 vi.mock("./pageScroll", () => ({ pageIsScrolled: vi.fn(() => false) }));
+const native = vi.hoisted(() => ({ on: false }));
+vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native.on } }));
 vi.mock("./viewTransition", () => ({
   canViewTransition: vi.fn(() => true),
   withViewTransition: vi.fn(async (update: () => Promise<void>) => {
@@ -58,12 +60,22 @@ describe("navigateWithTransition", () => {
     expect(order).toEqual(["wait-armed", "navigated", "committed"]);
   });
 
-  it("navigates plainly from a scrolled page: the fade drew the new page a frame at the old offset", async () => {
+  it("in the apps, navigates plainly from a scrolled page: the fade drew the new page a frame at the old offset", async () => {
+    native.on = true;
     mockScrolled.mockReturnValue(true);
     const navigate = vi.fn(async () => {});
     await navigateWithTransition(navigate, "/solo/play");
     expect(mockWith).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith("/solo/play", {});
+    native.on = false;
+  });
+
+  it("on the website, fades from a scrolled page too (a scrolled menu's Play cut to the puzzle)", async () => {
+    mockScrolled.mockReturnValue(true);
+    const navigate = vi.fn(async () => {});
+    await navigateWithTransition(navigate, "/solo/play");
+    expect(mockWith).toHaveBeenCalled();
+    mockScrolled.mockReturnValue(false);
   });
 
   it("keeps replace and other options alongside flushSync", async () => {

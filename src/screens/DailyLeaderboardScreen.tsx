@@ -38,7 +38,7 @@ import { isRealPlayerName, savePlayerName } from "../lib/playerName";
 import { formatDuration, puzzleIdentity } from "../lib/soloStats";
 import { useBestTimes, useSolveHistory, useStreaks } from "../hooks/useSolveHistory";
 import { groupFinishSeconds } from "../lib/groupFinish";
-import { BoardTable } from "../components/Leaderboard/BoardTable";
+import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
 import { supabase } from "../lib/supabaseClient";
 import { track } from "../lib/analytics";
@@ -54,7 +54,6 @@ import type { Puzzle } from "../types/puzzle";
 import { dailyPath } from "../lib/dailyChallenge";
 import { readFriendsOnly, subscribeFriendsOnly, writeFriendsOnly } from "../lib/boardPrefs";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
-import { useSettled } from "../hooks/useSettled";
 
 /** The viewer's own solve in a replay, as on the play screen. */
 const MY_REPLAY_COLOR = "#3a6bf0";
@@ -252,8 +251,9 @@ export function DailyLeaderboardScreen() {
           <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
             {t(sideBySide ? (past ? "leaderboard.titleAllPast" : "leaderboard.titleAll") : TITLE[routeSlot])}
           </h1>
-          {!sideBySide && routeTheme && (
-            <p className="mt-1.5 text-sm text-muted">{past ? routeTheme : t("menu.dailyMiniTheme", { theme: routeTheme })}</p>
+          {/* Its line is kept while the theme loads, so the tabs and the board never drop (Andrew, 2026-12-02). */}
+          {!sideBySide && (
+            <p className="mt-1.5 min-h-5 truncate text-sm text-muted">{routeTheme ? (past ? routeTheme : t("menu.dailyMiniTheme", { theme: routeTheme })) : "\u00a0"}</p>
           )}
           {streak > 0 && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-3 py-1 text-sm font-semibold text-gold-700 ring-1 ring-gold-100">
@@ -589,7 +589,8 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
   const theme = past ? info?.theme || info?.title || "" : displayTheme(daily);
   const emptyMessage = only ? "leaderboard.emptyFriends" : past ? "leaderboard.emptyPast" : "leaderboard.empty";
 
-  const boardSettled = useSettled(rows !== null || !supabase);
+  const boardReady = useBoardReady(rows);
+  const boardSettled = boardReady || !supabase;
   return (
     <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="grid min-w-0 gap-4">
       {labelled && (
@@ -603,7 +604,7 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
       <Card className="overflow-hidden">
         {!supabase ? (
           <BoardMessage icon={<WifiOff className="size-5" aria-hidden="true" />}>{t("leaderboard.offline")}</BoardMessage>
-        ) : rows === null ? (
+        ) : rows === null || !boardReady ? (
           <div role="status">
             <BoardMessage icon={<Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}>
               {t("leaderboard.loading")}
@@ -612,7 +613,8 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
         ) : rows.length === 0 ? (
           <BoardMessage icon={<Trophy className="size-5" aria-hidden="true" />}>{t(emptyMessage)}</BoardMessage>
         ) : (
-          <>
+          <div className="ov-open">
+            <div>
             <BoardTable
               rows={rows}
               userId={user?.id}
@@ -627,14 +629,15 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
                 {t("leaderboard.posting")}
               </p>
             )}
-          </>
+            </div>
+          </div>
         )}
       </Card>
 
       {/* What sits under the board arrives with its rows: under the loading
           panel it moved when the table replaced it (Andrew, 2026-12-02). */}
       {boardSettled && (
-      <>
+      <div className="ov-after grid gap-4">
       {racingFriends.length > 0 && (
         <Button size="lg" variant="secondary" block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
           {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Flag className="size-4.5" aria-hidden="true" />}
@@ -713,7 +716,7 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
       )}
       <Presence>{theRace && <FriendRaceDialog puzzle={theRace.puzzle} solves={theRace.solves} letters={theRace.letters} shareRef={{ day, slot }} onClose={() => setTheRace(null)} />}</Presence>
       <Presence>{watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}</Presence>
-      </>
+      </div>
       )}
     </section>
   );
