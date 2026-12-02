@@ -11,7 +11,7 @@ Clash YouTube channel (`@crosswordclashapp`, channel ID
 | `crossword-clash-reel-wide-social.mp4` | The wide reel with both store badges, for social posts | Facebook only, see below |
 | `crossword-clash-studio-short.mp4` | The studio video, 1080×1920, 26.5 s | https://youtube.com/shorts/mI40utmWlug |
 | `crossword-clash-studio-wide.mp4` | The studio video, 1920×1080 | https://youtu.be/Gn352Mn2-XE |
-| `crossword-clash-race.mp4` | The race video, 1080×1920, 22.5 s, both store badges | https://youtube.com/shorts/JLatRXjbnLs |
+| `crossword-clash-race.mp4` | The race video, 1080×1920, 22.5 s, both store badges | https://youtube.com/shorts/JLatRXjbnLs (also a Facebook and Instagram reel, below) |
 | `crossword-clash-race-wide.mp4` | The race video, 1920×1080, both store badges (Facebook, YouTube) | https://youtu.be/uSwygzpcg4g |
 | `crossword-clash-race-wide-play.mp4` | The race video, 1920×1080, Google Play badge only (a Play listing video) | not posted |
 
@@ -31,6 +31,7 @@ with `crop=2200:837:180:480`.
 | The reel, vertical | https://www.facebook.com/reel/1004278149389730/ | https://www.instagram.com/crosswordclash/reel/Df23tWwJFm7/ |
 | The studio video, vertical | https://www.facebook.com/reel/1436828244769037/ | https://www.instagram.com/crosswordclash/reel/Df24CbSJVnF/ |
 | The reel, 16:9, pinned on the Page | https://www.facebook.com/reel/2142981769924527 | |
+| The race video, vertical | https://www.facebook.com/reel/1179662431309282/ | https://www.instagram.com/crosswordclash/reel/DgbmrxdD8gR/ |
 
 The two vertical Facebook links are matched to their videos by posting order.
 A vertical video sits in a tall black box in the Page's feed, so the pinned
