@@ -53,6 +53,34 @@ describe("NativeGameLayout", () => {
   });
 });
 
+describe("a finished puzzle in the apps", () => {
+  const finished = (overKeys: boolean) => <p>{overKeys ? "solved over the keys" : "solved in the header"}</p>;
+  const layout = () => (
+    <NativeGameLayout
+      header={<h1>Puzzle</h1>}
+      grid={<div>grid</div>}
+      clues={<div>clue list</div>}
+      keyboard={<div role="group" aria-label="Crossword keyboard">keys</div>}
+      strip={<p>race strip</p>}
+      finished={finished}
+    />
+  );
+
+  it("covers the in-app keys, keeping them (inert) and the race strip, so the board holds still", () => {
+    const { container } = render(layout());
+    expect(container.querySelector(".native-keys-finished-panel")?.textContent).toBe("solved over the keys");
+    expect(container.querySelector(".native-keys-finished [inert]")?.textContent).toBe("keys");
+    expect(container.querySelector(".native-game-header")?.textContent).toBe("Puzzlerace strip");
+  });
+
+  it("takes the strip's place in the header when no keys are on screen", () => {
+    setHardwareKeyboard(true);
+    const { container } = render(layout());
+    expect(container.querySelector(".native-game-header")?.textContent).toBe("Puzzlesolved in the header");
+    expect(container.querySelector(".native-keys-finished")).toBeNull();
+  });
+});
+
 describe("NativeGameLayout on a Mac", () => {
   afterEach(() => {
     delete (window as { CrosswordClashOnMac?: boolean }).CrosswordClashOnMac;

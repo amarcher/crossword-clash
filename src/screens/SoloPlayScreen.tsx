@@ -1022,12 +1022,11 @@ export function SoloPlayScreen() {
                 <AccountControl placement="play" className="-mr-1.5" />
               </div>
             </div>
-            {isComplete && (
-              <SolvedStrip onSolveAgain={handleSolveAgain} />
-            )}
-            {racing && <RaceGhosts ghosts={race} frames={ghostFrames} totalCells={totalWhiteCells} />}
           </>
         }
+        // A race's strip stays through the finish (frozen at it) where the solved notice covers the keys.
+        strip={race.length > 0 ? <RaceGhosts ghosts={race} frames={ghostFrames} totalCells={totalWhiteCells} /> : undefined}
+        finished={isComplete ? (overKeys) => <SolvedStrip onSolveAgain={handleSolveAgain} fill={overKeys} /> : undefined}
         grid={
           <div className="relative">
             <CrosswordGrid
