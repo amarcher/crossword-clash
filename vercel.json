@@ -22,6 +22,10 @@
   ],
   "rewrites": [
     {
+      "source": "/app",
+      "destination": "/api/app"
+    },
+    {
       "source": "/share",
       "destination": "/api/share"
     },
