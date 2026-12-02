@@ -11,7 +11,7 @@ Clash YouTube channel (`@crosswordclashapp`, channel ID
 | `crossword-clash-reel-wide-social.mp4` | The wide reel with both store badges, for social posts | Facebook only, see below |
 | `crossword-clash-studio-short.mp4` | The studio video, 1080×1920, 26.5 s | https://youtube.com/shorts/mI40utmWlug |
 | `crossword-clash-studio-wide.mp4` | The studio video, 1920×1080 | https://youtu.be/Gn352Mn2-XE |
-| `crossword-clash-race.mp4` | The race video, 1080×1920, 22.5 s, both store badges | not posted |
+| `crossword-clash-race.mp4` | The race video, 1080×1920, 22.5 s, both store badges | https://youtube.com/shorts/JLatRXjbnLs |
 | `crossword-clash-race-wide.mp4` | The race video, 1920×1080, both store badges (Facebook, YouTube) | not posted |
 | `crossword-clash-race-wide-play.mp4` | The race video, 1920×1080, Google Play badge only (a Play listing video) | not posted |
 
