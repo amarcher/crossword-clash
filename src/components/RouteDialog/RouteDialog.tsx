@@ -198,7 +198,7 @@ function RouteDialogFrame({ onClose, children }: { onClose: () => void; children
       {/* Hung from near the top rather than centred: these are whole screens whose
           lists arrive after them, and a centred dialog moved up by half of every
           row added (Andrew, 2026-12-02: nothing moves after it lands). */}
-      <div className="fixed inset-0 z-[60] flex items-start justify-center overscroll-contain p-8 pt-[max(2rem,8vh)]">
+      <div className="fixed inset-0 z-route-dialog flex items-start justify-center overscroll-contain p-8 pt-[max(2rem,8vh)]">
         <div data-testid="route-dialog-backdrop" className="ov-scrim absolute inset-0" onClick={() => closeRef.current()} />
         <div
           ref={panelRef}
@@ -232,10 +232,12 @@ interface RouteDialogPageProps {
 export function RouteDialogPage({ title, width, back, action, children }: RouteDialogPageProps) {
   const { t } = useTranslation();
   const dialog = useRouteDialog();
+  // The title row lifts off the body only while the body is scrolled under it.
+  const [scrolled, setScrolled] = useState(false);
   if (!dialog) return null;
   return (
     <>
-      <div className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line bg-surface py-1.5 pl-5 pr-1.5">
+      <div data-scrolled={scrolled || undefined} className="edge-shadow relative z-10 flex min-h-14 shrink-0 items-center gap-1 border-b border-line bg-surface py-1.5 pl-5 pr-1.5">
         {back && (
           <TransitionLink
             to={back.to}
@@ -258,7 +260,7 @@ export function RouteDialogPage({ title, width, back, action, children }: RouteD
           <X className="size-5" aria-hidden="true" />
         </button>
       </div>
-      <div data-route-dialog-body className={`scroll-quiet min-h-0 max-w-full flex-1 overflow-y-auto overscroll-contain p-6 ${BODY_WIDTH[width]}`}>
+      <div data-route-dialog-body onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)} className={`scroll-quiet min-h-0 max-w-full flex-1 overflow-y-auto overscroll-contain p-6 ${BODY_WIDTH[width]}`}>
         {children}
       </div>
     </>

@@ -44,7 +44,7 @@ export function CommunityList({ entries, bestTimes, inProgress, busy, onPlay, on
         return (
           <li
             key={entry.id}
-            className={`flex flex-col rounded-2xl border bg-surface p-4 shadow-card transition-[box-shadow,border-color] duration-150 hover:shadow-raised ${
+            className={`flex flex-col rounded-2xl border bg-surface p-4 shadow-card lift ${
               isSolved ? "border-brand-200" : "border-line hover:border-line-strong"
             }`}
           >

@@ -97,7 +97,7 @@ export function PuzzlePickerScreen() {
               const key = `daily:${slot}`;
               return (
                 <li key={slot}>
-                  <Card className="relative flex h-full items-center gap-4 p-4 transition-[box-shadow,border-color] duration-150 hover:border-line-strong hover:shadow-raised">
+                  <Card className="lift relative flex h-full items-center gap-4 p-4 hover:border-line-strong">
                     <MiniGridThumb puzzle={daily.puzzle} className="w-16 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <Eyebrow>{t(SLOT_EYEBROW[slot])}</Eyebrow>
@@ -143,7 +143,7 @@ export function PuzzlePickerScreen() {
           <ul className={`grid gap-3 sm:grid-cols-3 ${fresh?.length === 0 ? "" : "mt-3"}`} aria-busy={fresh === undefined}>
             {(fresh ?? []).map((entry) => (
               <li key={entry.identity}>
-                <Card className="relative flex h-full items-center gap-4 p-4 transition-[box-shadow,border-color] duration-150 hover:border-line-strong hover:shadow-raised">
+                <Card className="lift relative flex h-full items-center gap-4 p-4 hover:border-line-strong">
                   <ShapeThumb blocks={entry.blocks} className="w-12 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="text-pretty font-display text-lg font-bold leading-snug text-ink">{entry.title}</p>

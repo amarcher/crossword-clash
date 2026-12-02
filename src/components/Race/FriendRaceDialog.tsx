@@ -215,7 +215,7 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
   const counts = squaresFirst(first, lanes.length, ms);
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-end justify-center overscroll-contain sm:items-center" style={{ padding: "max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))" }}>
+    <div className="fixed inset-0 z-dialog flex items-end justify-center overscroll-contain sm:items-center" style={{ padding: "max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))" }}>
       <div className="ov-scrim absolute inset-0" onClick={onClose} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="ov-dialog relative flex max-h-full w-full max-w-md flex-col sm:max-w-3xl overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-overlay">
         <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-4">
@@ -342,7 +342,7 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
                           <span key={n} className="h-full flex-1 rounded-[2px] bg-surface-sunken" style={n < lit ? { backgroundColor: blendOnWhite(solve.color, 0.6) } : undefined} />
                         ))}
                         <span
-                          className="absolute top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-[5px] text-[11px] font-bold leading-none text-white shadow-sm"
+                          className="absolute top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-[5px] text-[11px] font-bold leading-none text-white shadow-card"
                           style={{ backgroundColor: solve.color, left: `calc(${p} * (100% - 1.25rem))` }}
                           aria-hidden="true"
                         >

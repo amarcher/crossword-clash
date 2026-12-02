@@ -493,6 +493,39 @@ select,
   50% { transform: translateY(-10px); opacity: 1; }
 }
 
+/* Layers for what floats over the page (Andrew, 2026-12-02), one order with
+   names instead of numbers picked file by file. Inside a component the small
+   z-10..z-50 steps still order its own parts. A dropdown is portalled to the
+   body, so it sits above any dialog it opens in (the Publish dialog's
+   selects opened behind it at 60 under 65). */
+@utility z-route-dialog { z-index: 60; }
+@utility z-banner { z-index: 60; }
+@utility z-dialog { z-index: 65; }
+@utility z-alert { z-index: 70; }
+@utility z-popover { z-index: 75; }
+@utility z-toast { z-index: 80; }
+
+/* A clickable card (a community puzzle, a picker or importer tile) lifts
+   to level 2 under a pointer and presses in when tapped; touch gets the
+   press only. */
+.lift {
+  transition: box-shadow var(--dur-fast) var(--ease-move), border-color var(--dur-fast) var(--ease-move), translate var(--dur-fast) var(--ease-move), scale var(--dur-instant) var(--ease-move);
+}
+@media (hover: hover) {
+  .lift:hover { box-shadow: var(--shadow-raised); translate: 0 -1px; }
+}
+.lift:active { scale: 0.985; translate: 0 0; box-shadow: var(--shadow-card); }
+
+/* A bar that content scrolls under (a sticky filter bar, a dialog's title
+   row) gets a soft shadow only while something is under it; at rest it is
+   flat. `data-scrolled` is set by useScrolledUnder / the dialog's body. */
+.edge-shadow { transition: box-shadow var(--dur-fast) var(--ease-move); }
+.edge-shadow[data-scrolled] { box-shadow: 0 10px 18px -14px rgb(20 26 38 / 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lift:hover, .lift:active { translate: none; scale: none; }
+}
+
 /* Overlays. Every modal is a scrim plus a panel; <Presence> keeps it on
    screen after it closes, marked data-presence="closed", until the exit
    below has run (it waits for the animations named *-out). Dialogs rise a
@@ -565,11 +598,6 @@ select,
 }
 
 /* library facelift */
-@keyframes lf-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes lf-pop-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
 @keyframes lf-toast-in {
   from { opacity: 0; transform: translateY(-10px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -578,12 +606,9 @@ select,
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translateY(-8px) scale(0.98); }
 }
-.lf-fade-in { animation: lf-fade-in 160ms ease-out both; }
-.lf-pop-in { animation: lf-pop-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .lf-toast-in { animation: lf-toast-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .lf-toast-out { animation: lf-toast-out 180ms ease-in both; }
 @media (prefers-reduced-motion: reduce) {
-  .lf-fade-in, .lf-pop-in { animation: none; }
   .lf-toast-in { animation: none; }
   .lf-toast-out { animation-duration: 1ms; }
 }

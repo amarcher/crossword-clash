@@ -27,7 +27,7 @@ const SCRAPER_URL =
 
 /** The hub's source card, shared with the TV chooser's tiles. */
 export const IMPORTER_CARD =
-  "group flex h-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-left shadow-card transition-[box-shadow,border-color,background-color] duration-150 hover:border-line-strong hover:shadow-raised active:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
+  "group flex h-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-left shadow-card lift hover:border-line-strong active:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
 /** One consistent "source" card: icon tile, title, description, call to action. */
 function SourceCard({

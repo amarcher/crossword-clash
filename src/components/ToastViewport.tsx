@@ -35,7 +35,7 @@ export function ToastViewport() {
 
   return (
     <div
-      className="fixed left-1/2 z-[80] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-2 pointer-events-none"
+      className="fixed left-1/2 z-toast flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-2 pointer-events-none"
       style={{ top: "max(1rem, env(safe-area-inset-top))" }}
       role="region"
       aria-live="polite"
