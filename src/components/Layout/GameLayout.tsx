@@ -18,6 +18,15 @@ interface GameLayoutProps {
    * website runs `clues` under the grid instead, so it never shows this.
    */
   footer?: ReactNode;
+  /** The header's second row while playing (a race's strip). */
+  strip?: ReactNode;
+  /**
+   * A finished puzzle's notice ("You solved this · Clear & redo"). Where the
+   * in-app keys are on screen it covers them, at their size, and the strip
+   * stays, so nothing above moves at the finish (Andrew, 2026-12-01); anywhere
+   * else it takes the strip's place in the header, at the strip's height.
+   */
+  finished?: (overKeys: boolean) => ReactNode;
 }
 
 /**
@@ -29,14 +38,16 @@ interface GameLayoutProps {
  * always a keyboard: the in-app keys and the button that brings them back are
  * never drawn, so the board does not resize at the first key press.
  */
-export function NativeGameLayout({ header, grid, clues, mobileClueBar, keyboard, footer }: GameLayoutProps) {
+export function NativeGameLayout({ header, grid, clues, mobileClueBar, keyboard, footer, strip, finished }: GameLayoutProps) {
   const { t } = useTranslation();
   const mac = isMacApp();
   const used = useHardwareKeyboard();
   const hardware = mac || used;
+  const keysShown = !hardware && !!keyboard;
+  const overKeys = keysShown && !!finished;
   return (
     <div className="native-game-layout" data-keyboard={hardware ? "hardware" : "screen"}>
-      <header className="native-game-header">{header}</header>
+      <header className="native-game-header">{header}{overKeys ? strip : (finished?.(false) ?? strip)}</header>
       <main className="native-game-main">
         <div className="native-grid-slot">{grid}</div>
         <aside className="native-game-clues">{clues}</aside>
@@ -53,6 +64,11 @@ export function NativeGameLayout({ header, grid, clues, mobileClueBar, keyboard,
               </svg>
               {t("keyboard.show")}
             </button>
+          </div>
+        ) : overKeys ? (
+          <div className="native-keys-finished">
+            <div inert aria-hidden="true">{keyboard}</div>
+            <div className="native-keys-finished-panel">{finished(true)}</div>
           </div>
         ) : keyboard}
       </footer>
@@ -72,13 +88,14 @@ export function GameLayout(props: GameLayoutProps) {
  * can scroll up past it, and CrosswordGrid scrolls the active cell into view
  * (only when it is hidden).
  */
-function WebGameLayout({ header, grid, clues, mobileClueBar }: GameLayoutProps) {
+function WebGameLayout({ header, grid, clues, mobileClueBar, strip, finished }: GameLayoutProps) {
   const keyboardInset = useKeyboardInset();
   return (
     <div className={`h-dvh bg-canvas flex flex-col overflow-hidden ${mobileClueBar ? "grid-offset-mobile" : ""}`}>
       {/* Same gutter as PageShell, so the title sits where the menu and inner pages put their content. */}
       <header className={`bg-surface border-b border-line py-2 md:py-3 shrink-0 ${PAGE_GUTTER}`}>
         {header}
+        {finished?.(false) ?? strip}
       </header>
       <main
         className={`flex-1 flex flex-col md:flex-row gap-2 md:gap-6 p-2 md:p-6 min-h-0 w-full items-center overflow-y-auto overscroll-contain md:overflow-hidden ${mobileClueBar ? "pb-14 md:pb-6" : ""}`}

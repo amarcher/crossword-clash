@@ -168,6 +168,10 @@
    make the fixed layout 36px wider than the screen and a focus scrolls it sideways
    (seen at the iPhone Duo's inner width, 2026-11-20). */
 .native-game-controls { flex: none; background: #dde2ea; overflow-x: clip; }
+/* A finished puzzle's notice over the in-app keys (GameLayout's `finished`): the keys
+   stay underneath, inert, so the footer keeps its height and the board holds still. */
+.native-keys-finished { position: relative; }
+.native-keys-finished-panel { position: absolute; inset: 0; background: var(--color-canvas); border-top: 1px solid var(--color-line); }
 /* One height whatever the clue: two lines of it, padding and the border. The board is
    centred in the space above, so a bar that grew for a two-line clue moved the board a
    pixel down and back as the player went from clue to clue (Andrew, 2026-12-01). A clue

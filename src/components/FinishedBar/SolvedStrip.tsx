@@ -5,6 +5,8 @@ import { buttonClass } from "../ui";
 interface SolvedStripProps {
   /** Asks (the caller confirms) to empty the grid and solve the puzzle again. */
   onSolveAgain: () => void;
+  /** Fills the box it is given (the apps' finished keyboard area) instead of a header row. */
+  fill?: boolean;
 }
 
 /**
@@ -16,8 +18,20 @@ interface SolvedStripProps {
  * strip's height, since it takes that strip's place at a race's finish and the
  * board must not move (Andrew, 2026-12-01).
  */
-export function SolvedStrip({ onSolveAgain }: SolvedStripProps) {
+export function SolvedStrip({ onSolveAgain, fill }: SolvedStripProps) {
   const { t } = useTranslation();
+  if (fill) return (
+    <div data-testid="solved-strip" className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+      <p className="flex items-center gap-2 text-base font-semibold text-gold-700">
+        <CircleCheck className="size-5 shrink-0 text-gold-500" aria-hidden="true" />
+        {t("playing.solvedNotice")}
+      </p>
+      <button type="button" onClick={onSolveAgain} className={buttonClass("secondary", "lg")}>
+        <RotateCcw className="size-4" aria-hidden="true" />
+        {t("playing.solveAgain")}
+      </button>
+    </div>
+  );
   return (
     <div
       data-testid="solved-strip"
