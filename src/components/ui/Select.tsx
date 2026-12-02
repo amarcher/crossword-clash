@@ -191,7 +191,7 @@ export function Select<T extends string>({
             role="listbox"
             aria-labelledby={triggerId}
             tabIndex={-1}
-            className={`fixed z-[60] overflow-y-auto overscroll-contain rounded-xl p-1 motion-safe:animate-[select-in_120ms_ease-out] ${LIST[variant]}`}
+            className={`fixed z-popover overflow-y-auto overscroll-contain rounded-xl p-1 motion-safe:animate-[select-in_120ms_ease-out] ${LIST[variant]}`}
             style={{ top: position.top, bottom: position.bottom, left: position.left, minWidth: position.minWidth, maxHeight: position.maxHeight }}
           >
             {options.map((option, i) => {

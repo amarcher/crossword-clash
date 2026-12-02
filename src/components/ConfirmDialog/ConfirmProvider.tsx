@@ -125,7 +125,7 @@ function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center overscroll-contain"
+      className="fixed inset-0 z-alert flex items-center justify-center overscroll-contain"
       style={{
         paddingTop: "max(1rem, env(safe-area-inset-top))",
         paddingRight: "max(1rem, env(safe-area-inset-right))",

@@ -36,6 +36,7 @@ import {
 import { hideAuthor, unhideAuthor } from "../lib/hiddenAuthors";
 import { inProgressKeys, loadProgressStore } from "../lib/soloProgress";
 import { accountKnown, useSettled } from "../hooks/useSettled";
+import { useScrolledUnder } from "../hooks/useScrolledUnder";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -57,6 +58,7 @@ export function CommunityBrowseScreen() {
   // "Make your own" is a studio link for a subscriber and the Plus pitch for everyone else (PlusNudge decides the rest).
   const account = useMaybeAccount();
   const accountSettled = useSettled(accountKnown(account));
+  const [barSentinel, barLifted] = useScrolledUnder();
   const pitchPlus = plusEnabled() && !!account?.available && account.ready && !account.plus;
   const uiLang: CommunityLang = i18n.language?.startsWith("es") ? "es" : "en";
 
@@ -202,7 +204,9 @@ export function CommunityBrowseScreen() {
       bar={bar}
       below={
         <>
-          <div className="sticky top-0 z-20 border-y border-line bg-canvas/90 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-canvas/75">
+          {/* Marks where the bar sticks: past it, the list runs under the bar and the bar lifts. */}
+          <div ref={barSentinel} aria-hidden="true" className="-mb-px h-px" />
+          <div data-scrolled={barLifted || undefined} className="edge-shadow sticky top-0 z-20 border-y border-line bg-canvas/90 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-canvas/75">
             <div className={`flex flex-col gap-2 ${pageColumnClass("5xl")}`}>
               <div className="flex items-center gap-2">
                 <label className="relative min-w-0 flex-1">

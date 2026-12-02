@@ -69,7 +69,7 @@ export function RoomReplayDialog({ puzzle, replay, players, playerColorMap, dark
   const closeTone = darkMode ? "text-white/60 hover:bg-white/10 active:bg-white/10" : "text-muted hover:bg-surface-sunken active:bg-surface-sunken";
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-end justify-center overscroll-contain sm:items-center" style={{ padding: "max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))" }}>
+    <div className="fixed inset-0 z-dialog flex items-end justify-center overscroll-contain sm:items-center" style={{ padding: "max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))" }}>
       <div className="ov-scrim absolute inset-0" onClick={onClose} />
       {/* The grid sizes itself from the viewport (CrosswordGrid): as big as the
           width or the height leaves room for, so the whole replay fits a phone

@@ -56,7 +56,7 @@ export function ReportDialog({ puzzleId, onClose }: ReportDialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-end justify-center overscroll-contain sm:items-center"
+      className="fixed inset-0 z-dialog flex items-end justify-center overscroll-contain sm:items-center"
       style={{
         paddingTop: "max(1rem, env(safe-area-inset-top))",
         paddingRight: "max(1rem, env(safe-area-inset-right))",

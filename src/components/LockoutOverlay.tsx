@@ -31,7 +31,7 @@ export function LockoutOverlay({ lockedUntil }: LockoutOverlayProps) {
       role="status"
       aria-live="assertive"
     >
-      <div className="bg-red-500/90 text-white font-bold text-lg px-5 py-2 rounded-full lockout-pulse shadow-lg">
+      <div className="bg-red-500/90 text-white font-bold text-lg px-5 py-2 rounded-full lockout-pulse shadow-popover">
         {(remaining / 1000).toFixed(1)}s
       </div>
     </div>

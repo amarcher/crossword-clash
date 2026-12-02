@@ -58,7 +58,7 @@ function ConsentCard({ titleId, startExpanded, initialAnalytics, initialAds, dis
   const [ads, setAds] = useState(initialAds);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-banner px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <section
         role="region"
         aria-labelledby={titleId}
