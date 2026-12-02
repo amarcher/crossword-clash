@@ -251,14 +251,14 @@ export function CommunityPuzzleScreen() {
               <MoreHorizontal className="size-5" aria-hidden="true" />
               <span className="sm:sr-only">{t("community.more")}</span>
             </button>
-            {menuOpen && (
+            <Presence>{menuOpen && (
               <div
                 ref={menuRef}
                 id={menuId}
                 role="menu"
                 aria-label={t("community.more")}
                 onKeyDown={onMenuKey}
-                className="lf-pop-in absolute right-0 top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-overlay"
+                className="ov-menu absolute right-0 top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-popover"
               >
                 <button
                   type="button"
@@ -315,7 +315,7 @@ export function CommunityPuzzleScreen() {
                   </>
                 )}
               </div>
-            )}
+            )}</Presence>
           </div>
         </div>
       </Card>

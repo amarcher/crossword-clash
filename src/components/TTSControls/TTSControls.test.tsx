@@ -103,7 +103,7 @@ describe("TTSSettingsModal", () => {
   it("calls closeSettings on backdrop click", () => {
     const props = baseProps();
     render(<TTSSettingsModal {...props} />);
-    const backdrop = document.querySelector(".bg-black\\/50");
+    const backdrop = document.querySelector(".ov-scrim");
     fireEvent.click(backdrop!);
     expect(props.closeSettings).toHaveBeenCalledTimes(1);
   });
