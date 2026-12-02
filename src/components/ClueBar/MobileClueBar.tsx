@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { PuzzleClue, Direction } from "../../types/puzzle";
 import { Capacitor } from "@capacitor/core";
@@ -26,6 +27,21 @@ export function MobileClueBar({
   const embedded = Capacitor.isNativePlatform();
   // Keep the clue bar above the virtual keyboard (0 in the apps and without visualViewport).
   const keyboardInset = useKeyboardInset();
+  // The app's bar has one height (index.css); a clue that needs more than its two
+  // lines is set smaller, measured before paint so the bar never shows it overflowing.
+  const textRef = useRef<HTMLSpanElement>(null);
+  const clueText = activeClue ? `${activeClue.number}. ${activeClue.text}` : null;
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!embedded || !el) return;
+    const fit = () => {
+      el.removeAttribute("data-long");
+      if (el.scrollHeight > el.clientHeight + 1) el.setAttribute("data-long", "");
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [embedded, clueText]);
 
   return (
     <div
@@ -59,8 +75,8 @@ export function MobileClueBar({
         className="flex-1 min-w-0 flex items-center text-left px-2 active:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
       >
         {activeClue ? (
-          <span className="text-[15px] font-medium text-ink line-clamp-2 leading-tight">
-            {activeClue.number}. {activeClue.text}
+          <span ref={textRef} className="text-[15px] font-medium text-ink line-clamp-2 leading-tight">
+            {clueText}
           </span>
         ) : (
           <span className="text-sm text-subtle">{t('clueBar.tapToStart')}</span>
