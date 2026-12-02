@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { navigateWithTransition, TRANSITION_WAIT_MS } from "./transitionNavigate";
+import { directionTo, navigateWithTransition, TRANSITION_WAIT_MS } from "./transitionNavigate";
 import { prefetchRoute } from "../routeModules";
 import { nextRouteCommit } from "./routeCommit";
 import { pageIsScrolled } from "./pageScroll";
@@ -150,5 +150,21 @@ describe("navigateWithTransition", () => {
     resolveChunk();
     await slow;
     expect(navigate).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("directionTo (the apps' slide)", () => {
+  it("goes back to the menu, home, or up to a page that contains this one", () => {
+    expect(directionTo("/menu", "/stats")).toBe("back");
+    expect(directionTo("/", "/archive")).toBe("back");
+    expect(directionTo("/race", "/race/friends")).toBe("back");
+    expect(directionTo("/puzzles", "/puzzles/gbwp6wbh")).toBe("back");
+  });
+
+  it("drills in everywhere else, query strings aside", () => {
+    expect(directionTo("/race/friends", "/race")).toBe("forward");
+    expect(directionTo("/solo/play", "/menu")).toBe("forward");
+    expect(directionTo("/daily/leaderboard?day=2026-12-01", "/menu")).toBe("forward");
+    expect(directionTo("/racecourse", "/race")).toBe("forward");
   });
 });

@@ -739,6 +739,29 @@ select,
   animation-duration: 160ms;
   animation-timing-function: ease-out;
 }
+/* The apps: a page change slides like iOS navigation (Andrew, 2026-12-02;
+   the website keeps the cross-fade above). Forward, the new page comes in
+   from the right edge over the old, which drifts a third left and dims;
+   back, the old page leaves to the right over the one returning. Opaque
+   panes, so no plus-lighter blend; the site bar and logo keep their own
+   groups and hold still, as a navigation bar does. */
+.native-app.vt-forward::view-transition-old(root),
+.native-app.vt-forward::view-transition-new(root),
+.native-app.vt-back::view-transition-old(root),
+.native-app.vt-back::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-move);
+  animation-fill-mode: both;
+}
+.native-app.vt-forward::view-transition-old(root) { animation-name: vt-park-left; }
+.native-app.vt-forward::view-transition-new(root) { animation-name: vt-enter-right; box-shadow: -12px 0 32px -12px rgb(20 26 38 / 0.25); }
+.native-app.vt-back::view-transition-old(root) { animation-name: vt-leave-right; z-index: 1; box-shadow: -12px 0 32px -12px rgb(20 26 38 / 0.25); }
+.native-app.vt-back::view-transition-new(root) { animation-name: vt-return-left; }
+@keyframes vt-enter-right { from { transform: translateX(100%); } }
+@keyframes vt-park-left { to { transform: translateX(-30%); filter: brightness(0.92); } }
+@keyframes vt-leave-right { to { transform: translateX(100%); } }
+@keyframes vt-return-left { from { transform: translateX(-30%); filter: brightness(0.92); } }
 .vt-site-bar { view-transition-name: site-bar; }
 .vt-brand { view-transition-name: brand; }
 @media (prefers-reduced-motion: reduce) {

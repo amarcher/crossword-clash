@@ -16,15 +16,22 @@ export function canViewTransition(): boolean {
 
 const swallow = () => {};
 
+/** Which way a page change goes: the apps slide (index.css, `vt-forward` / `vt-back` on <html>); the website cross-fades either way. */
+export type TransitionDirection = "forward" | "back";
+
 /** Runs `update` inside a view transition when possible, else plainly. Resolves once the DOM update is done. */
-export async function withViewTransition(update: () => void | Promise<void>): Promise<void> {
+export async function withViewTransition(update: () => void | Promise<void>, direction?: TransitionDirection): Promise<void> {
   if (!canViewTransition()) {
     await update();
     return;
   }
+  const root = document.documentElement;
+  if (direction) root.classList.add(`vt-${direction}`);
   const transition = document.startViewTransition(update);
   transition.ready.catch(swallow);
-  transition.finished.catch(swallow);
+  transition.finished.catch(swallow).finally(() => {
+    if (direction) root.classList.remove(`vt-${direction}`);
+  });
   // If the update itself threw, the caller still gets a settled promise; the
   // transition is skipped and the DOM is whatever `update` left behind.
   await transition.updateCallbackDone.catch(swallow);

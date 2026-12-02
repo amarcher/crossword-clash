@@ -3,7 +3,7 @@ import { prefetchRoute } from "../routeModules";
 import { nextRouteCommit } from "./routeCommit";
 import { pageIsScrolled } from "./pageScroll";
 import { Capacitor } from "@capacitor/core";
-import { canViewTransition, withViewTransition } from "./viewTransition";
+import { canViewTransition, withViewTransition, type TransitionDirection } from "./viewTransition";
 
 /**
  * How long to wait for a route's chunk before giving up on the cross-fade.
@@ -82,7 +82,7 @@ async function run(navigate: NavigateFunction, to: string, options: NavigateOpti
     const committed = nextRouteCommit();
     await navigate(to, { ...options, flushSync: true });
     await committed;
-  });
+  }, directionTo(to));
 }
 
 /**
@@ -99,5 +99,18 @@ export async function navigateBackWithTransition(navigate: NavigateFunction): Pr
     const committed = nextRouteCommit();
     await navigate(-1);
     await committed;
-  });
+  }, "back");
+}
+
+/**
+ * Which way a move to `to` goes, for the apps' slide (Andrew, 2026-12-02:
+ * slide in the apps like iOS navigation, cross-fade on the website): to the
+ * menu or the home route, or up to a path that contains this one (Friends →
+ * Race friends), is back; anything else drills in.
+ */
+export function directionTo(to: string, from: string = typeof location === "undefined" ? "" : location.pathname): TransitionDirection {
+  const path = to.split(/[?#]/)[0] || "/";
+  if (path === "/menu" || path === "/") return "back";
+  if (path !== from && from.startsWith(path.endsWith("/") ? path : `${path}/`)) return "back";
+  return "forward";
 }
