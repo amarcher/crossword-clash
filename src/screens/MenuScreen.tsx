@@ -88,7 +88,8 @@ export function DailyHero({ slot, daily, multiplayer, streak = 0, onPlay }: Dail
       {/* Which daily this is and its theme, across the card's full width so a long theme wraps
           under the label, never cut off. No rule under it (Andrew, 2026-11-19: clutter), and the
           theme is a badge again, not plain text. */}
-      <div data-card-head className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1 px-5 pt-4 sm:px-6 sm:pt-5">
+      {/* Tall enough for the theme chip from the first frame (padding plus its 24px): the chip arrives with the feed and used to push the card down 8px. */}
+      <div data-card-head className="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1 px-5 pt-4 sm:min-h-11 sm:px-6 sm:pt-5">
         <Eyebrow className="shrink-0">{label}</Eyebrow>
         {displayTheme(daily) && (
           <span data-theme className="max-w-full min-w-0 truncate rounded-full bg-gold-50 px-2.5 py-0.5 text-xs leading-5 font-semibold text-gold-700 ring-1 ring-gold-100" title={displayTheme(daily)}>
@@ -137,7 +138,7 @@ export function DailyHero({ slot, daily, multiplayer, streak = 0, onPlay }: Dail
           {daily ? (
             <MiniGridThumb puzzle={daily.puzzle} solved={solved || raced} className="w-20 shrink-0 sm:w-28 lg:w-36" />
           ) : (
-            <div className="aspect-square w-24 shrink-0 animate-pulse rounded-lg bg-surface-sunken sm:w-28 lg:w-36" aria-hidden="true" />
+            <div className="aspect-square w-20 shrink-0 animate-pulse rounded-lg bg-surface-sunken sm:w-28 lg:w-36" aria-hidden="true" />
           )}
         </div>
       </div>
@@ -257,7 +258,7 @@ export function MenuScreen() {
           through it exactly as before. */}
       <div className="menu-notices">
         {/* The apps only: a newer build is live in the store (see useAppUpdate). */}
-        <UpdateBanner className="mx-auto mb-6 w-full max-w-md lg:max-w-5xl" />
+        <UpdateBanner className="mx-auto w-full max-w-md lg:max-w-5xl" />
         <SignedOutNotice className="mx-auto mb-6 w-full max-w-md lg:max-w-5xl" />
         <SoloContinue />
       </div>

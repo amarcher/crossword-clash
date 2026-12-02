@@ -14,10 +14,15 @@ export function UpdateBanner({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
   const { available, version, update, dismiss } = useAppUpdate();
   if (!available) return null;
+  // The store answers after the menu is drawn, so the banner opens its own
+  // room (ov-expand) instead of pushing the menu down in one frame.
   return (
+    <div className={`ov-expand ${className}`}>
+    <div className="min-h-0 overflow-hidden">
+    <div className="pb-6">
     <section
       aria-label={t("update.label")}
-      className={`flex items-start gap-3.5 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100 ${className}`}
+      className="flex items-start gap-3.5 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100"
     >
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700">
         <ArrowDownToLine className="size-5" strokeWidth={2} aria-hidden="true" />
@@ -37,5 +42,8 @@ export function UpdateBanner({ className = "" }: { className?: string }) {
         </div>
       </div>
     </section>
+    </div>
+    </div>
+    </div>
   );
 }

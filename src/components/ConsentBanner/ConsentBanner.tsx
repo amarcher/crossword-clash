@@ -62,7 +62,7 @@ function ConsentCard({ titleId, startExpanded, initialAnalytics, initialAds, dis
       <section
         role="region"
         aria-labelledby={titleId}
-        className="consent-enter pointer-events-auto mx-auto max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-5 shadow-overlay"
+        className="ov-banner-bottom pointer-events-auto mx-auto max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-5 shadow-popover"
       >
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold-50 text-gold-700">

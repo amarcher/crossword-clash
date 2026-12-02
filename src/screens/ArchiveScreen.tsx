@@ -43,6 +43,7 @@ import {
   type ArchiveItem,
   type ArchiveStatus,
 } from "../lib/archive";
+import { accountKnown, useSettled } from "../hooks/useSettled";
 
 const SLOT_EYEBROW = { mini: "menu.dailyMiniEyebrow", midi: "menu.dailyMidiEyebrow", large: "menu.dailyLargeEyebrow" } as const satisfies Record<DailySlot, string>;
 
@@ -102,6 +103,7 @@ export function ArchiveScreen() {
   // archiveWindowFor). Where no account can be offered (the apps, offline
   // builds) nothing is locked — a lock with no key would be a dead end.
   const account = useMaybeAccount();
+  const accountSettled = useSettled(accountKnown(account));
   const window = archiveWindowFor({
     plusOn: plusEnabled(),
     available: !!account?.available,
@@ -266,7 +268,12 @@ export function ArchiveScreen() {
           </p>
         )}
 
-        {entries === null ? (
+        {/* The Plus nudge needs the account's Plus status, which lands after the
+            calendar: the calendar waits for it rather than drop 84px when it
+            comes (Andrew, 2026-12-02: nothing moves after it lands). */}
+        {!accountSettled ? (
+          <div className="min-h-[28rem]" aria-busy="true" />
+        ) : entries === null ? (
           <p className="py-16 text-center text-sm text-muted">{t("archive.unavailable")}</p>
         ) : entries && entries.length === 0 ? (
           <p className="py-16 text-center text-sm text-muted">{t("archive.empty")}</p>

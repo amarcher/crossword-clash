@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Flag, Play } from "lucide-react";
 import { PlusBadgeFor } from "../ui/PlusBadge";
+import { useSettled } from "../../hooks/useSettled";
+import { usePlusBadgesKnown } from "../../lib/plusBadges";
 import { formatDuration } from "../../lib/soloStats";
 import type { RankedDailyEntry } from "../../lib/dailyLeaderboard";
 
@@ -27,14 +29,19 @@ interface BoardTableProps {
  * as a tinted pill: beside the row's tags a pill read as one more tag, "they
  * did a race", and nobody pressed it (Andrew, 2026-11-16).
  */
+// The Race and Watch buttons arrive after the rows (who may be raced is a second read) and fade in where the row already left them room.
 const ROW_ACTION =
-  "inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand-200 bg-surface px-2.5 font-sans text-xs font-semibold text-brand-700 shadow-card hover:bg-brand-50 active:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-500";
+  "ov-fade inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand-200 bg-surface px-2.5 font-sans text-xs font-semibold text-brand-700 shadow-card hover:bg-brand-50 active:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-500";
 
 /** A board's ranked rows: the dailies' boards and the bonus board draw the same table. */
 export function BoardTable({ rows, userId, raceable, onRace, watchable, onWatch }: BoardTableProps) {
   const { t } = useTranslation();
+  // The rows draw with their Plus badges already beside the names (Andrew,
+  // 2026-12-02: a badge arriving on a row nudged it): the table keeps its
+  // height but stays unseen until the badges are answered, or SETTLE_MS.
+  const badgesKnown = useSettled(usePlusBadgesKnown(rows.filter((e) => !e.unposted).map((e) => ({ userId: e.userId }))));
   return (
-    <table className="w-full text-sm">
+    <table className={`w-full text-sm ${badgesKnown ? "" : "invisible"}`} aria-busy={!badgesKnown || undefined}>
       <thead>
         <tr className="border-b border-line bg-surface-sunken/60 text-xs font-semibold uppercase tracking-[0.08em] text-subtle">
           <th scope="col" className="w-14 py-2.5 pl-4 pr-2 text-left">#</th>

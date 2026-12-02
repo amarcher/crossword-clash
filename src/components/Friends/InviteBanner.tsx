@@ -14,7 +14,7 @@ const QUIET_PREFIXES = ["/play/", "/lobby/", "/solo/play", "/host"];
 const SHELL = "pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]";
 // Icon · text · dismiss on the first row, the actions under the text on the second: at 375 px
 // three controls beside the name left it two letters.
-const CARD = "pointer-events-auto grid w-full max-w-md grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-brand-100 bg-surface p-3 shadow-card";
+const CARD = "ov-banner-top pointer-events-auto grid w-full max-w-md grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-brand-100 bg-surface p-3 shadow-popover";
 const ACTIONS = "col-span-2 col-start-2 flex gap-2";
 const DISMISS = "grid size-11 shrink-0 place-items-center rounded-xl text-subtle hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500";
 

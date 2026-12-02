@@ -11,6 +11,7 @@ import { useAccountContext } from "../contexts/AccountContext";
 import { useFriends } from "../contexts/FriendsContext";
 import { fetchRecentOpponents, FriendsError, searchUsernames, type FriendsErrorKind, type Opponent, type Person } from "../lib/friends";
 import { track } from "../lib/analytics";
+import { accountKnown, useSettled } from "../hooks/useSettled";
 
 const ERROR_KEYS: Partial<Record<FriendsErrorKind, string>> = {
   not_found: "friends.errorNotFound",
@@ -175,6 +176,10 @@ export function FriendsScreen() {
       {children}
     </PageShell>
   );
+
+  // The page draws once its lists are in (Andrew, 2026-12-02: nothing moves after it lands).
+  const settled = useSettled(accountKnown(account) && friends.ready && (!friends.active || opponents !== null));
+  if (!settled) return shell(<div className="min-h-64" aria-busy="true" />);
 
   if (!friends.active) {
     const needsUsername = !!account.user && !account.profile;

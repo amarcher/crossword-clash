@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import "../i18n/i18n";
 import { PuzzlePickerScreen, pickerPath } from "./PuzzlePickerScreen";
@@ -135,10 +135,15 @@ describe("PuzzlePickerScreen", () => {
     renderPicker("race");
     expect(screen.getByText(/solved all of today's dailies/)).toBeTruthy();
     cleanup();
+    // While the feed answers the lists hold (they draw together); a feed that takes too long gets the loading line.
+    vi.useFakeTimers();
     dailies = { mini: undefined, midi: undefined, large: undefined };
     renderPicker("race");
+    expect(screen.queryByText(/solved all of today's dailies/)).toBeNull();
+    act(() => void vi.advanceTimersByTime(1500));
     expect(screen.getByText(/Loading today's dailies/)).toBeTruthy();
     expect(screen.queryByText(/solved all of today's dailies/)).toBeNull();
+    vi.useRealTimers();
   });
 
   it("race: tears down the finished state and hands the pick to the host flow as urlPuzzle", async () => {

@@ -22,6 +22,7 @@ import { useTodaysDailies } from "../hooks/useNextUp";
 import { unsolvedDailies } from "../lib/nextUp";
 import { prefetchOnIntent } from "../routeModules";
 import { track } from "../lib/analytics";
+import { accountKnown, useSettled } from "../hooks/useSettled";
 
 export const FRIENDS_PATH = "/race/friends";
 
@@ -218,6 +219,7 @@ export function RaceScreen() {
     }
   };
 
+  const settled = useSettled(friends.ready && accountKnown(account));
   return (
     <PageShell
       width="md"
@@ -236,8 +238,9 @@ export function RaceScreen() {
         ),
       }}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:block md:columns-2 md:gap-5 md:[&>*]:mb-5 md:[&>*]:break-inside-avoid" aria-busy={!friends.ready || undefined}>
-        {blocks.map(render)}
+      {/* The blocks draw once the friends list is in (Andrew, 2026-12-02: nothing moves after it lands). */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:block md:columns-2 md:gap-5 md:[&>*]:mb-5 md:[&>*]:break-inside-avoid" aria-busy={!settled || undefined}>
+        {settled ? blocks.map(render) : <div className="min-h-64" />}
       </div>
     </PageShell>
   );

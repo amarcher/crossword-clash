@@ -18,6 +18,12 @@ import { track } from "../../lib/analytics";
  * its title, theme and grid shape, for everyone; Play loads it for Plus and
  * opens the pitch for anyone else (`paywall_viewed { placement: "bonus" }`).
  * Nothing renders while Plus is switched off or when today has no bonus.
+ *
+ * Nothing moves once it is drawn (Andrew, 2026-12-02): while the card is on
+ * its way a placeholder of the card's size holds its place, and the drawing's
+ * box and the grid stamp under the title are there from the first frame, the
+ * drawing fading in when it loads. Only a day without a drawing changes the
+ * card, back to the plain thumbnail.
  */
 export function BonusCard() {
   const { t } = useTranslation();
@@ -25,20 +31,23 @@ export function BonusCard() {
   const game = useGame();
   const navigate = useTransitionNavigate();
   const bestTimes = useBestTimes();
-  const [card, setCard] = useState<Card_ | null>(null);
+  // null while on its way, undefined on a day without one.
+  const [card, setCard] = useState<Card_ | null | undefined>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  // The day's drawing, once it has loaded: a day without one (a 404, or the
-  // SPA shell answering for the path) keeps the plain card.
-  const [art, setArt] = useState<string | null>(null);
+  // The day's drawing: its place is kept while it loads ("pending"), it fades
+  // in ("shown"), and a day without one (a 404, or the SPA shell answering for
+  // the path) gets the plain card ("none").
+  const [art, setArt] = useState<"pending" | "shown" | "none">("pending");
   const on = plusEnabled() && !!account?.available;
 
   useEffect(() => {
     if (!on) return;
     let live = true;
     void fetchBonusCard().then((c) => {
-      if (!live || !c) return;
-      setCard(c);
+      if (!live) return;
+      setCard(c ?? undefined);
+      if (!c) return;
       track("bonus_viewed", {});
     });
     return () => {
@@ -46,7 +55,9 @@ export function BonusCard() {
     };
   }, [on]);
 
-  if (!on || !card) return null;
+  if (!on || card === undefined) return null;
+  if (!card) return <BonusCardPlaceholder />;
+  const hasArt = art !== "none";
   const best = bestTimes[card.identity];
   const solved = typeof best === "number";
   const plus = !!account?.plus;
@@ -92,7 +103,7 @@ export function BonusCard() {
     // sizes this card like them (index.css). The thumbnail's box sizes its first child.
     <Card role="region" aria-label={t("bonus.eyebrow")} data-menu-card className={`overflow-hidden ${solved ? "bg-brand-50! border-brand-200!" : ""}`} data-solved={solved || undefined}>
       {/* As on the dailies: the label (Plus marked with the badge's seal), then the theme as a badge, no rule under it. */}
-      <div data-card-head className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1 px-5 pt-4 sm:px-6 sm:pt-5">
+      <div data-card-head className="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1 px-5 pt-4 sm:min-h-11 sm:px-6 sm:pt-5">
         <Eyebrow className="inline-flex shrink-0 items-center gap-1">
           {t("bonus.eyebrow")}
           <PlusBadge interactive={false} size="1.15em" />
@@ -116,22 +127,22 @@ export function BonusCard() {
             // the drawing and made the card tall). The padlock and the button say it is Plus.
             <p className="mt-1 text-sm text-muted tabular-nums">{t("menu.dailyMeta", { width: card.width, height: card.height, count: clueCount(card) })}</p>
           )}
-          {art && thumb("mt-3 w-11 sm:w-12", "size-6", "size-3.5")}
+          {hasArt && thumb("mt-3 w-11 sm:w-12", "size-6", "size-3.5")}
         </div>
         {/* The grid's shape, a padlock over it for a viewer without Plus. With a drawing it is a
             small stamp under the title and the drawing takes this place: decoration (no alt),
             multiplied onto the card so its white is the card's own fill. */}
-        {!art && thumb("w-20 shrink-0 sm:w-28 lg:w-36", "size-10", "size-5", true)}
+        {!hasArt && thumb("w-20 shrink-0 sm:w-28 lg:w-36", "size-10", "size-5", true)}
         <img
           src={bonusArtUrl(card.day)}
           alt=""
           aria-hidden="true"
           decoding="async"
           data-art
-          data-card-art={art ? "" : undefined}
-          className={art ? "aspect-square w-28 shrink-0 object-contain mix-blend-multiply sm:w-40 lg:w-44" : "hidden"}
-          onLoad={() => setArt(card.day)}
-          onError={() => setArt(null)}
+          data-card-art={hasArt ? "" : undefined}
+          className={hasArt ? `${ART_BOX} object-contain mix-blend-multiply transition-opacity duration-150 ${art === "shown" ? "" : "opacity-0"}` : "hidden"}
+          onLoad={() => setArt("shown")}
+          onError={() => setArt("none")}
         />
       </div>
       <div data-card-actions className="grid gap-2 px-5 pb-5 sm:px-6 sm:pb-6">
@@ -157,6 +168,40 @@ export function BonusCard() {
           {t("menu.dailyLeaderboard")}
         </TransitionLink>
       </div>
+    </Card>
+  );
+}
+
+/** The drawing's box: the placeholder keeps the same one. */
+const ART_BOX = "aspect-square w-28 shrink-0 sm:w-40 lg:w-44";
+
+/**
+ * The card's frame while today's card is on its way, laid out like a card
+ * with a drawing (most days have one), so the menu under it never moves when
+ * the card arrives.
+ */
+function BonusCardPlaceholder() {
+  const { t } = useTranslation();
+  return (
+    <Card role="region" aria-label={t("bonus.eyebrow")} aria-busy="true" data-menu-card className="overflow-hidden">
+      <div data-card-head className="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1 px-5 pt-4 sm:min-h-11 sm:px-6 sm:pt-5">
+        <Eyebrow className="inline-flex shrink-0 items-center gap-1">
+          {t("bonus.eyebrow")}
+          <PlusBadge interactive={false} size="1.15em" />
+        </Eyebrow>
+      </div>
+      <div data-card-body className="flex items-start gap-5 px-5 pt-2 pb-4 sm:px-6 sm:pt-2.5 sm:pb-6" aria-hidden="true">
+        <div data-card-text className="min-w-0 flex-1 animate-pulse motion-reduce:animate-none">
+          <div className="h-[35px] w-3/4 rounded-lg bg-surface-sunken sm:h-10" />
+          <div className="mt-1 h-5 w-1/2 rounded bg-surface-sunken" />
+          <div data-card-stamp className="mt-3 aspect-square w-11 rounded bg-surface-sunken sm:w-12" />
+        </div>
+        <div data-card-art className={`${ART_BOX} rounded-2xl bg-surface-sunken/60`} />
+      </div>
+      <div data-card-actions className="grid gap-2 px-5 pb-5 sm:px-6 sm:pb-6" aria-hidden="true">
+        <div className="h-12 rounded-xl bg-surface-sunken" />
+      </div>
+      <div data-card-foot className="flex min-h-16 items-center border-t border-line bg-surface-sunken/60 px-5 sm:px-6" aria-hidden="true" />
     </Card>
   );
 }
