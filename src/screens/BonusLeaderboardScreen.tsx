@@ -5,9 +5,10 @@ import { Check, Loader2, Lock, Trophy, Users, WifiOff, PlayCircle } from "lucide
 import { PageShell } from "../components/PageShell";
 import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
-import { BoardPoster, posterTreatment } from "../components/Leaderboard/BoardPoster";
+import { BoardPoster } from "../components/Leaderboard/BoardPoster";
 import { PosterGrid, posterSquaresFromBlocks } from "../components/Leaderboard/PosterGrid";
 import { WatchPicker } from "../components/Leaderboard/WatchPicker";
+import { PinnedAction } from "../components/Leaderboard/PinnedAction";
 import { Button, Card, Presence } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useGame } from "../contexts/GameContext";
@@ -23,7 +24,6 @@ import { loadPublishedIndex } from "../lib/dailyIndex";
 import { useRaceName } from "../hooks/useRaceName";
 import { fetchOwnSolveTrace, fetchSolveTrace } from "../lib/race";
 import { RACE_FRIEND_COLORS, RACE_SELF_COLOR, type RaceSolve } from "../lib/friendRace";
-import { loadViewerRace } from "../lib/viewerRace";
 import { FriendRaceDialog } from "../components/Race/FriendRaceDialog";
 import type { Puzzle } from "../types/puzzle";
 import {
@@ -201,7 +201,6 @@ export function BonusLeaderboardScreen() {
   const ownName = useRaceName();
   const puzzleKey = card?.identity ?? null;
   const raceCandidates = useRaceCandidates(puzzleKey, true);
-  const racingFriends = useMemo(() => raceCandidates.filter((c) => c.friend), [raceCandidates]);
   const others = useMemo(() => raceCandidates.filter((c) => c.userId !== user?.id), [raceCandidates, user]);
   const pitch = () => account?.openPaywall({ placement: "bonus-board", feature: "bonus", returnTo: leaderboardPath("bonus", past ? day : null) });
   const [theRace, setTheRace] = useState<{ puzzle: Puzzle; solves: RaceSolve[]; letters: boolean } | null>(null);
@@ -211,9 +210,10 @@ export function BonusLeaderboardScreen() {
   const watchSolves = async (userIds: string[]) => {
     if (!card || !puzzleKey) return;
     try {
+      // Without Plus the puzzle is never loaded: the card's shape, squares only.
       const [board, mine, ...theirs] = await Promise.all([
-        loadBonusPuzzle(card.day),
-        user ? fetchOwnSolveTrace(user.id, puzzleKey).catch(() => null) : null,
+        plus ? loadBonusPuzzle(card.day) : shapePuzzle(card),
+        solved && user ? fetchOwnSolveTrace(user.id, puzzleKey).catch(() => null) : null,
         ...userIds.map((id) => fetchSolveTrace(id, puzzleKey).catch(() => null)),
       ]);
       if (!board) return;
@@ -225,29 +225,13 @@ export function BonusLeaderboardScreen() {
       });
       if (solves.length === 0) return;
       setPicking(false);
-      setTheRace({ puzzle: board, solves, letters: true });
-      track("replay_watched", { racing: !!mine, placement: "leaderboard", solves: solves.length });
+      // Letters only once solved with Plus: before that the squares fill in colour only.
+      setTheRace({ puzzle: board, solves, letters: solved && plus });
+      track("replay_watched", { racing: !!mine, placement: "leaderboard", solves: solves.length, solved });
     } catch (err) {
       console.warn("Leaderboard replay:", err);
     }
   };
-  const [raceLoading, setRaceLoading] = useState(false);
-  const openTheRace = async () => {
-    if (!card || !puzzleKey || !user || raceLoading) return;
-    setRaceLoading(true);
-    try {
-      // Without Plus: the card's shape and squares only, never the puzzle.
-      const [board, found] = await Promise.all([plus ? loadBonusPuzzle(card.day) : shapePuzzle(card), loadViewerRace(user.id, puzzleKey, solvedSeconds, ownName, !plus)]);
-      if (!board || !found) return;
-      setTheRace({ puzzle: board, solves: found.solves, letters: found.letters });
-      track("friend_race_opened", { slot: "bonus", past, racers: found.solves.length, own: found.own });
-    } catch (err) {
-      console.warn("The race:", err);
-    } finally {
-      setRaceLoading(false);
-    }
-  };
-
   const dayLabel = new Intl.DateTimeFormat(i18n.language, { weekday: "short", month: "short", day: "numeric" }).format(new Date(`${day}T12:00:00`));
 
   const boardReady = useBoardReady(rows);
@@ -319,11 +303,11 @@ export function BonusLeaderboardScreen() {
         {(boardReady || !supabase || (cards !== null && !card)) && (
         <div className="ov-after grid gap-4">
 
-        {/* Before the viewer has solved it: friends' solves race as squares only (free, as on a daily). */}
-        {card && !solved && racingFriends.length > 0 && (
-          <Button size="lg" variant="secondary" block onClick={() => void openTheRace()} disabled={raceLoading} data-testid="the-race">
-            {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4.5" aria-hidden="true" />}
-            {t("friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
+        {/* Before the viewer has solved it: pick whose solves to watch, as squares only (free, as on a daily). */}
+        {card && !solved && others.length > 0 && (
+          <Button size="lg" variant="secondary" block onClick={() => setPicking(true)} data-testid="watch-solves">
+            <PlayCircle className="size-4.5" aria-hidden="true" />
+            {t("leaderboard.watchSolves")}
           </Button>
         )}
 
@@ -349,10 +333,6 @@ export function BonusLeaderboardScreen() {
           ) : (
             account?.plusReady && (
               <div className="grid gap-2">
-                <Button size="lg" block onClick={() => void play()} disabled={busy} aria-busy={busy || undefined}>
-                  {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !plus && <Lock className="size-4" aria-hidden="true" />}
-                  {plus ? t(past ? "leaderboard.playThatDay" : "leaderboard.play") : t("bonus.playWithPlus")}
-                </Button>
                 {!plus && <p className="text-center text-xs text-muted">{t("bonus.boardPitch")}</p>}
                 {failed && (
                   <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
@@ -362,13 +342,23 @@ export function BonusLeaderboardScreen() {
               </div>
             )
           ))}
-        {/* Once solved: whose solves to watch beside yours. Its letters are Plus's, so without Plus it opens the pitch. */}
-        {card && solved && others.length > 0 && (
-          <Button size="lg" variant="secondary" block onClick={() => (plus ? setPicking(true) : pitch())} data-testid="watch-vs-board">
-            <PlayCircle className="size-4.5" aria-hidden="true" />
-            {t("leaderboard.watchVsBoard")}
-          </Button>
-        )}
+        {/* The board's one action, pinned to the bottom on a phone (Andrew, 2026-12-03): Play before
+            it is solved; once solved, whose solves to watch beside yours (its letters are Plus's,
+            so without Plus it opens the pitch). */}
+        <PinnedAction pin>
+          {card && !solved && account?.plusReady && (
+            <Button size="lg" block onClick={() => void play()} disabled={busy} aria-busy={busy || undefined}>
+              {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !plus && <Lock className="size-4" aria-hidden="true" />}
+              {plus ? t(past ? "leaderboard.playThatDay" : "leaderboard.play") : t("bonus.playWithPlus")}
+            </Button>
+          )}
+          {card && solved && others.length > 0 && (
+            <Button size="lg" variant="secondary" block onClick={() => (plus ? setPicking(true) : pitch())} data-testid="watch-vs-board">
+              <PlayCircle className="size-4.5" aria-hidden="true" />
+              {t("leaderboard.watchVsBoard")}
+            </Button>
+          )}
+        </PinnedAction>
         </div>
         )}
       </div>
@@ -382,7 +372,7 @@ export function BonusLeaderboardScreen() {
           onClose={() => setTheRace(null)}
         />
       )}</Presence>
-      <Presence>{picking && <WatchPicker candidates={others} onWatch={watchSolves} onClose={() => setPicking(false)} />}</Presence>
+      <Presence>{picking && <WatchPicker mode={solved ? "versus" : "solves"} candidates={others} onWatch={watchSolves} onClose={() => setPicking(false)} />}</Presence>
     </PageShell>
   );
 }
@@ -395,7 +385,7 @@ export function BonusLeaderboardScreen() {
 function PlusArt({ card }: { card: BonusCard }) {
   const [missing, setMissing] = useState(false);
   const squares = useMemo(() => posterSquaresFromBlocks(card.blocks, card.width), [card.blocks, card.width]);
-  if (missing) return <PosterGrid squares={squares} treatment={posterTreatment()} />;
+  if (missing) return <PosterGrid squares={squares} />;
   return (
     <img
       src={bonusArtUrl(card.day)}

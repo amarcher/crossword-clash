@@ -252,7 +252,7 @@ describe("DailyLeaderboardScreen", () => {
     const poster = screen.getByTestId("board-poster");
     expect(poster.textContent).not.toContain("Today's theme");
     const grid = within(poster).getByTestId("poster-grid");
-    expect(grid.getAttribute("data-treatment")).toBe("flat");
+    expect(grid.className).not.toContain("rotate");
     expect(grid.querySelectorAll(".poster-letter")).toHaveLength(0);
     cleanup();
 

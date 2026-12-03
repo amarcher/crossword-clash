@@ -2,16 +2,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PlusBadge } from "../ui";
-import type { PosterTreatment } from "./PosterGrid";
-
-/**
- * Which grid treatment the posters use. Two are on trial (Andrew, 2026-12-03):
- * the straight, whole grid by default, the tilted one with `?poster=tilt`.
- * Drop the switch once one is chosen.
- */
-export function posterTreatment(search: string = typeof location === "undefined" ? "" : location.search): PosterTreatment {
-  return new URLSearchParams(search).get("poster") === "tilt" ? "tilt" : "flat";
-}
 
 interface BoardPosterProps {
   /** "h1" for the page's one board, "h2" for a board beside others. */
@@ -27,7 +17,7 @@ interface BoardPosterProps {
   art?: ReactNode;
   /** The day stepper, when this poster carries it (the page's one board). */
   stepper?: { onPrevious: () => void; onNext: () => void; previousDisabled: boolean; nextDisabled: boolean };
-  /** The text column fades into the picture: for art that runs under it (a tilted grid, a drawing), not an upright grid beside it. */
+  /** The text column fades into the picture: for art that runs under it (the Daily Plus drawing), not a grid beside it. */
   fade?: boolean;
 }
 

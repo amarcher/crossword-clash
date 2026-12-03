@@ -8,9 +8,6 @@ export interface PosterSquare {
   letter?: string;
 }
 
-/** How a board poster draws its grid (Andrew, 2026-12-03: try both). */
-export type PosterTreatment = "tilt" | "flat";
-
 /** Numbers stay readable up to this width; a 15×15 at poster size shows its shape and letters only. */
 const NUMBERS_UP_TO = 10;
 
@@ -37,12 +34,12 @@ export function posterSquaresFromBlocks(blocks: string, width?: number): PosterS
 
 /**
  * The puzzle's own grid as a board's poster art: a plain crossword, black
- * squares on white (Andrew, 2026-12-03: not the blue-and-gold drawing style).
- * "tilt" leans it and lets the card crop it; "flat" shows the whole grid
- * upright. A solved puzzle shows its letters, so the board recalls it.
- * Decorative: the board's title and theme carry the meaning.
+ * squares on white, whole and upright (Andrew, 2026-12-03: not the
+ * blue-and-gold drawing style, and not tilted). A solved puzzle shows its
+ * letters, so the board recalls it. Decorative: the board's title and theme
+ * carry the meaning.
  */
-export function PosterGrid({ squares, treatment }: { squares: PosterSquare[][]; treatment: PosterTreatment }) {
+export function PosterGrid({ squares }: { squares: PosterSquare[][] }) {
   const height = squares.length;
   const width = squares[0]?.length ?? 0;
   if (!width) return null;
@@ -56,12 +53,7 @@ export function PosterGrid({ squares, treatment }: { squares: PosterSquare[][]; 
     <div
       aria-hidden="true"
       data-testid="poster-grid"
-      data-treatment={treatment}
-      className={`poster-grid pointer-events-none absolute grid gap-px bg-ink p-px ${
-        treatment === "tilt"
-          ? "-right-8 -top-1 w-44 -rotate-6 rounded-sm shadow-raised"
-          : "right-4 top-1/2 w-36 -translate-y-1/2 rounded-[3px] ring-1 ring-ink"
-      }`}
+      className="poster-grid pointer-events-none absolute right-4 top-1/2 grid w-36 -translate-y-1/2 gap-px rounded-[3px] bg-ink p-px ring-1 ring-ink"
       style={style}
     >
       {squares.flatMap((row, r) =>

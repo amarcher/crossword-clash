@@ -60,6 +60,7 @@ beforeEach(() => {
   navigate.mockClear();
   races.candidates = [];
   races.fetchFriendRace.mockReset();
+  races.fetchSolveTrace.mockReset();
   races.saveRaceIntent.mockClear();
   social.streak = 0;
   social.friends = [];
@@ -111,22 +112,24 @@ describe("BonusLeaderboardScreen", () => {
     expect(screen.queryByRole("button", { name: /Play/ })).toBeNull();
   });
 
-  it("plays a free player their friends' Daily Plus race as squares on the card's shape, never the puzzle, with the paywall behind every way in", async () => {
-    races.candidates = [{ userId: "a", username: "alicia", seconds: null, friend: true }];
+  it("Watch solves plays a free player the picked Daily Plus solves as squares on the card's shape, never the puzzle, with the paywall behind solving it", async () => {
+    races.candidates = [{ userId: "a", username: "alicia", seconds: 300, friend: true }];
     // Even a server that sent letters: nothing of them reaches the page.
-    races.fetchFriendRace.mockResolvedValue({ friends: [{ userId: "a", username: "alicia", seconds: 300, events: [[1000, 0, "Q"], [2000, 1, "Z"], [3000, 1, ""]] }], withLetters: true });
+    races.fetchSolveTrace.mockResolvedValue({ seconds: 300, events: [[1000, 0, "Q"], [2000, 1, "Z"], [3000, 1, ""]], withLetters: false });
     show();
     await screen.findByText("alicia");
     // No row carries a Race of its own (Andrew, 2026-12-03).
     expect(screen.queryByRole("button", { name: /Race/ })).toBeNull();
-    fireEvent.click(screen.getByTestId("the-race"));
+    fireEvent.click(screen.getByTestId("watch-solves"));
+    const picker = await screen.findByRole("dialog", { name: "Watch solves" });
+    expect((picker.querySelector("input[type=checkbox]") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Watch 1 solve" }));
     const dialog = await screen.findByRole("dialog", { name: "alicia's solve" });
-    expect(races.fetchFriendRace).toHaveBeenCalledWith("today-key");
+    expect(races.fetchSolveTrace).toHaveBeenCalledWith("a", "today-key");
     expect(screen.getByTestId("race-puzzle").textContent).toBe("Daily Plus · Nov 13 · Tempting Fate");
     expect(dialog.querySelectorAll("span.aspect-square")).toHaveLength(121);
     expect([...dialog.querySelectorAll("span.aspect-square")].map((c) => c.textContent).join("")).toBe("");
     expect(dialog.textContent).not.toMatch(/[QZ]/);
-    expect(screen.queryAllByRole("gridcell")).toHaveLength(0);
     fireEvent.click(screen.getByTestId("race-cta"));
     expect(account.value.openPaywall).toHaveBeenCalledTimes(1);
     expect(bonus.loadBonusPuzzle).not.toHaveBeenCalled();

@@ -53,14 +53,18 @@ function nameList(t: (key: string, o?: Record<string, unknown>) => string, names
 /**
  * The start of a fresh puzzle: one Play button everywhere, and this card asks
  * how to play (Andrew, 2026-11-19). The grid is on screen, blurred, behind
- * it. With someone to race, the card offers Play solo, a finished solve to
- * race (friends first, up to MAX_GHOSTS, picked from a list) and a live room
- * (its lobby is where friends are invited; without friends it is a room to
- * share by code). Then it counts 3-2-1 and starts the clock: the countdown is
- * always the last thing before the grid, and no clock time is spent choosing.
- * Where no room can be made (no backend) and nobody's solve can be raced,
- * the card is the countdown alone. "Start now" skips the count; "Go back" leaves with
- * nothing started.
+ * it. With anyone's finished solve to race it is "Race anyone?" (Andrew,
+ * 2026-12-03, from the board prototype): friends, then the leaderboard, up to
+ * MAX_GHOSTS ticked (friends from the start), the button reading "Solve it"
+ * until someone is ticked, then "Race N solves" with "Just solve it" under
+ * it, and the live room as a row. Full height on a phone, buttons at the
+ * bottom. With nobody to race but a room to make, it offers Play solo and the
+ * live room (its lobby is where friends are invited; without friends it is a
+ * room to share by code). Then it counts 3-2-1 and starts the clock: the
+ * countdown is always the last thing before the grid, and no clock time is
+ * spent choosing. Where no room can be made (no backend) and nobody's solve
+ * can be raced, the card is the countdown alone. "Start now" skips the count;
+ * "Go back" leaves with nothing started.
  */
 export function SoloStartGate({ title, detail, race, live, answered, onStart, onBack, withPage = false }: SoloStartGateProps) {
   const { t } = useTranslation();
@@ -74,30 +78,24 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
     return () => window.clearTimeout(timer);
   }, []);
   const known = answered || !race || race.ready || waited;
-  // Unknown on the first frame: the race row then fades into its kept place, rather than appearing in one frame.
-  const [lateList] = useState(!known);
   const candidates = race?.ready ? race.candidates : [];
   const friends = candidates.filter((c) => c.friend);
 
-  // "ask": how to play. "pick": which finished solves. "count": 3-2-1.
-  // The first frame already shows the answer where it is known without the list: the options
-  // when a room can be made (the list only adds a row to them), the count when nothing can be
-  // offered. Only a list that decides the screen is waited for, and that wait never shows the count
-  // (Andrew, 2026-11-19: the countdown flashed before the options).
-  const [step, setStep] = useState<"ask" | "pick" | "count" | null>(() =>
-    answered ? "count" : !race && !live ? "count" : live && !race?.ready && !race?.preselect.length ? "ask" : null,
+  // "race": Race anyone? (someone's solve to race). "ask": Play solo or a live room (nobody to
+  // race). "count": 3-2-1. Only the list decides between them, so it is waited for (briefly:
+  // RACE_OFFER_WAIT_MS), and that wait never shows the count (Andrew, 2026-11-19: the countdown
+  // flashed before the options); with no list to read the first frame knows.
+  const [step, setStep] = useState<"race" | "ask" | "count" | null>(() =>
+    answered || (!race && !live) ? "count" : !race && live ? "ask" : null,
   );
   const [picked, setPicked] = useState<string[]>([]);
-  // Opened on the list by a Race tap that named someone: Go back leaves, as it came (the
-  // options were never shown). Reached from the options, it returns to them.
-  const [named, setNamed] = useState(false);
   // Decided once, when the wait ends: a list that answers after the count is running does not pull the card back.
   useEffect(() => {
     if (!known || step) return;
-    const ticked = race?.ready ? race.preselect.filter((id) => race.candidates.some((c) => c.userId === id)).slice(0, MAX_GHOSTS) : [];
-    setPicked(ticked);
-    setNamed(ticked.length > 0);
-    setStep(answered ? "count" : ticked.length > 0 ? "pick" : candidates.length > 0 || live ? "ask" : "count");
+    // A Race tap elsewhere named who; otherwise friends start ticked (Andrew, 2026-12-03).
+    const named = race?.ready ? race.preselect.filter((id) => race.candidates.some((c) => c.userId === id)) : [];
+    setPicked((named.length > 0 ? named : friends.map((c) => c.userId)).slice(0, MAX_GHOSTS));
+    setStep(answered ? "count" : candidates.length > 0 ? "race" : live ? "ask" : "count");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- decided at the moment the wait ends
   }, [known]);
   const toggle = (id: string) => setPicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length < MAX_GHOSTS ? [...now, id] : now));
@@ -143,6 +141,9 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
     return () => window.clearTimeout(timer);
   }, [left, counting]);
 
+  const full = step === "race";
+  const others = candidates.filter((c) => !c.friend);
+  const liveLine = live ? (live.names.length > 0 ? t("soloStart.notSolvedBy", { names: nameList(t, live.names), count: live.names.length }) : t("soloStart.liveFriendsBody")) : "";
   // As tall as a row with names under it from the first frame: the names arrive with the lists, and rows that grew then moved the card (Andrew, 2026-12-02).
   const option = "flex min-h-17 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
@@ -153,13 +154,76 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
       aria-modal="true"
       aria-labelledby="solo-start-title"
       data-testid="solo-start-gate"
-      className={`${withPage ? "" : "ov-fade "}fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto bg-canvas/50 p-6`}
-      style={{ paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
+      className={`${withPage ? "" : "ov-fade "}fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto bg-canvas/50 ${full ? "max-sm:p-0 sm:p-6" : "p-6"}`}
+      style={full ? undefined : { paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
     >
-      <div className={`${withPage ? "" : "ov-dialog "}w-full rounded-3xl border border-line bg-surface p-6 text-center shadow-overlay ${step === "ask" || step === "pick" ? "max-w-sm" : "max-w-xs"}`}>
-        <h1 id="solo-start-title" className="font-display text-2xl font-bold break-words text-ink">{title}</h1>
+      <div
+        className={`${withPage ? "" : "ov-dialog "}w-full rounded-3xl border border-line bg-surface p-6 shadow-overlay ${
+          full
+            ? "flex max-h-full max-w-sm flex-col text-left max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:bg-canvas max-sm:shadow-none"
+            : `text-center ${step === "ask" ? "max-w-sm" : "max-w-xs"}`
+        }`}
+        style={full ? { paddingTop: "max(1.75rem, env(safe-area-inset-top))", paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" } : undefined}
+      >
+        {!full && <h1 id="solo-start-title" className="font-display text-2xl font-bold break-words text-ink">{title}</h1>}
 
-        {step === "ask" ? (
+        {step === "race" ? (
+          <div data-testid="start-race" className="flex min-h-0 flex-1 flex-col">
+            <p className="truncate text-xs font-bold tracking-[0.08em] text-brand-700 uppercase">{title}</p>
+            <h1 id="solo-start-title" className="mt-1.5 font-display text-3xl leading-tight font-extrabold text-ink">{t("soloStart.raceAnyone")}</h1>
+            <p className="mt-2 text-[15px] leading-snug text-muted">{t("soloStart.raceAnyoneBody", { max: MAX_GHOSTS })}</p>
+            <div className="mt-4 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto">
+              <div className="overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+                {[
+                  { label: t("soloStart.friendsGroup"), list: friends },
+                  { label: t("soloStart.boardGroup"), list: others },
+                ].map(
+                  (group, g) =>
+                    group.list.length > 0 && (
+                      <fieldset key={g} className={g > 0 && friends.length > 0 ? "border-t border-line" : ""}>
+                        <legend className="px-4 pt-3 pb-1.5 text-xs font-bold tracking-[0.08em] text-subtle uppercase">{group.label}</legend>
+                        {group.list.map((c) => {
+                          const on = picked.includes(c.userId);
+                          return (
+                            <label
+                              key={c.userId}
+                              className={`flex min-h-14 cursor-pointer items-center gap-3 border-t border-line px-4 first-of-type:border-0 has-disabled:cursor-default has-disabled:opacity-50 ${on ? "bg-brand-50" : ""}`}
+                            >
+                              <input type="checkbox" className="size-5 shrink-0 accent-brand-600" checked={on} disabled={busy || (!on && picked.length >= MAX_GHOSTS)} onChange={() => toggle(c.userId)} />
+                              <span className="min-w-0 flex-1 truncate font-semibold text-ink">{c.username}</span>
+                              {c.seconds !== null && <span className="font-semibold text-ink-soft tabular-nums">{formatDuration(c.seconds)}</span>}
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    ),
+                )}
+              </div>
+              {live && (
+                <button type="button" data-testid="start-race-live" disabled={opening} aria-busy={opening || undefined} onClick={() => void openLive()} className={`${option} border-line bg-surface text-ink hover:bg-surface-sunken`}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{t("soloStart.liveFriends")}</span>
+                    <span className="block truncate text-sm text-muted">{liveLine}</span>
+                  </span>
+                  {opening ? <Loader2 className="size-5 shrink-0 animate-spin text-muted motion-reduce:animate-none" aria-hidden="true" /> : <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+            {failed && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{t("ghostRace.failed")}</p>}
+            <div className="mt-4 grid gap-2">
+              <Button size="lg" onClick={() => (picked.length > 0 ? void confirm() : setStep("count"))} disabled={busy} aria-busy={busy || undefined}>
+                {busy && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                {picked.length > 0 ? t("soloStart.race", { count: picked.length }) : t("soloStart.solveIt")}
+              </Button>
+              {picked.length > 0 && (
+                <Button variant="secondary" size="lg" onClick={() => setStep("count")} disabled={busy}>
+                  {t("soloStart.justSolve")}
+                </Button>
+              )}
+              <Button variant="ghost" size="lg" onClick={onBack} disabled={busy}>{t("soloStart.back")}</Button>
+            </div>
+          </div>
+        ) : step === "ask" ? (
           <div data-testid="start-ask">
             <p className="mt-1 text-sm text-muted">{t("soloStart.ask")}</p>
             {/* Equal rows: Play solo is as tall as a race option with names under it. */}
@@ -169,64 +233,17 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
                   <span className="block font-semibold">{t("soloStart.solo")}</span>
                 </span>
               </button>
-              {/* The race row's place, kept until the list answers: it used to arrive a moment
-                  after the card and grow it (Andrew, 2026-12-02). The menu asks for today's
-                  dailies ahead, so the answer is usually here on the first frame. */}
-              {!known && <div aria-hidden="true" data-testid="start-ask-race-pending" className={`${option} invisible border-transparent`} />}
-              {candidates.length > 0 && (
-                <button type="button" data-testid="start-ask-race" onClick={() => setStep("pick")} className={`${option} ${lateList ? "ov-fade " : ""}border-line-strong bg-surface text-ink hover:bg-surface-sunken`}>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t("soloStart.raceSolve")}</span>
-                    <span className="block truncate text-sm text-muted">
-                      {friends.length ? nameList(t, friends.map((c) => c.username)) : t("soloStart.fastest")}
-                    </span>
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
-                </button>
-              )}
               {live && (
                 <button type="button" data-testid="start-ask-live" disabled={opening} aria-busy={opening || undefined} onClick={() => void openLive()} className={`${option} border-line-strong bg-surface text-ink hover:bg-surface-sunken`}>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t("soloStart.live")}</span>
-                    {live.names.length > 0 && (
-                      <span className="block truncate text-sm text-muted">
-                        {nameList(t, live.names)}
-                      </span>
-                    )}
+                    <span className="block font-semibold">{t("soloStart.liveFriends")}</span>
+                    <span className="block truncate text-sm text-muted">{liveLine}</span>
                   </span>
                   {opening ? <Loader2 className="size-5 shrink-0 animate-spin text-muted motion-reduce:animate-none" aria-hidden="true" /> : <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />}
                 </button>
               )}
             </div>
             <Button variant="ghost" size="lg" className="mt-3 w-full" onClick={onBack}>{t("soloStart.back")}</Button>
-          </div>
-        ) : step === "pick" ? (
-          <div data-testid="start-race-pick" className="mt-1">
-            <p className="text-sm font-semibold text-ink">{t("soloStart.raceSolve")}</p>
-            <p className="mt-0.5 text-xs text-muted">{t("soloStart.pickBody", { max: MAX_GHOSTS })}</p>
-            <ul className="mt-3 flex max-h-[min(13.75rem,38dvh)] flex-col overflow-y-auto rounded-xl border border-line text-left">
-              {candidates.map((c) => {
-                const on = picked.includes(c.userId);
-                return (
-                  <li key={c.userId} className="border-t border-line first:border-0">
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 px-3 text-sm hover:bg-surface-sunken has-disabled:cursor-default has-disabled:opacity-50">
-                      <input type="checkbox" className="size-4 accent-brand-600" checked={on} disabled={busy || (!on && picked.length >= MAX_GHOSTS)} onChange={() => toggle(c.userId)} />
-                      <span className="min-w-0 flex-1 truncate font-semibold text-ink">{c.username}</span>
-                      {c.friend && <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-brand-700 uppercase">{t("ghostRace.friend")}</span>}
-                      {c.seconds !== null && <span className="text-xs text-muted tabular-nums">{formatDuration(c.seconds)}</span>}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-            {failed && <p role="alert" className="mt-2 text-xs font-medium text-red-700">{t("ghostRace.failed")}</p>}
-            <div className="mt-4 grid gap-3">
-              <Button size="lg" onClick={() => void confirm()} disabled={busy || picked.length === 0} aria-busy={busy || undefined}>
-                {busy && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                {picked.length > 0 ? t("soloStart.race", { count: picked.length }) : t("soloStart.pickOne")}
-              </Button>
-              <Button variant="secondary" size="lg" onClick={() => (named ? onBack() : setStep("ask"))} disabled={busy}>{t("soloStart.back")}</Button>
-            </div>
           </div>
         ) : (
           <>

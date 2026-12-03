@@ -40,77 +40,90 @@ describe("SoloStartGate", () => {
   const who = [
     { userId: "a", username: "ayang329", seconds: 97, friend: true },
     { userId: "m", username: "Minna", seconds: 125, friend: true },
+    { userId: "b", username: "benthomas", seconds: 141, friend: false },
   ];
   const raceWith = (over = {}) => ({ ready: true, candidates: who, preselect: [] as string[], onPick: vi.fn(async () => true), ...over });
+  const box = (name: RegExp) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
 
-  it("asks how to play before any counting; Play solo then counts, the last thing before the grid", () => {
+  it("Race anyone?: friends, then the leaderboard, friends ticked; the button races them, then counts saying who", async () => {
     const onStart = vi.fn();
     const race = raceWith();
-    const live = { names: ["ben", "julie"], onChoose: vi.fn() };
-    render(<SoloStartGate title="Mouse House" race={race} live={live} onStart={onStart} onBack={vi.fn()} />);
-    expect(screen.getByText("How do you want to play?")).toBeTruthy();
-    expect(screen.getByText("ayang329 and Minna")).toBeTruthy();
-    expect(screen.getByText("ben and julie")).toBeTruthy();
+    render(<SoloStartGate title="Mouse House" race={race} onStart={onStart} onBack={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Race anyone?" })).toBeTruthy();
+    expect(screen.getByText("Mouse House")).toBeTruthy();
+    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent)).toEqual(["Friends", "On the leaderboard"]);
+    expect([box(/ayang329/).checked, box(/Minna/).checked, box(/benthomas/).checked]).toEqual([true, true, false]);
+    // Nothing counts while the player chooses.
     act(() => { vi.advanceTimersByTime(10_000); });
     expect(onStart).not.toHaveBeenCalled();
-    expect(screen.queryByRole("status")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Play solo/ }));
+    fireEvent.click(box(/benthomas/));
+    expect(box(/benthomas/).checked).toBe(true);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Race 3 solves" })); });
+    expect(race.onPick).toHaveBeenLastCalledWith(["a", "m", "b"]);
+    expect(screen.getByText("Racing ayang329, Minna and 1 more")).toBeTruthy();
+    tick(3);
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("with nobody ticked the button is Solve it; Just solve it skips the race too", () => {
+    const race = raceWith();
+    const { unmount } = render(<SoloStartGate title="Mouse House" race={race} onStart={vi.fn()} onBack={vi.fn()} />);
+    fireEvent.click(box(/ayang329/));
+    fireEvent.click(box(/Minna/));
+    expect(screen.queryByRole("button", { name: "Just solve it" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Solve it" }));
     expect(race.onPick).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("Starting in 3…");
-    tick(3);
-    expect(onStart).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(<SoloStartGate title="Mouse House" race={race} onStart={vi.fn()} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Just solve it" }));
+    expect(race.onPick).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Starting in 3…");
   });
 
-  it("Race a finished solve opens the list; the ticked solves load, then it counts saying who; a failed load keeps the list", async () => {
-    const onStart = vi.fn();
-    const race = raceWith({ onPick: vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true) });
-    render(<SoloStartGate title="Mouse House" race={race} onStart={onStart} onBack={vi.fn()} />);
-    fireEvent.click(screen.getByTestId("start-ask-race"));
-    expect((screen.getByRole("button", { name: "Pick a solve" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Minna/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /ayang329/ }));
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Race 2 solves" })); });
-    expect(race.onPick).toHaveBeenLastCalledWith(["m", "a"]);
+  it("a failed load keeps the list, saying so; three ticks at most", async () => {
+    const race = raceWith({ candidates: [...who, { userId: "z", username: "zed", seconds: 200, friend: false }], onPick: vi.fn().mockResolvedValueOnce(false) });
+    render(<SoloStartGate title="Mouse House" race={race} onStart={vi.fn()} onBack={vi.fn()} />);
+    fireEvent.click(box(/benthomas/));
+    expect(box(/zed/).disabled).toBe(true);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Race 3 solves" })); });
     expect(screen.getByRole("alert").textContent).toBe("Couldn't load that solve. Try again.");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Race 2 solves" })); });
-    expect(screen.getByText("Racing Minna and ayang329")).toBeTruthy();
-    tick(3);
-    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog", { name: "Race anyone?" })).toBeTruthy();
   });
 
-  it("opens on the list with the racer ticked after a Race tap on a leaderboard row", () => {
-    render(<SoloStartGate title="Mouse House" race={raceWith({ preselect: ["m"] })} onStart={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Race 1 solve" })).toBeTruthy();
-    expect((screen.getByRole("checkbox", { name: /Minna/ }) as HTMLInputElement).checked).toBe(true);
-  });
-
-  it("Go back from a list opened by a Race tap leaves the puzzle; from a list reached through the options it returns to them", () => {
+  it("a Race tap that named someone ticks them alone; Go back leaves", () => {
     const onBack = vi.fn();
-    const first = render(<SoloStartGate title="Mouse House" race={raceWith({ preselect: ["m"] })} onStart={vi.fn()} onBack={onBack} />);
+    render(<SoloStartGate title="Mouse House" race={raceWith({ preselect: ["m"] })} onStart={vi.fn()} onBack={onBack} />);
+    expect([box(/ayang329/).checked, box(/Minna/).checked]).toEqual([false, true]);
+    expect(screen.getByRole("button", { name: "Race 1 solve" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(onBack).toHaveBeenCalledTimes(1);
-    first.unmount();
-
-    render(<SoloStartGate title="Mouse House" race={raceWith()} onStart={vi.fn()} onBack={onBack} />);
-    fireEvent.click(screen.getByTestId("start-ask-race"));
-    fireEvent.click(screen.getByRole("button", { name: "Go back" }));
-    expect(onBack).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("start-ask-race")).toBeTruthy();
   });
 
-  it("Race friends live leaves for the live room, offered even when nobody has a solve to race", () => {
+  it("offers the live room as a row, saying it is for friends who haven't solved it", () => {
     const live = { names: ["ben"], onChoose: vi.fn() };
+    render(<SoloStartGate title="Mouse House" race={raceWith()} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getByTestId("start-race-live").textContent).toBe("Live race with friendsben hasn't solved it yet");
+    fireEvent.click(screen.getByTestId("start-race-live"));
+    expect(live.onChoose).toHaveBeenCalledTimes(1);
+  });
+
+  it("with nobody to race but a room to make, asks Play solo or a live race", () => {
+    const live = { names: [], onChoose: vi.fn() };
     render(<SoloStartGate title="Mouse House" race={raceWith({ candidates: [] })} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText("ben")).toBeTruthy();
-    expect(screen.queryByTestId("start-ask-race")).toBeNull();
+    expect(screen.getByText("How do you want to play?")).toBeTruthy();
+    expect(screen.getByTestId("start-ask-live").textContent).toBe("Live race with friendsFriends who haven't solved it yet");
     fireEvent.click(screen.getByTestId("start-ask-live"));
     expect(live.onChoose).toHaveBeenCalledTimes(1);
   });
 
-  it("offers a live room to a player with no friends, under its name alone", () => {
-    render(<SoloStartGate title="Mouse House" race={raceWith({ candidates: [] })} live={{ names: [], onChoose: vi.fn() }} onStart={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText("How do you want to play?")).toBeTruthy();
-    expect(screen.getByTestId("start-ask-live").textContent).toBe("Race friends live");
+  it("waits for the list that decides the screen, then shows Race anyone? when it has anyone", () => {
+    const live = { names: [], onChoose: vi.fn() };
+    const { rerender } = render(<SoloStartGate title="Mouse House" race={raceWith({ ready: false, candidates: [] })} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getByTestId("start-waiting")).toBeTruthy();
+    rerender(<SoloStartGate title="Mouse House" race={raceWith()} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getByTestId("start-race")).toBeTruthy();
   });
 
   it("with nobody to race either way, and when solo was already chosen, it is the countdown alone", () => {
@@ -120,15 +133,6 @@ describe("SoloStartGate", () => {
     render(<SoloStartGate title="Mouse House" answered race={raceWith({ ready: false })} live={{ names: ["ben"], onChoose: vi.fn() }} onStart={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getByRole("status").textContent).toBe("Starting in 3…");
     expect(screen.queryByTestId("start-ask")).toBeNull();
-  });
-
-  it("shows the options on the first frame when a room can be made, before the list answers; the list then adds its row", () => {
-    const live = { names: [], onChoose: vi.fn() };
-    const { rerender } = render(<SoloStartGate title="Mouse House" race={raceWith({ ready: false, candidates: [] })} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByTestId("start-ask")).toBeTruthy();
-    expect(screen.queryByTestId("start-ask-race")).toBeNull();
-    rerender(<SoloStartGate title="Mouse House" race={raceWith()} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByTestId("start-ask-race")).toBeTruthy();
   });
 
   it("never shows the count while a list that decides the screen is awaited", () => {
@@ -144,17 +148,9 @@ describe("SoloStartGate", () => {
     act(() => { vi.advanceTimersByTime(1200); });
     expect(screen.getByRole("status").textContent).toBe("Starting in 3…");
     rerender(<SoloStartGate title="Mouse House" race={raceWith()} onStart={onStart} onBack={vi.fn()} />);
-    expect(screen.queryByTestId("start-ask")).toBeNull();
+    expect(screen.queryByTestId("start-race")).toBeNull();
     tick(3);
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the race row's place while the list is unknown, so the card never grows when it answers", () => {
-    const live = { names: [], onChoose: vi.fn() };
-    const { rerender } = render(<SoloStartGate title="Mouse House" race={raceWith({ ready: false, candidates: [] })} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByTestId("start-ask-race-pending")).toBeTruthy();
-    rerender(<SoloStartGate title="Mouse House" race={raceWith()} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.queryByTestId("start-ask-race-pending")).toBeNull();
-    expect(screen.getByTestId("start-ask-race")).toBeTruthy();
-  });
 });

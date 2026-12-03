@@ -16,6 +16,8 @@ export function initialWatchPicks(candidates: readonly RaceCandidate[]): string[
 }
 
 interface WatchPickerProps {
+  /** "versus": solved, the picks play beside your own solve. "solves": not solved yet, the picks play as colour only. */
+  mode?: "versus" | "solves";
   candidates: readonly RaceCandidate[];
   /** Resolves once the replay is on screen (or failed); the button waits on it. */
   onWatch: (userIds: string[]) => Promise<void> | void;
@@ -28,7 +30,8 @@ interface WatchPickerProps {
  * first, then the fastest public ones) to play beside your own on one clock.
  * It replaced a Watch button on every row.
  */
-export function WatchPicker({ candidates, onWatch, onClose }: WatchPickerProps) {
+export function WatchPicker({ mode = "versus", candidates, onWatch, onClose }: WatchPickerProps) {
+  const solves = mode === "solves";
   const { t } = useTranslation();
   const titleId = useId();
   const [picked, setPicked] = useState<string[]>(() => initialWatchPicks(candidates));
@@ -102,9 +105,9 @@ export function WatchPicker({ candidates, onWatch, onClose }: WatchPickerProps) 
       >
         <div>
           <h2 id={titleId} className="font-display text-xl font-bold tracking-tight">
-            {t("leaderboard.watchPickerTitle")}
+            {t(solves ? "leaderboard.watchSolves" : "leaderboard.watchPickerTitle")}
           </h2>
-          <p className="mt-1 text-sm text-muted">{t("leaderboard.watchPickerBody", { count: WATCH_MAX })}</p>
+          <p className="mt-1 text-sm text-muted">{t(solves ? "leaderboard.watchSolvesBody" : "leaderboard.watchPickerBody", { count: WATCH_MAX })}</p>
         </div>
         {group(t("leaderboard.watchPickerFriends"), friends)}
         {group(t("leaderboard.watchPickerBoard"), others)}

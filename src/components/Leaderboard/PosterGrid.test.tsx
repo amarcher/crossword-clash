@@ -19,15 +19,13 @@ describe("poster grid", () => {
     expect(posterSquaresFromPuzzle(puzzle, true)[0][0].letter).toBe("C");
   });
 
-  it("draws upright or tilted, numbers on a small grid only", () => {
-    render(<PosterGrid squares={posterSquaresFromBlocks("..#/.../#..")} treatment="flat" />);
+  it("draws the whole grid upright, numbers on a small grid only", () => {
+    render(<PosterGrid squares={posterSquaresFromBlocks("..#/.../#..")} />);
     const grid = screen.getByTestId("poster-grid");
-    expect(grid.getAttribute("data-treatment")).toBe("flat");
     expect(grid.className).not.toContain("rotate");
     expect(grid.querySelectorAll(".poster-number")).toHaveLength(5);
     cleanup();
-    render(<PosterGrid squares={posterSquaresFromBlocks(".".repeat(225), 15)} treatment="tilt" />);
-    expect(screen.getByTestId("poster-grid").className).toContain("-rotate-6");
+    render(<PosterGrid squares={posterSquaresFromBlocks(".".repeat(225), 15)} />);
     expect(screen.getByTestId("poster-grid").querySelectorAll(".poster-number")).toHaveLength(0);
   });
 });

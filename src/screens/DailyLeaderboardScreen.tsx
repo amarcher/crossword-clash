@@ -40,15 +40,16 @@ import { useBestTimes, useSolveHistory } from "../hooks/useSolveHistory";
 import { groupFinishSeconds } from "../lib/groupFinish";
 import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
-import { BoardPoster, posterTreatment } from "../components/Leaderboard/BoardPoster";
+import { BoardPoster } from "../components/Leaderboard/BoardPoster";
 import { PosterGrid, posterSquaresFromBlocks, posterSquaresFromPuzzle } from "../components/Leaderboard/PosterGrid";
 import { WatchPicker } from "../components/Leaderboard/WatchPicker";
+import { PinnedAction } from "../components/Leaderboard/PinnedAction";
 import { supabase } from "../lib/supabaseClient";
 import { track } from "../lib/analytics";
 import { useMaybeAccount } from "../contexts/AccountContext";
 import { prefetchRaceCandidates, useRaceCandidates } from "../hooks/useRace";
 import { fetchOwnSolveTrace, fetchSolveTrace, loadTrace } from "../lib/race";
-import { fetchFriendRace, raceSolves, RACE_FRIEND_COLORS, RACE_SELF_COLOR, type RaceSolve } from "../lib/friendRace";
+import { RACE_FRIEND_COLORS, RACE_SELF_COLOR, type RaceSolve } from "../lib/friendRace";
 import { fetchDailyForDay } from "../lib/dailyFeed";
 import { FriendRaceDialog } from "../components/Race/FriendRaceDialog";
 import type { Puzzle } from "../types/puzzle";
@@ -536,7 +537,7 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
       try {
         const [board, mine, ...theirs] = await Promise.all([
           boardPuzzle ?? fetchDailyForDay(day, slot).then((d) => d?.puzzle ?? null),
-          ownRecording(),
+          canWatch ? ownRecording() : null,
           ...userIds.map((id) => fetchSolveTrace(id, puzzleKey).catch(() => null)),
         ]);
         if (!board) return;
@@ -548,39 +549,15 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
         });
         if (solves.length === 0) return;
         setPicking(false);
-        setTheRace({ puzzle: board, solves, letters: true });
-        track("replay_watched", { racing: !!mine, placement: "leaderboard", solves: solves.length });
+        // Letters only once the viewer has solved it (the server strips them before): nothing is given away.
+        setTheRace({ puzzle: board, solves, letters: canWatch });
+        track("replay_watched", { racing: !!mine, placement: "leaderboard", solves: solves.length, solved: canWatch });
       } catch (err) {
         console.warn("Leaderboard replay:", err);
       }
     },
-    [puzzleKey, boardPuzzle, day, slot, ownRecording, user, ownName, others],
+    [puzzleKey, boardPuzzle, day, slot, canWatch, ownRecording, user, ownName, others],
   );
-
-  // The race (friendRace.ts): every friend's recorded solve of this puzzle on
-  // one clock, with the viewer's own when there is one. Free, and open before
-  // the viewer has solved it (colour only then, no letters).
-  const racingFriends = useMemo(() => raceCandidates.filter((c) => c.friend), [raceCandidates]);
-  const [raceLoading, setRaceLoading] = useState(false);
-  const openTheRace = useCallback(async () => {
-    if (!puzzleKey || raceLoading) return;
-    setRaceLoading(true);
-    try {
-      const [board, race, own] = await Promise.all([
-        boardPuzzle ?? fetchDailyForDay(day, slot).then((d) => d?.puzzle ?? null),
-        fetchFriendRace(puzzleKey),
-        ownRecording(),
-      ]);
-      if (!board || race.friends.length === 0) return;
-      const solves = raceSolves(race, own && user ? { id: user.id, name: ownName, ...own } : null);
-      setTheRace({ puzzle: board, solves, letters: race.withLetters });
-      track("friend_race_opened", { slot, past, racers: solves.length, own: !!own });
-    } catch (err) {
-      console.warn("The race:", err);
-    } finally {
-      setRaceLoading(false);
-    }
-  }, [puzzleKey, raceLoading, boardPuzzle, day, slot, ownRecording, user, ownName, past]);
 
   // The poster: the puzzle's name, its theme as is, and its grid (letters in once solved).
   const title = past ? info?.title ?? null : daily?.puzzle.title ?? null;
@@ -589,11 +566,12 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
     if (boardPuzzle) return posterSquaresFromPuzzle(boardPuzzle, canWatch);
     return info?.blocks ? posterSquaresFromBlocks(info.blocks, info.width) : null;
   }, [boardPuzzle, canWatch, info]);
-  const treatment = posterTreatment();
   const emptyMessage = only ? "leaderboard.emptyFriends" : past ? "leaderboard.emptyPast" : "leaderboard.empty";
 
+  // Whose solves can be picked: the race list, or for a guest anyone else on the board (the button opens sign-in).
+  const canPickSolves = guest ? guestCanWatch : others.length > 0;
   // Once solved: the white button that asks whose solves to watch beside yours (a guest signs in first).
-  const watchButton = canWatch && (guest ? guestCanWatch : others.length > 0) && (
+  const watchButton = canWatch && canPickSolves && (
     <Button size="lg" variant="secondary" block onClick={guest ? signInToWatch : () => setPicking(true)} data-testid="watch-vs-board">
       <PlayCircle className="size-4.5" aria-hidden="true" />
       {t("leaderboard.watchVsBoard")}
@@ -609,8 +587,8 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
         eyebrow={`${t(SLOT_LABEL[slot])} · ${when}`}
         title={daily === null && !past ? t(TITLE[slot]) : title}
         theme={theme}
-        art={squares && <PosterGrid squares={squares} treatment={treatment} />}
-        fade={treatment === "tilt"}
+        art={squares && <PosterGrid squares={squares} />}
+        fade={false}
         stepper={stepper}
       />
       {underPoster}
@@ -645,11 +623,11 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
           panel it moved when the table replaced it (Andrew, 2026-12-02). */}
       {boardSettled && (
       <div className="ov-after grid gap-4">
-      {/* Before the viewer has solved it: friends' solves race as colour only, nothing given away. */}
-      {!canWatch && racingFriends.length > 0 && (
-        <Button size="lg" variant="secondary" block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
-          {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4.5" aria-hidden="true" />}
-          {t("friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
+      {/* Before the viewer has solved it: pick whose solves to watch, as colour only (Andrew, 2026-12-03: "Watch solves", not a race bound to two friends). */}
+      {!canWatch && canPickSolves && (
+        <Button size="lg" variant="secondary" block onClick={guest ? signInToWatch : () => setPicking(true)} data-testid="watch-solves">
+          <PlayCircle className="size-4.5" aria-hidden="true" />
+          {t("leaderboard.watchSolves")}
         </Button>
       )}
 
@@ -683,14 +661,15 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
             </p>
           ) : playedAsGroup ? (
             groupLine
-          ) : (
-            info && (
+          ) : null}
+          <PinnedAction pin={!labelled}>
+            {!solved && !playedAsGroup && info && (
               <Button size="lg" variant="secondary" block onClick={() => navigate(`/archive?day=${day}`)}>
                 {t("leaderboard.playThatDay")}
               </Button>
-            )
-          )}
-          {watchButton}
+            )}
+            {watchButton}
+          </PinnedAction>
         </div>
       )}
 
@@ -709,21 +688,26 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
             </p>
           ) : playedAsGroup ? (
             groupLine
-          ) : (
-            // Racing is asked after Play, on the puzzle's start card (SoloStartGate).
-            <Button size="lg" block onClick={playToday} disabled={!daily} aria-label={t(PLAY_TODAY[slot])}>
-              {t("leaderboard.play")}
-            </Button>
-          )}
-          {watchButton}
+          ) : null}
+          {/* On a phone the board's one action is pinned to the bottom of the screen (Andrew, 2026-12-03). */}
+          <PinnedAction pin={!labelled}>
+            {!solved && !playedAsGroup && (
+              // Racing is asked after Play, on the puzzle's start card (SoloStartGate: Race anyone?).
+              <Button size="lg" block onClick={playToday} disabled={!daily} aria-label={t(PLAY_TODAY[slot])}>
+                {t("leaderboard.play")}
+              </Button>
+            )}
+            {watchButton}
+          </PinnedAction>
           {/* One Play button per puzzle: racing it is asked after Play (SoloStartGate). Solved, the
               board offers no new race (Andrew, 2026-12-02: a board is about this puzzle); Watch is its action. */}
         </div>
       )}
       <Presence>{theRace && <FriendRaceDialog puzzle={theRace.puzzle} solves={theRace.solves} letters={theRace.letters} shareRef={{ day, slot }} onClose={() => setTheRace(null)} />}</Presence>
-      <Presence>{picking && <WatchPicker candidates={others} onWatch={watchSolves} onClose={() => setPicking(false)} />}</Presence>
+      <Presence>{picking && <WatchPicker mode={canWatch ? "versus" : "solves"} candidates={others} onWatch={watchSolves} onClose={() => setPicking(false)} />}</Presence>
       </div>
       )}
     </section>
   );
 }
+
