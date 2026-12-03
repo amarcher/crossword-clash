@@ -291,7 +291,7 @@ export function takeRaceIntent(key: string): string[] {
 export interface RaceCandidate {
   userId: string;
   username: string;
-  /** Their time, for Plus only (null otherwise). */
+  /** Their time (everyone's since races became free, 2026-11-19; null from an older server for a free caller). */
   seconds: number | null;
   /** An accepted friend (listed first); otherwise a public solver. */
   friend: boolean;

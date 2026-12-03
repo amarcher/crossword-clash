@@ -1,0 +1,9 @@
+This build (1.1.6, build 88) redoes the leaderboards and the start of a puzzle:
+
+1. Each leaderboard opens on a card with the puzzle's name, its theme, the day's arrows and the puzzle's grid. Once you've solved it, the grid shows its letters. The Daily Plus shows its drawing.
+2. Rows are just rank, name and time. Play is pinned to the bottom of the screen; once you've solved it, that button is "Watch you vs. the board", which lets you pick up to three solves to watch beside yours.
+3. Before you've solved it, "Watch solves" lets you pick whose solves to watch, as coloured squares only (no answers).
+4. Press Play: if anyone's solve can be raced, "Race anyone?" lists your friends (ticked) and the leaderboard. Tick who to race, or "Solve it" alone. "Live race with friends" is for friends who haven't solved it yet.
+5. The board's rows now fade in quickly instead of wiping down.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.

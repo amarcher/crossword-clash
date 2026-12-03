@@ -60,6 +60,7 @@ beforeEach(() => {
   navigate.mockClear();
   races.candidates = [];
   races.fetchFriendRace.mockReset();
+  races.fetchSolveTrace.mockReset();
   races.saveRaceIntent.mockClear();
   social.streak = 0;
   social.friends = [];
@@ -72,7 +73,10 @@ describe("BonusLeaderboardScreen", () => {
     show();
     expect(await screen.findByText("alicia")).toBeTruthy();
     expect(board.fetchDailyLeaderboard).toHaveBeenCalledWith(TODAY, "bonus", 50, null);
-    expect(screen.getByText("Tempting Fate · Superstitions")).toBeTruthy();
+    // The poster: the bonus's name as the page's heading, its theme as a chip.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Tempting Fate");
+    expect(screen.getByText("Superstitions")).toBeTruthy();
+    expect(screen.getByText("Daily Plus · Today")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Unlock with Plus" }));
     expect(account.value.openPaywall).toHaveBeenCalledWith({ placement: "bonus-board", feature: "bonus", returnTo: "/bonus/leaderboard" });
     expect(bonus.loadBonusPuzzle).not.toHaveBeenCalled();
@@ -93,7 +97,7 @@ describe("BonusLeaderboardScreen", () => {
     const puzzle = { title: "Tempting Fate", origin: "bonus" };
     bonus.loadBonusPuzzle.mockResolvedValue(puzzle);
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Play today's Daily Plus" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Play" }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/solo/play"));
     expect(bonus.loadBonusPuzzle).toHaveBeenCalledWith(TODAY);
   });
@@ -108,38 +112,60 @@ describe("BonusLeaderboardScreen", () => {
     expect(screen.queryByRole("button", { name: /Play/ })).toBeNull();
   });
 
-  it("plays a free player their friends' Daily Plus race as squares on the card's shape, never the puzzle, with the paywall behind every way in", async () => {
-    races.candidates = [{ userId: "a", username: "alicia", seconds: null, friend: true }];
+  it("Watch solves plays a free player the picked Daily Plus solves as squares on the card's shape, never the puzzle, with the paywall behind solving it", async () => {
+    races.candidates = [{ userId: "a", username: "alicia", seconds: 300, friend: true }];
     // Even a server that sent letters: nothing of them reaches the page.
-    races.fetchFriendRace.mockResolvedValue({ friends: [{ userId: "a", username: "alicia", seconds: 300, events: [[1000, 0, "Q"], [2000, 1, "Z"], [3000, 1, ""]] }], withLetters: true });
+    races.fetchSolveTrace.mockResolvedValue({ seconds: 300, events: [[1000, 0, "Q"], [2000, 1, "Z"], [3000, 1, ""]], withLetters: false });
     show();
     await screen.findByText("alicia");
-    // A row's Race is a way to solve it: the paywall.
-    fireEvent.click(screen.getByRole("button", { name: /Race/ }));
-    expect(account.value.openPaywall).toHaveBeenCalledWith({ placement: "bonus-board", feature: "bonus", returnTo: "/bonus/leaderboard" });
-    expect(races.saveRaceIntent).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId("the-race"));
+    // No row carries a Race of its own (Andrew, 2026-12-03).
+    expect(screen.queryByRole("button", { name: /Race/ })).toBeNull();
+    fireEvent.click(screen.getByTestId("watch-solves"));
+    const picker = await screen.findByRole("dialog", { name: "Watch solves" });
+    expect((picker.querySelector("input[type=checkbox]") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Watch 1 solve" }));
     const dialog = await screen.findByRole("dialog", { name: "alicia's solve" });
-    expect(races.fetchFriendRace).toHaveBeenCalledWith("today-key");
+    expect(races.fetchSolveTrace).toHaveBeenCalledWith("a", "today-key");
     expect(screen.getByTestId("race-puzzle").textContent).toBe("Daily Plus · Nov 13 · Tempting Fate");
     expect(dialog.querySelectorAll("span.aspect-square")).toHaveLength(121);
     expect([...dialog.querySelectorAll("span.aspect-square")].map((c) => c.textContent).join("")).toBe("");
     expect(dialog.textContent).not.toMatch(/[QZ]/);
-    expect(screen.queryAllByRole("gridcell")).toHaveLength(0);
     fireEvent.click(screen.getByTestId("race-cta"));
-    expect(account.value.openPaywall).toHaveBeenCalledTimes(2);
+    expect(account.value.openPaywall).toHaveBeenCalledTimes(1);
     expect(bonus.loadBonusPuzzle).not.toHaveBeenCalled();
   });
 
-  it("races a row for Plus by opening the puzzle with that player picked", async () => {
+  it("solved with Plus: Watch you vs. the board asks whose solves, friends ticked, and plays them beside yours", async () => {
     account.value = { ...account.value, plus: true };
-    races.candidates = [{ userId: "a", username: "alicia", seconds: 300, friend: false }];
-    bonus.loadBonusPuzzle.mockResolvedValue({ title: "Tempting Fate", origin: "bonus" });
+    best.value = { "today-key": 280 };
+    races.candidates = [
+      { userId: "a", username: "alicia", seconds: 300, friend: true },
+      { userId: "b", username: "sam", seconds: 420, friend: false },
+    ];
+    const cells = Array.from({ length: 11 }, (_, r) => Array.from({ length: 11 }, (_, c) => ({ row: r, col: c, solution: "A" })));
+    bonus.loadBonusPuzzle.mockResolvedValue({ title: "Tempting Fate", author: "", width: 11, height: 11, cells, clues: [], origin: "bonus" });
+    races.fetchSolveTrace.mockResolvedValue({ seconds: 300, events: [[1000, 0, "A"]], withLetters: true });
     show();
     await screen.findByText("alicia");
-    fireEvent.click(screen.getByRole("button", { name: /Race/ }));
-    expect(races.saveRaceIntent).toHaveBeenCalledWith({ key: "today-key", userIds: ["a"] });
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/solo/play"));
+    expect(screen.queryByRole("button", { name: /^Play/ })).toBeNull();
+    fireEvent.click(screen.getByTestId("watch-vs-board"));
+    const picker = await screen.findByRole("dialog", { name: "Watch you vs. the board" });
+    const boxes = [...picker.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    expect(boxes.map((b) => b.checked)).toEqual([true, false]);
+    fireEvent.click(screen.getByRole("button", { name: "Watch 1 solve" }));
+    await waitFor(() => expect(races.fetchSolveTrace).toHaveBeenCalledWith("a", "today-key"));
+    expect(races.fetchSolveTrace).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Watch you vs. the board" })).toBeNull());
+  });
+
+  it("solved, Plus lapsed: Watch you vs. the board opens the Plus pitch (the bonus's letters are Plus's)", async () => {
+    best.value = { "today-key": 280 };
+    races.candidates = [{ userId: "a", username: "alicia", seconds: 300, friend: false }];
+    show();
+    await screen.findByText("alicia");
+    fireEvent.click(screen.getByTestId("watch-vs-board"));
+    expect(account.value.openPaywall).toHaveBeenCalledWith({ placement: "bonus-board", feature: "bonus", returnTo: "/bonus/leaderboard" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("falls back to today for a day with no bonus, and steps back a day", async () => {
@@ -148,6 +174,7 @@ describe("BonusLeaderboardScreen", () => {
     expect(board.fetchDailyLeaderboard).toHaveBeenCalledWith(TODAY, "bonus", 50, null);
     fireEvent.click(screen.getByRole("button", { name: "Previous day" }));
     await waitFor(() => expect(board.fetchDailyLeaderboard).toHaveBeenCalledWith("2026-11-12", "bonus", 50, null));
-    expect(await screen.findByText("Grounds for Arrest · Coffee")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Grounds for Arrest" })).toBeTruthy();
+    expect(screen.getByText("Coffee")).toBeTruthy();
   });
 });

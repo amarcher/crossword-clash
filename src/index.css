@@ -560,15 +560,16 @@ select,
 .ov-banner-top { animation: ov-banner-top var(--dur-base) var(--ease-enter) backwards; }
 .ov-banner-bottom { animation: ov-banner-bottom var(--dur-base) var(--ease-enter) backwards; }
 .ov-expand { display: grid; animation: ov-expand var(--dur-base) var(--ease-move) backwards; }
-/* A board opening from its loading panel: the card grows from the panel's
-   height to the table's (ov-expand on a grid kept at least that tall) and
-   the table fades in; what sits under it follows once it has opened. */
-/* A board opens from its loading panel's height (9.25rem) to its own: the floor is
-   part of the animation only, so a board shorter than the panel (one row) ends at
-   its own height instead of keeping blank space under it (Andrew, 2026-12-02). */
-.ov-open { display: grid; animation: ov-open var(--dur-slow) var(--ease-move) backwards; }
-.ov-open > * { min-height: 0; overflow: hidden; animation: ov-fade-in var(--dur-base) var(--ease-enter) backwards; }
-.ov-after { animation: ov-fade-in var(--dur-base) var(--ease-enter) var(--dur-slow) backwards; }
+/* A board's rows fade in where they sit, quickly, and what sits under them
+   with them: the old height wipe from the loading panel read as slow
+   (Andrew, 2026-12-03). */
+.ov-open { animation: ov-fade-in var(--dur-fast) var(--ease-enter) backwards; }
+.ov-after { animation: ov-fade-in var(--dur-fast) var(--ease-enter) backwards; }
+/* A board poster's grid (PosterGrid): its numbers and letters scale with the
+   grid's own width, whatever its size or column count. */
+.poster-grid { container-type: inline-size; }
+.poster-number { font-size: calc(100cqi / var(--poster-cols) * 0.26); }
+.poster-letter { font-size: calc(100cqi / var(--poster-cols) * 0.58); }
 .ov-stagger > * { animation: ov-rise var(--dur-base) var(--ease-enter) backwards; animation-delay: calc(180ms + var(--ov-i, 0) * 45ms); }
 .ov-stagger > :nth-child(2) { --ov-i: 1; }
 .ov-stagger > :nth-child(3) { --ov-i: 2; }
@@ -589,15 +590,13 @@ select,
 @keyframes ov-banner-top { from { opacity: 0; transform: translateY(-12px); } }
 @keyframes ov-banner-bottom { from { opacity: 0; transform: translateY(12px); } }
 @keyframes ov-expand { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
-@keyframes ov-open { from { grid-template-rows: 0fr; min-height: 9.25rem; } to { grid-template-rows: 1fr; min-height: 0; } }
 @keyframes ov-rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes ov-pop { from { opacity: 0; transform: scale(0.4); } }
 /* Reduced motion keeps the feedback as a short fade: a popup is still seen
    opening and closing, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   .ov-dialog, .ov-sheet, .ov-menu, .ov-banner-top, .ov-banner-bottom, .ov-stagger > *, .ov-pop { animation-name: ov-fade-in; animation-delay: 0ms; }
-  .ov-expand, .ov-open { animation: none; }
-  .ov-after { animation-delay: 0ms; }
+  .ov-expand { animation: none; }
   [data-presence="closed"] :is(.ov-dialog, .ov-sheet, .ov-menu) { animation-name: ov-fade-out; }
 }
 
