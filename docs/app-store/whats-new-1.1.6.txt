@@ -1,0 +1,3 @@
+Smoother everywhere: screens slide in, dialogs and menus open and close gently, and nothing jumps around as it loads.
+
+Better on Mac and iPad: the menu's four puzzles line up, and every finish holds the board still.

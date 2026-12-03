@@ -1,0 +1,10 @@
+This build (1.1.6, build 77) is for testing. Everything moves more calmly, and nothing jumps after it appears:
+
+1. Open any screen: it changes with a slide, like the rest of iOS. Going back to the menu slides the other way. Try it from a page you have scrolled down.
+2. Dialogs, sheets and menus open and close with a short fade and lift. Behind a dialog the page dims; on iPad and Mac it also blurs slightly.
+3. Finish a puzzle: the result card rises in, the trophy pops once, and the rows follow.
+4. Open a daily leaderboard: it opens once, with every name and Plus badge already in place, and nothing below it shifts.
+5. The board holds still when the clue changes and when a solo game or race ends.
+6. On a Mac or an iPad held sideways: on the menu, the Plus drawing is the same size as the puzzle pictures, so the four titles line up.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
