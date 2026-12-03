@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Flag, Loader2 } from "lucide-react";
+import { Loader2, PlayCircle } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRaceCandidates } from "../../hooks/useRace";
 import { useRaceName } from "../../hooks/useRaceName";
@@ -73,7 +73,7 @@ export function FriendRaceLink({ puzzle, puzzleKey, seconds, shareRef, placement
         disabled={loading}
         className={`${variant === "chip" ? CHIP : LINK} ${className}`}
       >
-        {loading ? <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Flag className="size-4 shrink-0" aria-hidden="true" />}
+        {loading ? <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4 shrink-0" aria-hidden="true" />}
         {variant === "chip" ? (
           <>
             <span data-chip-long className="min-w-0 truncate">{t("friendRace.chip", label)}</span>

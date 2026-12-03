@@ -629,13 +629,13 @@ describe("CompletionModal", () => {
     const { getByTestId, getByRole } = render(
       <CompletionModal {...SOLO_PROPS} friendRace={{ count: 2, name: "ann" }} onWatchFriendRace={onWatchFriendRace} replays={[{ userId: "u1", name: "Zed" }]} onWatchReplay={() => {}} />,
     );
-    fireEvent.click(getByRole("button", { name: "Watch your race with 2 friends" }));
+    fireEvent.click(getByRole("button", { name: "Watch: You vs. 2 friends" }));
     expect(onWatchFriendRace).toHaveBeenCalledTimes(1);
     expect(getByTestId("race-replays").textContent).toContain("Watch you vs Zed");
     cleanup();
 
     const one = render(<CompletionModal {...SOLO_PROPS} friendRace={{ count: 1, name: "ann" }} onWatchFriendRace={onWatchFriendRace} />);
-    expect(one.getByRole("button", { name: "Watch your race with ann" })).toBeTruthy();
+    expect(one.getByRole("button", { name: "Watch: You vs. ann" })).toBeTruthy();
     cleanup();
 
     const none = render(<CompletionModal {...SOLO_PROPS} />);

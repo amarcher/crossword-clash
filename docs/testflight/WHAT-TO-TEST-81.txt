@@ -1,0 +1,6 @@
+This build (1.1.6, build 81) is build 80 plus two changes:
+
+1. Watching a race with friends says so: "Watch: You vs. 4 friends" on a solved daily's card, on the leaderboard and on the finish screen, with a play icon instead of a flag.
+2. No scroll bar down the side of the menu and other pages while you scroll (iPhone and iPad; the Mac keeps its own).
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
