@@ -1,7 +1,7 @@
 import type { NavigateFunction, NavigateOptions } from "react-router";
 import { prefetchRoute } from "../routeModules";
 import { nextRouteCommit } from "./routeCommit";
-import { pageIsScrolled } from "./pageScroll";
+import { holdScrollAtTop } from "./pageScroll";
 import { Capacitor } from "@capacitor/core";
 import { canViewTransition, withViewTransition, type TransitionDirection } from "./viewTransition";
 
@@ -54,14 +54,7 @@ export function navigateWithTransition(
 
 async function run(navigate: NavigateFunction, to: string, options: NavigateOptions): Promise<void> {
   const chunk = prefetchRoute(to);
-  // A fade never starts from a scrolled page. An app's web view draws the incoming
-  // page, live during the fade, one frame at the old scroll offset: the puzzle's
-  // start card showed a row too high and jumped into place (Andrew, 2026-11-20;
-  // recorded in the simulator, and gone with a plain navigation). Putting the page
-  // at the top first, inside the fade's update, did not remove that frame.
-  // The apps only: on the website a scrolled menu's Play cut to the puzzle with
-  // no fade at all (Andrew, 2026-12-02, at phone width).
-  if (!canViewTransition() || (Capacitor.isNativePlatform() && pageIsScrolled())) {
+  if (!canViewTransition()) {
     await navigate(to, options);
     return;
   }
@@ -78,11 +71,28 @@ async function run(navigate: NavigateFunction, to: string, options: NavigateOpti
       return;
     }
   }
+  const release = holdForApps();
   await withViewTransition(async () => {
+    release();
     const committed = nextRouteCommit();
     await navigate(to, { ...options, flushSync: true });
     await committed;
   }, directionTo(to));
+}
+
+/**
+ * The apps' web view draws the incoming page, live during a transition, one frame
+ * at the old scroll offset when the page scrolls to the top inside the update: the
+ * puzzle's start card showed a row too high and jumped into place (2026-11-20,
+ * recorded in the simulator; resetting the scroll inside the update, with or
+ * without waiting frames, kept that frame). So the apps skipped every transition
+ * from a scrolled page, and Community, below the fold on a phone's menu, cut in
+ * (Andrew, 2026-12-02). Now the scroll is taken out before the transition starts,
+ * invisibly (`holdScrollAtTop`), so nothing scrolls during it. The website never
+ * had the frame and keeps its scroll.
+ */
+function holdForApps(): () => void {
+  return Capacitor.isNativePlatform() ? holdScrollAtTop() : () => {};
 }
 
 /**
@@ -91,11 +101,13 @@ async function run(navigate: NavigateFunction, to: string, options: NavigateOpti
  * a moment ago, so its chunk is loaded and nothing is waited for.
  */
 export async function navigateBackWithTransition(navigate: NavigateFunction): Promise<void> {
-  if (!canViewTransition() || (Capacitor.isNativePlatform() && pageIsScrolled())) {
+  if (!canViewTransition()) {
     await navigate(-1);
     return;
   }
+  const release = holdForApps();
   await withViewTransition(async () => {
+    release();
     const committed = nextRouteCommit();
     await navigate(-1);
     await committed;

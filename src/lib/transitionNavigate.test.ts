@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { directionTo, navigateWithTransition, TRANSITION_WAIT_MS } from "./transitionNavigate";
 import { prefetchRoute } from "../routeModules";
 import { nextRouteCommit } from "./routeCommit";
-import { pageIsScrolled } from "./pageScroll";
+import { holdScrollAtTop } from "./pageScroll";
 import { canViewTransition, withViewTransition } from "./viewTransition";
 
 vi.mock("../routeModules", () => ({ prefetchRoute: vi.fn() }));
 vi.mock("./routeCommit", () => ({ nextRouteCommit: vi.fn(async () => {}) }));
-vi.mock("./pageScroll", () => ({ pageIsScrolled: vi.fn(() => false) }));
+vi.mock("./pageScroll", () => ({ holdScrollAtTop: vi.fn(() => () => {}) }));
 const native = vi.hoisted(() => ({ on: false }));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native.on } }));
 vi.mock("./viewTransition", () => ({
@@ -17,7 +17,7 @@ vi.mock("./viewTransition", () => ({
   }),
 }));
 
-const mockScrolled = vi.mocked(pageIsScrolled);
+const mockHold = vi.mocked(holdScrollAtTop);
 const mockPrefetch = vi.mocked(prefetchRoute);
 const mockCan = vi.mocked(canViewTransition);
 const mockWith = vi.mocked(withViewTransition);
@@ -26,7 +26,6 @@ const mockCommit = vi.mocked(nextRouteCommit);
 beforeEach(() => {
   vi.useFakeTimers();
   mockCan.mockReturnValue(true);
-  mockScrolled.mockReturnValue(false);
   mockPrefetch.mockReturnValue(null);
   mockCommit.mockImplementation(async () => {});
 });
@@ -60,22 +59,30 @@ describe("navigateWithTransition", () => {
     expect(order).toEqual(["wait-armed", "navigated", "committed"]);
   });
 
-  it("in the apps, navigates plainly from a scrolled page: the fade drew the new page a frame at the old offset", async () => {
+  it("in the apps, takes the scroll out before the transition and gives it back inside the update", async () => {
     native.on = true;
-    mockScrolled.mockReturnValue(true);
-    const navigate = vi.fn(async () => {});
-    await navigateWithTransition(navigate, "/solo/play");
-    expect(mockWith).not.toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith("/solo/play", {});
+    const order: string[] = [];
+    mockHold.mockImplementationOnce(() => {
+      order.push("held");
+      return () => order.push("released");
+    });
+    mockWith.mockImplementationOnce(async (update) => {
+      order.push("transition");
+      await update();
+    });
+    const navigate = vi.fn(async () => {
+      order.push("navigated");
+    });
+    await navigateWithTransition(navigate, "/puzzles");
+    expect(order).toEqual(["held", "transition", "released", "navigated"]);
     native.on = false;
   });
 
-  it("on the website, fades from a scrolled page too (a scrolled menu's Play cut to the puzzle)", async () => {
-    mockScrolled.mockReturnValue(true);
+  it("on the website, keeps the scroll as it is", async () => {
     const navigate = vi.fn(async () => {});
     await navigateWithTransition(navigate, "/solo/play");
     expect(mockWith).toHaveBeenCalled();
-    mockScrolled.mockReturnValue(false);
+    expect(mockHold).not.toHaveBeenCalled();
   });
 
   it("keeps replace and other options alongside flushSync", async () => {

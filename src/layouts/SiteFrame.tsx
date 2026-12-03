@@ -1,7 +1,8 @@
 import { useLayoutEffect } from "react";
-import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { Outlet, ScrollRestoration, useLocation, useNavigationType } from "react-router";
 import { NavigationProgress } from "../components/NavigationProgress";
 import { signalRouteCommit } from "../lib/routeCommit";
+import { takeHeldScroll } from "../lib/pageScroll";
 
 /**
  * Pathless layout around every route. It holds the pieces of site chrome that
@@ -12,10 +13,18 @@ import { signalRouteCommit } from "../lib/routeCommit";
  */
 export function SiteFrame() {
   const { key } = useLocation();
+  const navigationType = useNavigationType();
   // After the DOM mutation, before paint: the new route is really on screen.
   useLayoutEffect(() => {
+    // Back to a page the apps left from a held scroll: the router recorded it at
+    // the top, so its real offset comes from the hold (pageScroll.ts). This runs
+    // after ScrollRestoration's own restore, which is a child of this frame.
+    if (navigationType === "POP") {
+      const y = takeHeldScroll(key);
+      if (y !== undefined) window.scrollTo({ top: y, left: 0, behavior: "instant" });
+    }
     signalRouteCommit();
-  }, [key]);
+  }, [key, navigationType]);
 
   return (
     <>
