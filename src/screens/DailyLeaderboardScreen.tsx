@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronLeft, ChevronRight, Flame, Loader2, Swords, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Loader2, Swords, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
 import { PageShell, type ShellWidth } from "../components/PageShell";
 import { BoardSignForm } from "../components/BoardSignForm";
 import { BoardJoinPrompt } from "../components/BoardJoinPrompt";
@@ -36,7 +36,7 @@ import { friendsEnabled } from "../lib/friends";
 import { useFriends } from "../contexts/FriendsContext";
 import { isRealPlayerName, savePlayerName } from "../lib/playerName";
 import { formatDuration, puzzleIdentity } from "../lib/soloStats";
-import { useBestTimes, useSolveHistory, useStreaks } from "../hooks/useSolveHistory";
+import { useBestTimes, useSolveHistory } from "../hooks/useSolveHistory";
 import { groupFinishSeconds } from "../lib/groupFinish";
 import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
@@ -104,9 +104,9 @@ function BoardMessage({ icon, children }: { icon: React.ReactNode; children: Rea
 /**
  * Cross-day leaderboards, one per daily slot — /daily/leaderboard for the
  * mini, /daily/leaderboard/midi and /large for the others: today's fastest
- * solves (solo + live races), the viewer's own row highlighted, and their
- * streak. Offline (no Supabase env) it degrades to the streak + a friendly
- * note — the solo path never breaks.
+ * solves (solo + live races) with the viewer's own row highlighted (the streak
+ * lives in the menu's top bar since 2026-12-02). Offline (no Supabase env) it
+ * degrades to a friendly note — the solo path never breaks.
  *
  * On a phone the page is the route's one board. From `lg` up it uses the
  * width: today's boards side by side in slot order (a slot with nothing
@@ -125,7 +125,6 @@ export function DailyLeaderboardScreen() {
   const params = useParams();
   const routeSlot: DailySlot = isDailySlot(params.slot) ? params.slot : "mini";
   const wide = useMediaQuery(LG_QUERY);
-  const { daily: streak } = useStreaks();
   const { user } = useAuth();
   const { i18n } = useTranslation();
   const today = todayKey();
@@ -254,12 +253,6 @@ export function DailyLeaderboardScreen() {
           {/* Its line is kept while the theme loads, so the tabs and the board never drop (Andrew, 2026-12-02). */}
           {!sideBySide && (
             <p className="mt-1.5 min-h-5 truncate text-sm text-muted">{routeTheme ? (past ? routeTheme : t("menu.dailyMiniTheme", { theme: routeTheme })) : "\u00a0"}</p>
-          )}
-          {streak > 0 && (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-3 py-1 text-sm font-semibold text-gold-700 ring-1 ring-gold-100">
-              <Flame className="size-4" aria-hidden="true" />
-              {t("soloStats.streakDays", { count: streak })}
-            </p>
           )}
         </div>
 

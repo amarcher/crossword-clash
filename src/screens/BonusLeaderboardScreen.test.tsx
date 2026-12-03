@@ -78,12 +78,12 @@ describe("BonusLeaderboardScreen", () => {
     expect(bonus.loadBonusPuzzle).not.toHaveBeenCalled();
   });
 
-  it("has the streak and the Everyone / Friends filter of a daily's board", async () => {
+  it("has the Everyone / Friends filter of a daily's board, and no streak (the menu shows it)", async () => {
     social.streak = 4;
     social.friends = [{ userId: "b", username: "sam" }];
     show();
     expect(await screen.findByText("alicia")).toBeTruthy();
-    expect(screen.getByText("4-day streak")).toBeTruthy();
+    expect(screen.queryByText("4-day streak")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Friends" }));
     await waitFor(() => expect(board.fetchDailyLeaderboard).toHaveBeenLastCalledWith(TODAY, "bonus", 50, ["me", "b"]));
   });
