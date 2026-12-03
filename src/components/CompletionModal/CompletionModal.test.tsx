@@ -72,6 +72,13 @@ describe("CompletionModal", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("hides its card under a replay opened from it, and shows it again after", () => {
+    const { rerender } = render(<CompletionModal {...SOLO_PROPS} covered />);
+    expect(screen.getByRole("dialog", { hidden: true }).className).toContain("invisible");
+    rerender(<CompletionModal {...SOLO_PROPS} />);
+    expect(screen.getByRole("dialog").className).not.toContain("invisible");
+  });
+
   it("closes on a tap outside only when the press began outside (the last letter's tap must not close it)", () => {
     const onClose = vi.fn();
     const { container } = render(<CompletionModal {...SOLO_PROPS} onClose={onClose} />);

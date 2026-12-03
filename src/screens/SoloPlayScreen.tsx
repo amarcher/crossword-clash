@@ -174,6 +174,8 @@ export function SoloPlayScreen() {
   // The gate that is up when the page opens arrives with it in the route's
   // cross-fade; one raised later (the Paused card's Resume) has its own entrance.
   const [gateWithPage, setGateWithPage] = useState(startGate !== null);
+  // Whether this visit showed the finish screen: only then does the solved notice arrive (and open its room) after it.
+  const solvedAfterModal = useRef(false);
   if (gateWithPage && startGate === null) setGateWithPage(false);
   const [soloChosen, setSoloChosen] = useState(peekSoloChosen);
   const takeSoloStart = useCallback((k: string) => {
@@ -964,6 +966,7 @@ export function SoloPlayScreen() {
   }
 
   const showCompletionModal = isComplete && !completionModalDismissed;
+  if (showCompletionModal) solvedAfterModal.current = true;
 
   return (
     <>
@@ -1032,7 +1035,9 @@ export function SoloPlayScreen() {
         }
         // A race's strip stays through the finish (frozen at it) where the solved notice covers the keys.
         strip={race.length > 0 ? <RaceGhosts ghosts={race} frames={ghostFrames} totalCells={totalWhiteCells} /> : undefined}
-        finished={isComplete ? (overKeys) => <SolvedStrip onSolveAgain={handleSolveAgain} fill={overKeys} /> : undefined}
+        // The solved notice waits for the finish screen to close: arriving with it, it pushed the board down behind
+        // the opening dialog (Andrew, 2026-12-02). Then it opens its own room, unless it takes a race strip's place.
+        finished={isComplete && !showCompletionModal ? (overKeys) => (overKeys || race.length > 0 || !solvedAfterModal.current ? <SolvedStrip onSolveAgain={handleSolveAgain} fill={overKeys} /> : <div className="ov-expand"><div className="min-h-0 overflow-hidden"><SolvedStrip onSolveAgain={handleSolveAgain} /></div></div>) : undefined}
         grid={
           <div className="relative">
             <CrosswordGrid
@@ -1164,6 +1169,7 @@ export function SoloPlayScreen() {
       <CompletionModal
         // The result follows the last letter by a frame; opened without it, the dialog drew once with no time, streak or clip.
         open={showCompletionModal && (!!soloResult || !puzzleKey)}
+        covered={!!replay || !!friendRace}
         totalCells={totalWhiteCells}
         totalClues={puzzle.clues.length}
         soloScore={score}

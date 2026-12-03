@@ -48,6 +48,8 @@ export interface PlayerResult {
 
 interface CompletionModalProps {
   open: boolean;
+  /** A replay opened from this screen is on top: the card hides under it (its edges showed around the replay's) and returns when it closes. */
+  covered?: boolean;
   totalCells: number;
   totalClues: number;
   soloScore?: number;
@@ -199,6 +201,7 @@ interface CompletionModalProps {
 
 export function CompletionModal({
   open,
+  covered = false,
   totalCells,
   totalClues,
   soloScore,
@@ -498,7 +501,7 @@ export function CompletionModal({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className={`ov-dialog ov-dialog-slow ov-stagger scroll-quiet outline-none relative z-20 w-full max-w-md md:max-w-3xl max-h-[min(96dvh,100%)] overflow-y-auto overscroll-contain rounded-3xl ${bg} shadow-overlay p-5 sm:p-6`}
+        className={`${covered ? "invisible " : ""}ov-dialog ov-dialog-slow ov-stagger scroll-quiet outline-none relative z-20 w-full max-w-md md:max-w-3xl max-h-[min(96dvh,100%)] overflow-y-auto overscroll-contain rounded-3xl ${bg} shadow-overlay p-5 sm:p-6`}
         role="dialog"
         aria-modal="true"
         aria-label={t('completion.ariaLabel')}
