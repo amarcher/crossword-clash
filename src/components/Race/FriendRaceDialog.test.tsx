@@ -64,10 +64,16 @@ describe("FriendRaceDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Both solves" }));
     expect(screen.getAllByRole("gridcell").map((c) => c.textContent?.replace(/\d+/g, "") ?? "").join("|")).toBe("A|||");
     expect(document.querySelectorAll("[data-ghost]").length).toBe(2);
-    // Three in the race, or no letters: one reading only.
+    // Three in the race: "All solves", your letters and every other solver's corner marks (Andrew, 2026-12-03).
     cleanup();
     render(<FriendRaceDialog puzzle={puzzle} solves={[you, ann, bo]} letters onClose={() => {}} />);
     expect(screen.queryByRole("button", { name: "Both solves" })).toBeNull();
+    fireEvent.change(screen.getByRole("slider", { name: "Race clock" }), { target: { value: "5000" } });
+    fireEvent.click(screen.getByRole("button", { name: "All solves" }));
+    expect(screen.getAllByRole("gridcell").map((c) => c.textContent?.replace(/\d+/g, "") ?? "").join("|")).toBe("A|||");
+    // Ann's two squares and Bo's one, each marked; your own square carries your letter.
+    expect(document.querySelectorAll("[data-ghost]").length).toBe(3);
+    // No letters: one reading only.
     cleanup();
     render(<FriendRaceDialog puzzle={puzzle} solves={[you, ann]} letters={false} onClose={() => {}} />);
     expect(screen.queryByRole("button", { name: "Both solves" })).toBeNull();

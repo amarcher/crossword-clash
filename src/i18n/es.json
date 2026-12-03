@@ -1324,6 +1324,7 @@
     "shareTooMany": "Un clip compartido muestra hasta {{max}} personas. Oculta algunas y vuelve a compartir.",
     "viewLabel": "Cómo se muestra la cuadrícula",
     "viewBoth": "Los dos",
+    "viewAll": "Todas",
     "bothBody": "Rellena por {{b}}",
     "subtitleTwo": "Repetición cara a cara",
     "legendLabel": "Cómo leer la carrera",

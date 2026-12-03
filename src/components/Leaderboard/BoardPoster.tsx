@@ -34,7 +34,7 @@ export function BoardPoster({ heading: Heading, eyebrow, title, theme, tone = "d
   return (
     <section
       data-testid="board-poster"
-      className={`relative isolate min-h-48 overflow-hidden rounded-3xl bg-surface shadow-card ring-1 ${plus ? "ring-gold-100" : "ring-line"}`}
+      className={`ov-open relative isolate min-h-48 overflow-hidden rounded-3xl bg-surface shadow-card ring-1 ${plus ? "ring-gold-100" : "ring-line"}`}
     >
       {art}
       <div className={`relative z-10 flex min-h-48 w-[58%] flex-col gap-1.5 p-4 pr-6 ${fade ? "bg-gradient-to-r from-surface from-85% to-transparent" : ""}`}>

@@ -32,12 +32,7 @@ it("a phone gets a tab per daily, the shown one marked, a past day carried acros
   expect(tabs.map((a) => a.getAttribute("aria-current"))).toEqual([null, "page", null]);
 });
 
-it("in the apps, a tab to the left slides back and one to the right forward", async () => {
-  const directions: (string | undefined)[] = [];
-  navigateSpy.mockImplementation(async (navigate, to, options, direction) => {
-    directions.push(direction);
-    await navigate(to, options);
-  });
+it("a tab switches the board in place, without the page transition", async () => {
   render(
     <MemoryRouter initialEntries={["/daily/leaderboard/large"]}>
       <Routes>
@@ -47,13 +42,9 @@ it("in the apps, a tab to the left slides back and one to the right forward", as
   );
   fireEvent.click(screen.getByRole("link", { name: "Midi" }));
   await screen.findByText("now /daily/leaderboard/midi");
-  fireEvent.click(screen.getByRole("link", { name: "Large" }));
-  await screen.findByText("now /daily/leaderboard/large");
   fireEvent.click(screen.getByRole("link", { name: "Mini" }));
   await screen.findByText("now /daily/leaderboard");
-  fireEvent.click(screen.getByRole("link", { name: "Large" }));
-  await screen.findByText("now /daily/leaderboard/large");
-  expect(directions).toEqual(["back", "forward", "back", "forward"]);
+  expect(navigateSpy).not.toHaveBeenCalled();
 });
 
 it("shows nothing when there is only one board to show", () => {
