@@ -148,4 +148,13 @@ describe("SoloStartGate", () => {
     tick(3);
     expect(onStart).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps the race row's place while the list is unknown, so the card never grows when it answers", () => {
+    const live = { names: [], onChoose: vi.fn() };
+    const { rerender } = render(<SoloStartGate title="Mouse House" race={raceWith({ ready: false, candidates: [] })} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getByTestId("start-ask-race-pending")).toBeTruthy();
+    rerender(<SoloStartGate title="Mouse House" race={raceWith()} live={live} onStart={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.queryByTestId("start-ask-race-pending")).toBeNull();
+    expect(screen.getByTestId("start-ask-race")).toBeTruthy();
+  });
 });

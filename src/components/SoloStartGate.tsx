@@ -74,6 +74,8 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
     return () => window.clearTimeout(timer);
   }, []);
   const known = answered || !race || race.ready || waited;
+  // Unknown on the first frame: the race row then fades into its kept place, rather than appearing in one frame.
+  const [lateList] = useState(!known);
   const candidates = race?.ready ? race.candidates : [];
   const friends = candidates.filter((c) => c.friend);
 
@@ -141,7 +143,8 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
     return () => window.clearTimeout(timer);
   }, [left, counting]);
 
-  const option = "flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
+  // As tall as a row with names under it from the first frame: the names arrive with the lists, and rows that grew then moved the card (Andrew, 2026-12-02).
+  const option = "flex min-h-17 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
   return (
     <div
@@ -166,8 +169,12 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
                   <span className="block font-semibold">{t("soloStart.solo")}</span>
                 </span>
               </button>
+              {/* The race row's place, kept until the list answers: it used to arrive a moment
+                  after the card and grow it (Andrew, 2026-12-02). The menu asks for today's
+                  dailies ahead, so the answer is usually here on the first frame. */}
+              {!known && <div aria-hidden="true" data-testid="start-ask-race-pending" className={`${option} invisible border-transparent`} />}
               {candidates.length > 0 && (
-                <button type="button" data-testid="start-ask-race" onClick={() => setStep("pick")} className={`${option} border-line-strong bg-surface text-ink hover:bg-surface-sunken`}>
+                <button type="button" data-testid="start-ask-race" onClick={() => setStep("pick")} className={`${option} ${lateList ? "ov-fade " : ""}border-line-strong bg-surface text-ink hover:bg-surface-sunken`}>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{t("soloStart.raceSolve")}</span>
                     <span className="block truncate text-sm text-muted">

@@ -2,7 +2,7 @@ import { SoloContinue } from "../components/SoloContinue";
 import { isStarted } from "../lib/soloProgress";
 import { useSoloProgress } from "../hooks/useSoloProgress";
 import { formatDuration, puzzleIdentity } from "../lib/soloStats";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useBoardJoin } from "../hooks/useBoardJoin";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
@@ -19,6 +19,7 @@ import { accountsAvailable } from "../lib/account";
 import { PendingRequests } from "../components/Friends";
 import { RaceRepliesCard } from "../components/Race/RaceRepliesCard";
 import { FriendRaceLink } from "../components/Race/FriendRaceLink";
+import { prefetchRaceCandidates } from "../hooks/useRace";
 import { StreakRepairCard } from "../components/Plus/StreakRepairCard";
 import { BonusCard } from "../components/Plus/BonusCard";
 import { useAuth } from "../contexts/AuthContext";
@@ -212,7 +213,13 @@ export function MenuScreen() {
   );
   // The menu row's badge: open invites the player has not seen, else friend
   // requests waiting for an answer (a push for either lands on /race/friends).
-  const { unseenInvites, friendships } = useFriends();
+  const { unseenInvites, friendships, active: friendsActive } = useFriends();
+  // Today's dailies' finished solves to race, asked for now: the puzzle's start card and its
+  // board then draw their race offers on the first frame instead of growing a moment later.
+  const dailyKeys = [dailyMini, dailyMidi, dailyLarge].map((d) => (d ? puzzleIdentity(d.puzzle) : "")).filter(Boolean).join(" ");
+  useEffect(() => {
+    if (friendsActive && dailyKeys) prefetchRaceCandidates(dailyKeys.split(" "));
+  }, [friendsActive, dailyKeys]);
   const pendingRequests = friendships.incoming.length;
 
   const nativeNyt = nativeNytImportAvailable();

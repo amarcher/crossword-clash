@@ -53,7 +53,32 @@ describe("withViewTransition", () => {
     await withViewTransition(update);
     await new Promise((r) => setTimeout(r, 0));
     proc.off("unhandledRejection", unhandled);
-    expect(start).toHaveBeenCalledWith(update);
+    expect(start).toHaveBeenCalledTimes(1);
+    await (start.mock.calls[0] as unknown as [() => Promise<void>])[0]();
+    expect(update).toHaveBeenCalledTimes(1);
     expect(unhandled).not.toHaveBeenCalled();
+  });
+
+  it("in the apps, a logo the old page lacked joins its page for the slide, and gets its name back after", async () => {
+    stubMatchMedia(false);
+    document.documentElement.classList.add("native-app");
+    let finish!: () => void;
+    let captured: Promise<void> | undefined;
+    doc.startViewTransition = (cb: () => void | Promise<void>) => {
+      captured = Promise.resolve(cb());
+      return { ready: Promise.resolve(), updateCallbackDone: captured, finished: new Promise<void>((r) => (finish = r)) };
+    };
+    const logo = document.createElement("img");
+    logo.className = "vt-brand";
+    logo.style.setProperty("view-transition-name", "brand");
+    await withViewTransition(() => {
+      document.body.append(logo);
+    }, "back");
+    expect(logo.style.getPropertyValue("view-transition-name")).toBe("none");
+    finish();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(logo.style.getPropertyValue("view-transition-name")).toBe("");
+    logo.remove();
+    document.documentElement.classList.remove("native-app");
   });
 });
