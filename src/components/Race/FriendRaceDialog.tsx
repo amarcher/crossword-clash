@@ -72,9 +72,12 @@ const SLOT_LABEL = { mini: "menu.dailyMiniEyebrow", midi: "menu.dailyMidiEyebrow
  * hidden ones wait under the lanes, and both readings are worked out again
  * for whoever is left.
  *
- * Two solvers with their letters can also be watched as both solves at once:
- * the first's letters filling in, the second's squares as the corner mark a
- * live race draws (what the head-to-head replay used to be).
+ * Solvers with their letters can also be watched as every solve at once: the
+ * first's letters (the viewer's own, when it is in the race) filling in as
+ * typed, every other solver's squares as the corner mark a live race draws in
+ * their colour (what the head-to-head replay used to be). Two solvers or more
+ * (Andrew, 2026-12-03: the board's picker brings up to three, and the switch
+ * had gone with a third).
  *
  * The dialog says which puzzle and little else (Andrew, 2026-11-17): how to
  * read the lanes and the grid is behind the "?" beside Close, so it costs no
@@ -196,11 +199,11 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
   const benched = solves.filter((s) => hidden.has(s.id));
 
   const order = runningOrder(lanes, ms, total);
-  // Both solves on one board, for a head-to-head whose recordings carry their letters.
+  // Every solve on one board, for a race whose recordings carry their letters: the first's letters, the others' corner marks.
   const [both, setBoth] = useState(false);
-  const canShowBoth = letters && lanes.length === 2;
+  const canShowBoth = letters && lanes.length >= 2;
   const showBoth = both && canShowBoth;
-  const [a, b] = lanes.map((l) => l.solve);
+  const [a, ...rest] = lanes.map((l) => l.solve);
   // One solve with its letters plays as it was typed: wrong letters, erases and all.
   const typed = alone && letters;
   const forward = async () => {
@@ -245,14 +248,15 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
                     {t(showBoth || typed ? "friendRace.legendLetters" : alone ? "friendRace.bothBody" : "friendRace.legendFirst", { name: solve.name, b: solve.name })}
                   </li>
                 ))}
-                {showBoth && (
-                  <li className="flex items-center gap-2.5">
-                    <span className="mx-0.5 size-5 shrink-0 overflow-hidden rounded-[3px] bg-surface ring-1 ring-inset ring-ink/25" aria-hidden="true">
-                      <span className="block size-full opacity-85" style={{ backgroundColor: b.color, clipPath: "polygon(100% 45%, 100% 100%, 45% 100%)" }} />
-                    </span>
-                    {t("friendRace.bothBody", { b: b.name })}
-                  </li>
-                )}
+                {showBoth &&
+                  rest.map((other) => (
+                    <li key={other.id} className="flex items-center gap-2.5">
+                      <span className="mx-0.5 size-5 shrink-0 overflow-hidden rounded-[3px] bg-surface ring-1 ring-inset ring-ink/25" aria-hidden="true">
+                        <span className="block size-full opacity-85" style={{ backgroundColor: other.color, clipPath: "polygon(100% 45%, 100% 100%, 45% 100%)" }} />
+                      </span>
+                      {t("friendRace.bothBody", { b: other.name })}
+                    </li>
+                  ))}
                 {!letters && (
                   <li className="flex items-center gap-2.5">
                     <EyeOff className="mx-1 size-4 shrink-0 text-muted" aria-hidden="true" />
@@ -280,7 +284,7 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
                   onClick={() => setBoth(v)}
                   className={`min-h-11 rounded-full border px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${both === v ? "border-line-strong bg-surface text-ink" : "border-line bg-surface-sunken text-muted"}`}
                 >
-                  {t(v ? "friendRace.viewBoth" : "friendRace.firstTitle")}
+                  {t(v ? (rest.length > 1 ? "friendRace.viewAll" : "friendRace.viewBoth") : "friendRace.firstTitle")}
                 </button>
               ))}
             </div>
@@ -369,7 +373,7 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
             <section className="min-w-0" aria-label={t(showBoth ? "friendRace.viewBoth" : "friendRace.firstTitle")}>
               {showBoth || typed ? (
                 <div className="mx-auto w-fit" style={{ "--native-grid-size": "min(calc(100vw - 4.5rem), calc(100svh - 24rem), 21rem)" } as React.CSSProperties}>
-                  <CrosswordGrid puzzle={puzzle} playerCells={cellsAt(a, ms, puzzle.width)} selectedCell={null} highlightedCells={NO_HIGHLIGHT} onCellClick={() => undefined} interactive={false} playerColorMap={{ replay: a.color }} ghostTints={showBoth ? dotsAt(b, ms, puzzle.width) : undefined} />
+                  <CrosswordGrid puzzle={puzzle} playerCells={cellsAt(a, ms, puzzle.width)} selectedCell={null} highlightedCells={NO_HIGHLIGHT} onCellClick={() => undefined} interactive={false} playerColorMap={{ replay: a.color }} ghostTints={showBoth ? othersAt(rest, ms, puzzle.width) : undefined} />
                 </div>
               ) : (
               <div
@@ -450,4 +454,11 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
       </div>
     </div>
   );
+}
+
+/** Every other solver's filled squares as corner marks; a square two of them filled shows the first listed. */
+function othersAt(others: readonly RaceSolve[], ms: number, width: number): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const other of others) for (const [key, color] of dotsAt(other, ms, width)) if (!out.has(key)) out.set(key, color);
+  return out;
 }

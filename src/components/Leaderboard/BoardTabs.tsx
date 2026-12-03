@@ -25,21 +25,19 @@ export function BoardTabs({ active, day, slots = DAILY_SLOTS }: { active: BoardS
     : slots.map((slot) => ({ slot, label: t(LABEL[slot]), on: active === slot }));
   if (bonus) tabs.push({ slot: "bonus", label: t(LABEL.bonus), on: active === "bonus" });
   if (tabs.length < 2) return null;
-  // The apps slide like paging through the tabs: a tab to the left of the shown
-  // one is back, to its right forward. The boards' paths can't say this (Daily
-  // Plus and Large are not under Midi), so the path rule called every return
-  // forward (Andrew, 2026-12-03).
-  const shown = tabs.findIndex((tab) => tab.on);
+  // A tab switches in place: the page, its bar and these tabs stay put and only
+  // the board under them changes, with a quick fade (Andrew, 2026-12-03: the
+  // whole page slid, in either direction, for what is one control's choice).
   return (
     <nav aria-label={t("leaderboard.tabs")} className="mx-auto flex w-full max-w-sm gap-1 rounded-xl bg-surface-sunken p-1 ring-1 ring-line">
-      {tabs.map((tab, index) => {
+      {tabs.map((tab) => {
         const to = leaderboardPath(tab.slot, day);
         return (
           <TransitionLink
             key={tab.slot}
             to={to}
             replace
-            direction={index < shown ? "back" : "forward"}
+            transition={false}
             aria-current={tab.on ? "page" : undefined}
             className={`inline-flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${
               tab.on ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"

@@ -6,8 +6,14 @@ import type { TransitionDirection } from "../../lib/viewTransition";
 
 interface TransitionLinkProps extends Omit<LinkProps, "to"> {
   to: string;
-  /** The apps' slide, when the path alone can't tell (sibling tabs); else `directionTo` decides. */
+  /** The apps' slide, when the path alone can't tell; else `directionTo` decides. */
   direction?: TransitionDirection;
+  /**
+   * False: navigate in place, with no page transition (still warming the chunk
+   * on intent). For tabs, whose page stays put while only their content changes
+   * (Andrew, 2026-12-03: the board tabs moved the whole page).
+   */
+  transition?: boolean;
 }
 
 /** A click the browser would handle in this tab: left button, no modifier, no target. */
@@ -27,7 +33,7 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>, target: string | und
  * touch start) and, on a plain click, navigates inside the site cross-fade.
  * Modified clicks (new tab, etc.) and `target` links fall through to the Link.
  */
-export function TransitionLink({ to, direction, onClick, onPointerEnter, onFocus, onTouchStart, replace, state, target, ...rest }: TransitionLinkProps) {
+export function TransitionLink({ to, direction, transition = true, onClick, onPointerEnter, onFocus, onTouchStart, replace, state, target, ...rest }: TransitionLinkProps) {
   const go = useTransitionNavigate();
   const warm = useCallback(() => {
     prefetchRoute(to);
@@ -35,7 +41,7 @@ export function TransitionLink({ to, direction, onClick, onPointerEnter, onFocus
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
-    if (event.defaultPrevented || !isPlainClick(event, target)) return;
+    if (event.defaultPrevented || !isPlainClick(event, target) || !transition) return;
     event.preventDefault();
     go(to, { replace, state }, direction);
   };

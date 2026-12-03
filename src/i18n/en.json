@@ -1324,6 +1324,7 @@
     "shareTooMany": "A shared clip holds up to {{max}} people. Hide a few and share again.",
     "viewLabel": "How the grid is shown",
     "viewBoth": "Both solves",
+    "viewAll": "All solves",
     "bothBody": "Filled by {{b}}",
     "subtitleTwo": "Replayed head-to-head",
     "legendLabel": "How to read the race",
