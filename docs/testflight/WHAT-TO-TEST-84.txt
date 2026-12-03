@@ -1,0 +1,6 @@
+This build (1.1.6, build 84) is build 83 plus two changes:
+
+1. Open "Watch: You vs. friends" from a leaderboard: the page's back arrow, logo and picture no longer show through on top of the race. The race has its own clean header.
+2. Once you've solved a daily or the Daily Plus, Watch is the big blue button on its leaderboard ("Race friends", which starts a new live game, moves under it).
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.

@@ -534,42 +534,42 @@ select,
 .ov-scrim {
   background: var(--color-scrim);
   backdrop-filter: blur(2px);
-  animation: ov-fade-in var(--dur-base) var(--ease-enter) both;
+  animation: ov-fade-in var(--dur-base) var(--ease-enter) backwards;
 }
 /* Blur costs frames on older Android phones (Andrew, 2026-12-02). */
 .android .ov-scrim { backdrop-filter: none; }
 /* A veil that is not a scrim (the start gates' light canvas, the pause screen) fades the same way. */
-.ov-fade { animation: ov-fade-in var(--dur-base) var(--ease-enter) both; }
-.ov-dialog { animation: ov-dialog-in var(--dur-base) var(--ease-enter) both; }
+.ov-fade { animation: ov-fade-in var(--dur-base) var(--ease-enter) backwards; }
+.ov-dialog { animation: ov-dialog-in var(--dur-base) var(--ease-enter) backwards; }
 .ov-dialog-slow { animation-duration: var(--dur-slow); }
 [data-presence="closed"] .ov-scrim { animation: ov-fade-out var(--dur-fast) var(--ease-exit) both; }
 [data-presence="closed"] .ov-fade { animation: ov-fade-out var(--dur-fast) var(--ease-exit) both; }
 [data-presence="closed"] .ov-dialog { animation: ov-dialog-out var(--dur-fast) var(--ease-exit) both; }
 /* Sheets come up from the bottom edge and go back down; `translate`, so a
    drag's inline transform (the Studio word sheet) composes with it. */
-.ov-sheet { animation: ov-sheet-in var(--dur-slow) var(--ease-enter) both; }
+.ov-sheet { animation: ov-sheet-in var(--dur-slow) var(--ease-enter) backwards; }
 [data-presence="closed"] .ov-sheet { animation: ov-sheet-out 220ms var(--ease-exit) both; }
 /* Menus and popovers grow out of the control that opened them: top right by
    default (most open from a button at the right), origin-* classes for others. */
-.ov-menu { transform-origin: top right; animation: ov-menu-in var(--dur-fast) var(--ease-enter) both; }
+.ov-menu { transform-origin: top right; animation: ov-menu-in var(--dur-fast) var(--ease-enter) backwards; }
 [data-presence="closed"] .ov-menu { animation: ov-menu-out 100ms var(--ease-exit) both; }
 /* Banners: floating ones drop from the top edge or rise from the bottom;
    an in-flow notice that arrives late opens its own room (ov-expand: the
    0fr to 1fr row trick, its child min-h-0 and clipped) so what is under it
    slides down instead of jumping. */
-.ov-banner-top { animation: ov-banner-top var(--dur-base) var(--ease-enter) both; }
-.ov-banner-bottom { animation: ov-banner-bottom var(--dur-base) var(--ease-enter) both; }
-.ov-expand { display: grid; animation: ov-expand var(--dur-base) var(--ease-move) both; }
+.ov-banner-top { animation: ov-banner-top var(--dur-base) var(--ease-enter) backwards; }
+.ov-banner-bottom { animation: ov-banner-bottom var(--dur-base) var(--ease-enter) backwards; }
+.ov-expand { display: grid; animation: ov-expand var(--dur-base) var(--ease-move) backwards; }
 /* A board opening from its loading panel: the card grows from the panel's
    height to the table's (ov-expand on a grid kept at least that tall) and
    the table fades in; what sits under it follows once it has opened. */
 /* A board opens from its loading panel's height (9.25rem) to its own: the floor is
    part of the animation only, so a board shorter than the panel (one row) ends at
    its own height instead of keeping blank space under it (Andrew, 2026-12-02). */
-.ov-open { display: grid; animation: ov-open var(--dur-slow) var(--ease-move) both; }
-.ov-open > * { min-height: 0; overflow: hidden; animation: ov-fade-in var(--dur-base) var(--ease-enter) both; }
-.ov-after { animation: ov-fade-in var(--dur-base) var(--ease-enter) var(--dur-slow) both; }
-.ov-stagger > * { animation: ov-rise var(--dur-base) var(--ease-enter) both; animation-delay: calc(180ms + var(--ov-i, 0) * 45ms); }
+.ov-open { display: grid; animation: ov-open var(--dur-slow) var(--ease-move) backwards; }
+.ov-open > * { min-height: 0; overflow: hidden; animation: ov-fade-in var(--dur-base) var(--ease-enter) backwards; }
+.ov-after { animation: ov-fade-in var(--dur-base) var(--ease-enter) var(--dur-slow) backwards; }
+.ov-stagger > * { animation: ov-rise var(--dur-base) var(--ease-enter) backwards; animation-delay: calc(180ms + var(--ov-i, 0) * 45ms); }
 .ov-stagger > :nth-child(2) { --ov-i: 1; }
 .ov-stagger > :nth-child(3) { --ov-i: 2; }
 .ov-stagger > :nth-child(4) { --ov-i: 3; }
@@ -577,7 +577,7 @@ select,
 .ov-stagger > :nth-child(6) { --ov-i: 5; }
 .ov-stagger > :nth-child(7) { --ov-i: 6; }
 .ov-stagger > :nth-child(n + 8) { --ov-i: 7; }
-.ov-pop { animation: ov-pop 420ms var(--ease-spring) 140ms both; }
+.ov-pop { animation: ov-pop 420ms var(--ease-spring) 140ms backwards; }
 @keyframes ov-fade-in { from { opacity: 0; } }
 @keyframes ov-fade-out { to { opacity: 0; } }
 @keyframes ov-dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
