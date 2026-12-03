@@ -2,7 +2,7 @@ import { puzzleIdentity } from "../../lib/soloStats";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { displayTheme } from "../../lib/dailyFeed";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, ChartLine, ChevronRight, Flag, Flame, Newspaper, PlayCircle, Swords, Trophy, UserRound, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartLine, ChevronRight, Flame, Newspaper, PlayCircle, Swords, Trophy, UserRound, X, type LucideIcon } from "lucide-react";
 import { buttonClass, PlusName, Presence } from "../ui";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { formatDuration } from "../../lib/soloStats";
@@ -813,7 +813,7 @@ export function CompletionModal({
                     onClick={onWatchFriendRace}
                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${darkMode ? "bg-white/10 text-white hover:bg-white/15" : "bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-100"}`}
                   >
-                    <Flag className="size-4" aria-hidden="true" />
+                    <PlayCircle className="size-4" aria-hidden="true" />
                     {t("friendRace.openYours", friendRace)}
                   </button>
                 )}

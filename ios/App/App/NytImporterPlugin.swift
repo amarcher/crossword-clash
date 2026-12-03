@@ -5,6 +5,13 @@ import UIKit
 class ClashViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NytImporterPlugin())
+        // Pages scroll the web view itself, which drew the system scroll bar down
+        // the menu's edge; apps show none on content like this (Andrew, 2026-12-02).
+        // A Mac window keeps its own.
+        if !ProcessInfo.processInfo.isiOSAppOnMac {
+            webView?.scrollView.showsVerticalScrollIndicator = false
+            webView?.scrollView.showsHorizontalScrollIndicator = false
+        }
     }
 
     // On a Mac ("Designed for iPad") the web layer cannot tell it is not on an
