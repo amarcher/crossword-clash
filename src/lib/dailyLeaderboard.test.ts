@@ -6,8 +6,6 @@ vi.mock("./supabaseClient", () => ({ supabase: null }));
 import {
   boardDay,
   boardPostsFrom,
-  boardTabMove,
-  boardTrailOf,
   leaderboardPath,
   shiftDay,
   withUnpostedTime,
@@ -260,28 +258,5 @@ describe("past boards", () => {
     expect(withUnpostedTime(board, entry("a", 5))).toEqual(board);
     expect(withUnpostedTime(board, null)).toEqual(board);
     expect(withUnpostedTime([], entry("me", 75))).toEqual([{ ...entry("me", 75), rank: 1, unposted: true }]);
-  });
-});
-
-describe("boardTabMove (the apps' slide between board tabs)", () => {
-  it("a new board is forward and remembers the one left; the board just left is back", () => {
-    const toMidi = boardTabMove([], "/bonus/leaderboard", "/daily/leaderboard/midi");
-    expect(toMidi).toEqual({ direction: "forward", trail: ["/bonus/leaderboard"] });
-    expect(boardTabMove(toMidi.trail, "/daily/leaderboard/midi", "/bonus/leaderboard")).toEqual({ direction: "back", trail: [] });
-  });
-
-  it("going back several boards pops the trail to that one", () => {
-    const trail = ["/daily/leaderboard", "/daily/leaderboard/midi"];
-    expect(boardTabMove(trail, "/daily/leaderboard/large", "/daily/leaderboard")).toEqual({ direction: "back", trail: [] });
-    expect(boardTabMove(trail, "/daily/leaderboard/large", "/bonus/leaderboard")).toEqual({
-      direction: "forward",
-      trail: ["/daily/leaderboard", "/daily/leaderboard/midi", "/daily/leaderboard/large"],
-    });
-  });
-
-  it("reads only a list of paths from history state", () => {
-    expect(boardTrailOf({ boardTrail: ["/a", 3, "/b"] })).toEqual(["/a", "/b"]);
-    expect(boardTrailOf(null)).toEqual([]);
-    expect(boardTrailOf({ boardTrail: "x" })).toEqual([]);
   });
 });

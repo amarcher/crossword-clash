@@ -32,7 +32,7 @@ it("a phone gets a tab per daily, the shown one marked, a past day carried acros
   expect(tabs.map((a) => a.getAttribute("aria-current"))).toEqual([null, "page", null]);
 });
 
-it("in the apps, going back to the board just left slides back, not in from the right again", async () => {
+it("in the apps, a tab to the left slides back and one to the right forward", async () => {
   const directions: (string | undefined)[] = [];
   navigateSpy.mockImplementation(async (navigate, to, options, direction) => {
     directions.push(direction);
@@ -51,7 +51,9 @@ it("in the apps, going back to the board just left slides back, not in from the 
   await screen.findByText("now /daily/leaderboard/large");
   fireEvent.click(screen.getByRole("link", { name: "Mini" }));
   await screen.findByText("now /daily/leaderboard");
-  expect(directions).toEqual(["forward", "back", "forward"]);
+  fireEvent.click(screen.getByRole("link", { name: "Large" }));
+  await screen.findByText("now /daily/leaderboard/large");
+  expect(directions).toEqual(["back", "forward", "back", "forward"]);
 });
 
 it("shows nothing when there is only one board to show", () => {

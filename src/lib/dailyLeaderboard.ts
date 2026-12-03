@@ -118,30 +118,6 @@ export function leaderboardPath(slot: BoardSlot, day?: string | null): string {
   return day ? `${path}?day=${day}` : path;
 }
 
-/**
- * The apps' slide for a switch between board tabs. The boards are siblings, so
- * their paths say nothing about which way to go: Daily Plus → Midi → Daily Plus
- * slid in from the right both times (Andrew, 2026-12-03). The tabs keep a trail
- * of the boards left behind, in the history entry's state (they replace the
- * entry): a board on the trail is a step back and pops the trail to it; any
- * other board is a step forward and pushes the one being left.
- */
-export function boardTabMove(
-  trail: readonly string[],
-  current: string,
-  target: string,
-): { direction: "forward" | "back"; trail: string[] } {
-  const at = trail.lastIndexOf(target);
-  if (at >= 0) return { direction: "back", trail: trail.slice(0, at) };
-  return { direction: "forward", trail: [...trail, current] };
-}
-
-/** The tab trail kept in a board's history state, or none. */
-export function boardTrailOf(state: unknown): string[] {
-  const trail = (state as { boardTrail?: unknown } | null)?.boardTrail;
-  return Array.isArray(trail) ? trail.filter((p): p is string => typeof p === "string") : [];
-}
-
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
