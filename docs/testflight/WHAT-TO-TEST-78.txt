@@ -1,3 +1,6 @@
-This build (1.1.6, build 78) is build 77 plus one fix: the first time you open a screen after launching the app (a leaderboard, Past puzzles, Race friends), it now slides in like every later time, instead of cutting in.
+This build (1.1.6, build 78) is build 77 plus two changes:
+
+1. The first time you open a screen after launching the app (a leaderboard, Past puzzles, Race friends), it now slides in like every later time, instead of cutting in.
+2. On the menu: once you and your friends have solved a daily, "Race with 3 friends" is a button beside Leaderboard, and your streak sits at the top by your picture.
 
 Anything confusing, slow or broken: send a screenshot from TestFlight.

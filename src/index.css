@@ -933,6 +933,12 @@ input[type="date"]::-webkit-date-and-time-value {
   [data-menu-card] [data-card-stamp] { display: none; }
   [data-menu-card] > [data-card-actions] { grid-area: actions; align-self: center; padding: 0 0 1.25rem 1.5rem; }
   [data-menu-card] > [data-card-actions] button { flex: none; width: auto; min-width: 10rem; }
+  /* A solved card with a friends' race: View gives up width so the race button keeps its words. */
+  [data-menu-card]:has([data-race-chip]) > [data-card-actions] button { min-width: 6rem; }
+  [data-menu-card]:has([data-race-chip]) > [data-card-foot] { gap: 0.75rem; }
+  [data-menu-card] [data-race-chip] { max-width: none; }
+  [data-menu-card] [data-race-chip] [data-chip-long] { display: none; }
+  [data-menu-card] [data-race-chip] [data-chip-short] { display: inline; }
   [data-menu-card] > [data-card-foot] {
     grid-area: foot;
     align-self: center;
