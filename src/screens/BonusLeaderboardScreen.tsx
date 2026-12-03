@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronLeft, ChevronRight, Flame, Loader2, Lock, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Loader2, Lock, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
 import { PageShell } from "../components/PageShell";
 import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
@@ -10,7 +10,7 @@ import { PlusBadge } from "../components/ui/PlusBadge";
 import { useAuth } from "../contexts/AuthContext";
 import { useGame } from "../contexts/GameContext";
 import { useMaybeAccount } from "../contexts/AccountContext";
-import { useBestTimes, useStreaks } from "../hooks/useSolveHistory";
+import { useBestTimes } from "../hooks/useSolveHistory";
 import { friendsEnabled } from "../lib/friends";
 import { useFriends } from "../contexts/FriendsContext";
 import { readFriendsOnly, subscribeFriendsOnly, writeFriendsOnly } from "../lib/boardPrefs";
@@ -75,7 +75,6 @@ export function BonusLeaderboardScreen() {
   const account = useMaybeAccount();
   const navigate = useTransitionNavigate();
   const bestTimes = useBestTimes();
-  const { daily: streak } = useStreaks();
   // Everyone or friends only, as on a daily's board and remembered with it (Andrew, 2026-11-19:
   // the Plus board looks like the others).
   const friends = useFriends();
@@ -269,12 +268,6 @@ export function BonusLeaderboardScreen() {
           </h1>
           {/* Its line is kept while the card loads, so the board under it never drops (Andrew, 2026-12-02). */}
           <p className="mt-1.5 min-h-5 truncate text-sm text-muted">{card ? (card.theme ? `${card.title} · ${card.theme}` : card.title) : "\u00a0"}</p>
-          {streak > 0 && (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-3 py-1 text-sm font-semibold text-gold-700 ring-1 ring-gold-100">
-              <Flame className="size-4" aria-hidden="true" />
-              {t("soloStats.streakDays", { count: streak })}
-            </p>
-          )}
         </div>
 
         <BoardTabs active="bonus" day={past ? day : null} />
