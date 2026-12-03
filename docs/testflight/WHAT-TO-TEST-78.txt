@@ -1,0 +1,3 @@
+This build (1.1.6, build 78) is build 77 plus one fix: the first time you open a screen after launching the app (a leaderboard, Past puzzles, Race friends), it now slides in like every later time, instead of cutting in.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
