@@ -18,9 +18,11 @@ SOLVE ON YOUR OWN
 • Autocheck on or off: have wrong letters refused, or type freely and check at the end
 • Your progress is saved automatically
 
-MADE FOR TOUCH
-• A crossword keyboard built for fast entry, with the active clue always in view
-• iPhone and iPad, portrait or landscape
+MADE FOR EVERY SCREEN
+• On a Mac: a full-window board beside large, readable clues. Type on your keyboard, with no on-screen keys in the way
+• On iPad and Mac, the menu fits on one screen and the build-your-own studio spreads across the desk
+• On iPhone: a crossword keyboard built for fast entry, with the active clue always in view
+• Smooth, calm motion throughout, and nothing jumps around as it loads
 • English and Spanish
 
 Free to play, with no ads. Sign in with Apple or Google (optional) to keep your username, solve history and streaks on every device.
