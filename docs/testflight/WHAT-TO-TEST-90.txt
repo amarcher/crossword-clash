@@ -1,0 +1,5 @@
+This build (1.1.6, build 90) is build 89 plus one fix:
+
+1. Watching solves: switching between "Who got there first" and "All solves" (or "Both solves") keeps the board the same size, and the window no longer grows or shrinks.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
