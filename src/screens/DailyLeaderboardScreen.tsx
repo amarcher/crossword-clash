@@ -632,7 +632,9 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
       {boardSettled && (
       <div className="ov-after grid gap-4">
       {racingFriends.length > 0 && (
-        <Button size="lg" variant="secondary" block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
+        // Watching yourself against friends is the board's best moment once solved: the primary action then,
+        // and a new live race steps back to secondary (Andrew, 2026-12-02).
+        <Button size="lg" variant={canWatch ? "primary" : "secondary"} block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
           {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4.5" aria-hidden="true" />}
           {t(canWatch ? "friendRace.openYours" : "friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
         </Button>
@@ -700,7 +702,7 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
           )}
           {/* One Play button per puzzle: racing this one is asked after Play (SoloStartGate). Once it is solved, this opens a fresh one. */}
           {user && (solved || playedAsGroup) && (
-            <Button size="lg" block onClick={raceFriends}>
+            <Button size="lg" variant={canWatch && racingFriends.length > 0 ? "secondary" : "primary"} block onClick={raceFriends}>
               <Swords className="size-4.5" aria-hidden="true" />
               {t("leaderboard.raceFriends")}
             </Button>

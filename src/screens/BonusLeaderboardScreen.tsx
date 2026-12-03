@@ -343,7 +343,8 @@ export function BonusLeaderboardScreen() {
         <div className="ov-after grid gap-4">
 
         {card && racingFriends.length > 0 && (
-          <Button size="lg" variant="secondary" block onClick={() => void openTheRace()} disabled={raceLoading} data-testid="the-race">
+          // Watching yourself against friends is the board's best moment once solved: the primary action then (Andrew, 2026-12-02).
+          <Button size="lg" variant={solved ? "primary" : "secondary"} block onClick={() => void openTheRace()} disabled={raceLoading} data-testid="the-race">
             {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4.5" aria-hidden="true" />}
             {t(solved ? "friendRace.openYours" : "friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
           </Button>
