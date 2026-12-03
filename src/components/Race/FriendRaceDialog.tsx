@@ -371,16 +371,24 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
             </section>
 
             <section className="min-w-0" aria-label={t(showBoth ? "friendRace.viewBoth" : "friendRace.firstTitle")}>
+              {/* One size for both readings (Andrew, 2026-12-03: "All solves" drew a smaller board than
+                  "Who got there first", and the dialog resized on every switch): the dialog's width,
+                  capped by the screen's height, never under 14rem; the longer side of the puzzle takes it. */}
+              <div style={{ containerType: "inline-size", "--race-grid": "min(100cqw, max(14rem, calc(100svh - 20rem)))" } as React.CSSProperties}>
               {showBoth || typed ? (
-                <div className="mx-auto w-fit" style={{ "--native-grid-size": "min(calc(100vw - 4.5rem), calc(100svh - 24rem), 21rem)" } as React.CSSProperties}>
+                <div className="mx-auto w-fit" style={{ "--native-grid-size": "var(--race-grid)" } as React.CSSProperties}>
                   <CrosswordGrid puzzle={puzzle} playerCells={cellsAt(a, ms, puzzle.width)} selectedCell={null} highlightedCells={NO_HIGHLIGHT} onCellClick={() => undefined} interactive={false} playerColorMap={{ replay: a.color }} ghostTints={showBoth ? othersAt(rest, ms, puzzle.width) : undefined} />
                 </div>
               ) : (
               <div
                 role="img"
                 aria-label={t("friendRace.gridLabel")}
-                className="mx-auto grid gap-px overflow-hidden rounded-md border-2 border-ink bg-ink"
-                style={{ gridTemplateColumns: `repeat(${puzzle.width}, minmax(0, 1fr))`, maxWidth: "min(100%, calc(100svh - 20rem))", minWidth: "min(100%, 14rem)" }}
+                data-testid="race-grid"
+                className="mx-auto grid gap-px overflow-hidden rounded-lg border-2 border-ink bg-ink"
+                style={{
+                  gridTemplateColumns: `repeat(${puzzle.width}, minmax(0, 1fr))`,
+                  width: puzzle.width >= puzzle.height ? "var(--race-grid)" : `calc(var(--race-grid) * ${puzzle.width} / ${puzzle.height})`,
+                }}
               >
                 {puzzle.cells.flat().map((cell) => {
                   const index = cell.row * puzzle.width + cell.col;
@@ -400,6 +408,7 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
                 })}
               </div>
               )}
+              </div>
             </section>
           </div>
         </div>
