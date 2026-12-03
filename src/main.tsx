@@ -14,6 +14,7 @@ import { normalizePathname } from "./lib/prerender";
 import { router } from "./router";
 import { Capacitor } from "@capacitor/core";
 import { isMacApp } from "./lib/platform";
+import { warmAppRoutes } from "./routeModules";
 import { startDeviceData } from "./lib/deviceData";
 import { supabase } from "./lib/supabaseClient";
 import { noteTestFlag } from "./lib/testDevice";
@@ -104,3 +105,6 @@ if (prerendered) {
   rootEl.replaceChildren();
   createRoot(rootEl).render(app);
 }
+
+// The apps' chunks are local: load the menu's screens now so their first open slides.
+if (Capacitor.isNativePlatform()) warmAppRoutes();

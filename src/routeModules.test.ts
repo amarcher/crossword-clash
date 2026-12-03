@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { createRoutePrefetcher } from "./routeModules";
+import { APP_WARM_ROUTES, createRoutePrefetcher, isRouteLoaded, warmAppRoutes } from "./routeModules";
 
 function loaders() {
   return {
@@ -48,5 +48,31 @@ describe("createRoutePrefetcher", () => {
     expect(p.isLoaded("/broken")).toBe(false);
     await p.prefetch("/broken");
     expect(l["/broken"]).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("warmAppRoutes", () => {
+  it("warms every menu destination, one at a time, when idle", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const warmed: string[] = [];
+    let inFlight = 0;
+    warmAppRoutes((path) => {
+      expect(inFlight).toBe(0);
+      inFlight++;
+      warmed.push(path);
+      return Promise.resolve().then(() => {
+        inFlight--;
+      });
+    });
+    expect(warmed).toEqual([]);
+    await vi.runAllTimersAsync();
+    expect(warmed).toEqual(APP_WARM_ROUTES);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("names only routes that have a chunk", () => {
+    for (const path of APP_WARM_ROUTES) expect(isRouteLoaded(path), path).toBe(false);
   });
 });

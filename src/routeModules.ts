@@ -164,6 +164,41 @@ export const prefetchRoute = prefetcher.prefetch;
 export const isRouteLoaded = prefetcher.isLoaded;
 
 /**
+ * The screens one tap from the menu. The apps warm them all once the first
+ * page is up (`warmAppRoutes`): a transition only starts once its chunk is
+ * loaded (`TRANSITION_WAIT_MS`), and a cold chunk in the web view took longer
+ * than that, so the first open of a leaderboard cut in instead of sliding
+ * (Andrew, 2026-12-02, build 77). The apps' chunks are on the device, so
+ * warming costs no download; the website keeps warming on intent only.
+ */
+export const APP_WARM_ROUTES = [
+  "/daily/leaderboard",
+  "/bonus/leaderboard",
+  "/solo/play",
+  "/race",
+  "/archive",
+  "/puzzles",
+  "/account",
+  "/stats",
+  "/join",
+  "/pick-puzzle",
+  "/challenge",
+];
+
+/** Warm `APP_WARM_ROUTES` one after another, when the main thread is idle. */
+export function warmAppRoutes(warm: (path: string) => Promise<void> | null = prefetchRoute): void {
+  const idle = (fn: () => void) =>
+    typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 500);
+  const next = (i: number) => {
+    if (i >= APP_WARM_ROUTES.length) return;
+    idle(() => {
+      void (warm(APP_WARM_ROUTES[i]) ?? Promise.resolve()).finally(() => next(i + 1));
+    });
+  };
+  next(0);
+}
+
+/**
  * Event props that warm `path` on intent, for buttons and links that will
  * navigate there: pointer enter (mouse), focus (keyboard) and touch start
  * (a touch fires no pointerenter early enough to matter).
