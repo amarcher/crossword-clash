@@ -53,15 +53,13 @@ interface DailyHeroProps {
   daily: DailyMini | null;
   /** Multiplayer is configured: a solved tile links its friends' race. */
   multiplayer: boolean;
-  /** Shown in the footer when positive (the mini carries the daily streak). */
-  streak?: number;
   onPlay: () => void;
 }
 
 const SLOT_EYEBROW = { mini: "menu.dailyMiniEyebrow", midi: "menu.dailyMidiEyebrow", large: "menu.dailyLargeEyebrow" } as const satisfies Record<DailySlot, string>;
 
 /** One daily's front-door tile: ribbon (eyebrow + theme), title, size line, thumb, actions, board link. */
-export function DailyHero({ slot, daily, multiplayer, streak = 0, onPlay }: DailyHeroProps) {
+export function DailyHero({ slot, daily, multiplayer, onPlay }: DailyHeroProps) {
   const { t } = useTranslation();
   const label = t(SLOT_EYEBROW[slot]);
   const progress = useSoloProgress();
@@ -123,8 +121,6 @@ export function DailyHero({ slot, daily, multiplayer, streak = 0, onPlay }: Dail
                   })}
                 </p>
               )}
-              {/* Solved, and friends have too: the race among them, from the card (friendRace.ts). */}
-              {solved && key && multiplayer && <FriendRaceLink puzzle={daily.puzzle} puzzleKey={key} seconds={best} shareRef={{ day: todayKey(), slot }} placement="menu" className="-mb-2 mt-0.5" />}
             </>
           ) : (
             <div className="animate-pulse" aria-hidden="true">
@@ -158,11 +154,11 @@ export function DailyHero({ slot, daily, multiplayer, streak = 0, onPlay }: Dail
           <Trophy className="size-4 text-gold-500" aria-hidden="true" />
           {t("menu.dailyLeaderboard")}
         </TransitionLink>
-        {streak > 0 && (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-700">
-            <Flame className="size-4 text-gold-500" aria-hidden="true" />
-            {t("soloStats.streakDays", { count: streak })}
-          </span>
+        {/* Solved, and friends have too: the race among them, a button beside the board it belongs with
+            (Andrew, 2026-12-02: as a line of text under the time it did not read as something to tap).
+            Above the strip's link, whose ::after covers the strip. */}
+        {daily && solved && key && multiplayer && (
+          <FriendRaceLink puzzle={daily.puzzle} puzzleKey={key} seconds={best} shareRef={{ day: todayKey(), slot }} placement="menu" variant="chip" className="relative z-10" />
         )}
       </div>
     </Card>
@@ -247,7 +243,15 @@ export function MenuScreen() {
           outside #root's padding. */}
       {/* Phone browsers with no app banner of their own: Android, and iOS outside Safari. */}
       <AppStoreBanner className="menu-banner -mx-4 -mt-3 mb-1 sm:-mt-4 md:-mx-6" />
-      <div className="menu-top mx-auto flex min-h-11 w-full max-w-md items-center justify-end lg:max-w-5xl">
+      <div className="menu-top mx-auto flex min-h-11 w-full max-w-md items-center justify-end gap-3 lg:max-w-5xl">
+        {/* The daily streak belongs to the player, not to one puzzle: it sits by the avatar
+            (Andrew, 2026-12-02; it was in the mini card's board strip). */}
+        {streak > 0 && (
+          <span data-testid="menu-streak" className="inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-3 py-1 text-sm font-semibold text-gold-700 tabular-nums ring-1 ring-gold-100">
+            <Flame className="size-4 text-gold-500" aria-hidden="true" />
+            {t("soloStats.streakDays", { count: streak })}
+          </span>
+        )}
         <AccountControl placement="menu" />
       </div>
       {/* The wordmark constructs via a one-shot Lottie on the first menu visit of
@@ -275,7 +279,6 @@ export function MenuScreen() {
             slot="mini"
             daily={dailyMini}
             multiplayer={multiplayer}
-            streak={streak}
             onPlay={() => void playDaily(dailyMini, "mini")}
           />
           {dailyMidi !== null && (
