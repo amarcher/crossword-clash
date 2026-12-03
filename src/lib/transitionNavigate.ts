@@ -43,16 +43,17 @@ export function navigateWithTransition(
   navigate: NavigateFunction,
   to: string,
   options: NavigateOptions = {},
+  direction?: TransitionDirection,
 ): Promise<void> {
   if (inFlight?.to === to) return inFlight.done;
-  const done: Promise<void> = run(navigate, to, options).finally(() => {
+  const done: Promise<void> = run(navigate, to, options, direction).finally(() => {
     if (inFlight?.done === done) inFlight = null;
   });
   inFlight = { to, done };
   return done;
 }
 
-async function run(navigate: NavigateFunction, to: string, options: NavigateOptions): Promise<void> {
+async function run(navigate: NavigateFunction, to: string, options: NavigateOptions, direction?: TransitionDirection): Promise<void> {
   const chunk = prefetchRoute(to);
   if (!canViewTransition()) {
     await navigate(to, options);
@@ -77,7 +78,7 @@ async function run(navigate: NavigateFunction, to: string, options: NavigateOpti
     const committed = nextRouteCommit();
     await navigate(to, { ...options, flushSync: true });
     await committed;
-  }, directionTo(to));
+  }, direction ?? directionTo(to));
 }
 
 /**

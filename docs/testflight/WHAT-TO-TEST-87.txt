@@ -1,0 +1,5 @@
+This build (1.1.6, build 87) is build 86 plus one fix on the leaderboards:
+
+1. Switching boards with the tabs now slides by where the tab sits: a tab to the left slides back (the board you are on leaves to the right), a tab to the right slides in from the right. Try Midi → Large → Midi and Midi → Daily Plus → Midi; the way back now comes from the left, as Mini always did.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.

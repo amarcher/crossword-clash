@@ -48,7 +48,7 @@ describe("TransitionLink", () => {
     const { link, onClick } = setup({ replace: true });
     fireEvent.click(link, { button: 0 });
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith(expect.any(Function), "/archive", { replace: true });
+    expect(mockNavigate).toHaveBeenCalledWith(expect.any(Function), "/archive", { replace: true }, undefined);
   });
 
   it("leaves modified clicks and target links to the browser", () => {
