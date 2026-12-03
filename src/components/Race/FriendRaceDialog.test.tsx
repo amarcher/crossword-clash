@@ -73,6 +73,10 @@ describe("FriendRaceDialog", () => {
     expect(screen.getAllByRole("gridcell").map((c) => c.textContent?.replace(/\d+/g, "") ?? "").join("|")).toBe("A|||");
     // Ann's two squares and Bo's one, each marked; your own square carries your letter.
     expect(document.querySelectorAll("[data-ghost]").length).toBe(3);
+    // Both readings take the dialog's one grid size, so switching never resizes it (Andrew, 2026-12-03).
+    expect((screen.getByRole("grid").closest(".w-fit") as HTMLElement).style.getPropertyValue("--native-grid-size")).toBe("var(--race-grid)");
+    fireEvent.click(screen.getByRole("button", { name: "Who got there first" }));
+    expect(screen.getByTestId("race-grid").style.width).toBe("var(--race-grid)");
     // No letters: one reading only.
     cleanup();
     render(<FriendRaceDialog puzzle={puzzle} solves={[you, ann]} letters={false} onClose={() => {}} />);
