@@ -1,0 +1,6 @@
+This build (1.1.6, build 89) is build 88 plus two fixes:
+
+1. Watching solves after you've solved a puzzle: the "Both solves" switch is back, and with three or more solvers it reads "All solves". It shows your letters as you typed them, with everyone else's squares as corner marks in their colour.
+2. Switching between Mini, Midi, Large and Daily Plus on a leaderboard no longer slides the whole page: the tabs stay put and only the board under them changes.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
