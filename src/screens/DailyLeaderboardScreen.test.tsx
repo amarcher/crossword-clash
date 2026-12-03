@@ -199,7 +199,7 @@ describe("DailyLeaderboardScreen", () => {
     await waitFor(() => expect(fetchBoard).toHaveBeenCalledTimes(2));
   });
 
-  it("solved today: shows the time and rank instead of the play button, and races a fresh puzzle through the picker", async () => {
+  it("solved today: shows the time and rank instead of the play button, and offers no new race", async () => {
     const p = pending(102);
     p.resolve();
     game.pendingDailyResult = p;
@@ -207,9 +207,7 @@ describe("DailyLeaderboardScreen", () => {
     await screen.findByText("Ada");
     expect(screen.getByTestId("solved-line").textContent).toBe("Solved in 1:42 · #2 today");
     expect(screen.queryByRole("button", { name: /Play today's Mini/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Race friends/ }));
-    expect(navigate).toHaveBeenCalledWith("/pick-puzzle?intent=race");
-    expect(game.setUrlPuzzle).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Race friends/ })).toBeNull();
   });
 
   it("solved on another day/device: a best time on record also counts", async () => {
@@ -219,7 +217,7 @@ describe("DailyLeaderboardScreen", () => {
     expect(screen.getByTestId("solved-line").textContent).toBe("Solved in 1:05");
   });
 
-  it("played in a room: says so with the room's time, is not offered as untouched, and races a fresh puzzle", async () => {
+  it("played in a room: says so with the room's time, is not offered as untouched, and offers no new race", async () => {
     recordGroupFinish(puzzleIdentity(daily.puzzle), 316);
     renderBoard();
     await screen.findByText("Ada");
@@ -227,8 +225,7 @@ describe("DailyLeaderboardScreen", () => {
     expect(screen.getByTestId("group-line").textContent).toBe("Played as a group in 5:16Group games count for your streak but aren't ranked here.");
     expect(screen.queryByRole("button", { name: /Play today's Mini/ })).toBeNull();
     expect(screen.getByRole("button", { name: "View" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Race friends/ }));
-    expect(navigate).toHaveBeenCalledWith("/pick-puzzle?intent=race");
+    expect(screen.queryByRole("button", { name: /Race friends/ })).toBeNull();
   });
 
   it("played in a room on another device: the account's history says so, without a time", async () => {

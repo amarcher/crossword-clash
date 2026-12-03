@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronLeft, ChevronRight, Loader2, Swords, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Loader2, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
 import { PageShell, type ShellWidth } from "../components/PageShell";
 import { BoardSignForm } from "../components/BoardSignForm";
 import { BoardJoinPrompt } from "../components/BoardJoinPrompt";
@@ -42,7 +42,6 @@ import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable"
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
 import { supabase } from "../lib/supabaseClient";
 import { track } from "../lib/analytics";
-import { pickerPath } from "./PuzzlePickerScreen";
 import { useMaybeAccount } from "../contexts/AccountContext";
 import { prefetchRaceCandidates, useRaceCandidates } from "../hooks/useRace";
 import { fetchOwnSolveTrace, fetchSolveTrace, GHOST_COLORS, loadTrace, saveRaceIntent } from "../lib/race";
@@ -573,12 +572,6 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
     }
   }, [puzzleKey, raceLoading, daily, day, slot, user, solvedSeconds, ownName, past]);
 
-  const raceFriends = useCallback(() => {
-    // Already solved: a fresh puzzle through the picker, never this one.
-    track("mode_selected", { mode: "daily-race-fresh", slot });
-    navigate(pickerPath("race"));
-  }, [slot, navigate]);
-
   const theme = past ? info?.theme || info?.title || "" : displayTheme(daily);
   const emptyMessage = only ? "leaderboard.emptyFriends" : past ? "leaderboard.emptyPast" : "leaderboard.empty";
 
@@ -632,8 +625,7 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
       {boardSettled && (
       <div className="ov-after grid gap-4">
       {racingFriends.length > 0 && (
-        // Watching yourself against friends is the board's best moment once solved: the primary action then,
-        // and a new live race steps back to secondary (Andrew, 2026-12-02).
+        // Watching yourself against friends is the board's best moment once solved: its primary action then (Andrew, 2026-12-02).
         <Button size="lg" variant={canWatch ? "primary" : "secondary"} block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
           {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4.5" aria-hidden="true" />}
           {t(canWatch ? "friendRace.openYours" : "friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
@@ -700,13 +692,8 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
               {t(PLAY_TODAY[slot])}
             </Button>
           )}
-          {/* One Play button per puzzle: racing this one is asked after Play (SoloStartGate). Once it is solved, this opens a fresh one. */}
-          {user && (solved || playedAsGroup) && (
-            <Button size="lg" variant={canWatch && racingFriends.length > 0 ? "secondary" : "primary"} block onClick={raceFriends}>
-              <Swords className="size-4.5" aria-hidden="true" />
-              {t("leaderboard.raceFriends")}
-            </Button>
-          )}
+          {/* One Play button per puzzle: racing it is asked after Play (SoloStartGate). Solved, the
+              board offers no new race (Andrew, 2026-12-02: a board is about this puzzle); Watch is its action. */}
         </div>
       )}
       <Presence>{theRace && <FriendRaceDialog puzzle={theRace.puzzle} solves={theRace.solves} letters={theRace.letters} shareRef={{ day, slot }} onClose={() => setTheRace(null)} />}</Presence>
