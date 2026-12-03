@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronLeft, ChevronRight, Loader2, Lock, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
+import { Check, Loader2, Lock, Trophy, Users, WifiOff, PlayCircle } from "lucide-react";
 import { PageShell } from "../components/PageShell";
 import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
+import { BoardPoster, posterTreatment } from "../components/Leaderboard/BoardPoster";
+import { PosterGrid, posterSquaresFromBlocks } from "../components/Leaderboard/PosterGrid";
+import { WatchPicker } from "../components/Leaderboard/WatchPicker";
 import { Button, Card, Presence } from "../components/ui";
-import { PlusBadge } from "../components/ui/PlusBadge";
 import { useAuth } from "../contexts/AuthContext";
 import { useGame } from "../contexts/GameContext";
 import { useMaybeAccount } from "../contexts/AccountContext";
@@ -15,15 +17,14 @@ import { friendsEnabled } from "../lib/friends";
 import { useFriends } from "../contexts/FriendsContext";
 import { readFriendsOnly, subscribeFriendsOnly, writeFriendsOnly } from "../lib/boardPrefs";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
-import { BOARD_CARDS, cachedBonusCards, fetchBonusCards, loadBonusPuzzle, shapePuzzle, type BonusCard } from "../lib/bonus";
+import { BOARD_CARDS, bonusArtUrl, cachedBonusCards, fetchBonusCards, loadBonusPuzzle, shapePuzzle, type BonusCard } from "../lib/bonus";
 import { prefetchRaceCandidates, useRaceCandidates } from "../hooks/useRace";
 import { loadPublishedIndex } from "../lib/dailyIndex";
 import { useRaceName } from "../hooks/useRaceName";
-import { fetchOwnSolveTrace, fetchSolveTrace, GHOST_COLORS, saveRaceIntent } from "../lib/race";
-import { RACE_SELF_COLOR, type RaceSolve } from "../lib/friendRace";
+import { fetchOwnSolveTrace, fetchSolveTrace } from "../lib/race";
+import { RACE_FRIEND_COLORS, RACE_SELF_COLOR, type RaceSolve } from "../lib/friendRace";
 import { loadViewerRace } from "../lib/viewerRace";
 import { FriendRaceDialog } from "../components/Race/FriendRaceDialog";
-import { ReplayDialog, type ReplaySolve } from "../components/Race/ReplayDialog";
 import type { Puzzle } from "../types/puzzle";
 import {
   boardPostsHere,
@@ -40,9 +41,6 @@ import {
 import { formatDuration } from "../lib/soloStats";
 import { supabase } from "../lib/supabaseClient";
 import { track } from "../lib/analytics";
-
-const STEP_BUTTON =
-  "grid size-11 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-surface-sunken active:bg-line disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-brand-500";
 
 function BoardMessage({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -203,38 +201,36 @@ export function BonusLeaderboardScreen() {
   const ownName = useRaceName();
   const puzzleKey = card?.identity ?? null;
   const raceCandidates = useRaceCandidates(puzzleKey, true);
-  const candidateIds = useMemo(() => new Set(raceCandidates.map((c) => c.userId)), [raceCandidates]);
   const racingFriends = useMemo(() => raceCandidates.filter((c) => c.friend), [raceCandidates]);
+  const others = useMemo(() => raceCandidates.filter((c) => c.userId !== user?.id), [raceCandidates, user]);
   const pitch = () => account?.openPaywall({ placement: "bonus-board", feature: "bonus", returnTo: leaderboardPath("bonus", past ? day : null) });
-  const raceRow = (userId: string) => {
-    if (!puzzleKey || !account) return;
-    if (!plus) {
-      pitch();
-      return;
-    }
-    saveRaceIntent({ key: puzzleKey, userIds: [userId] });
-    track("leaderboard_race", { slot: "bonus", past });
-    void play();
-  };
-  const [watching, setWatching] = useState<{ puzzle: Puzzle; solves: ReplaySolve[] } | null>(null);
-  const watchRow = async (userId: string) => {
-    if (!card || !puzzleKey || !account) return;
-    if (!plus) {
-      account.openPaywall({ placement: "leaderboard_watch", feature: "race" });
-      return;
-    }
+  const [theRace, setTheRace] = useState<{ puzzle: Puzzle; solves: RaceSolve[]; letters: boolean } | null>(null);
+  // "Watch you vs. the board" (as on a daily's board): pick whose solves play beside yours.
+  // The Daily Plus's letters are Plus's, so without it the button opens the pitch.
+  const [picking, setPicking] = useState(false);
+  const watchSolves = async (userIds: string[]) => {
+    if (!card || !puzzleKey) return;
     try {
-      const [board, theirs, mine] = await Promise.all([loadBonusPuzzle(card.day), fetchSolveTrace(userId, puzzleKey), user ? fetchOwnSolveTrace(user.id, puzzleKey).catch(() => null) : null]);
-      if (!board || !theirs || theirs.events.length === 0) return;
-      const them: ReplaySolve = { name: rows?.find((e) => e.userId === userId)?.displayName ?? "", color: GHOST_COLORS[0], seconds: theirs.seconds, events: theirs.events };
-      const me: ReplaySolve | null = mine && mine.events.length > 0 ? { name: ownName, color: RACE_SELF_COLOR, seconds: mine.seconds, events: mine.events } : null;
-      setWatching({ puzzle: board, solves: me ? [me, them] : [them] });
-      track("replay_watched", { racing: !!me, placement: "leaderboard" });
+      const [board, mine, ...theirs] = await Promise.all([
+        loadBonusPuzzle(card.day),
+        user ? fetchOwnSolveTrace(user.id, puzzleKey).catch(() => null) : null,
+        ...userIds.map((id) => fetchSolveTrace(id, puzzleKey).catch(() => null)),
+      ]);
+      if (!board) return;
+      const solves: RaceSolve[] = mine && user && mine.events.length > 0 ? [{ id: user.id, name: ownName, color: RACE_SELF_COLOR, ...mine }] : [];
+      theirs.forEach((trace, i) => {
+        if (!trace || trace.events.length === 0) return;
+        const name = others.find((c) => c.userId === userIds[i])?.username ?? "";
+        solves.push({ id: userIds[i], name, color: RACE_FRIEND_COLORS[i % RACE_FRIEND_COLORS.length], seconds: trace.seconds, events: trace.events });
+      });
+      if (solves.length === 0) return;
+      setPicking(false);
+      setTheRace({ puzzle: board, solves, letters: true });
+      track("replay_watched", { racing: !!mine, placement: "leaderboard", solves: solves.length });
     } catch (err) {
       console.warn("Leaderboard replay:", err);
     }
   };
-  const [theRace, setTheRace] = useState<{ puzzle: Puzzle; solves: RaceSolve[]; letters: boolean } | null>(null);
   const [raceLoading, setRaceLoading] = useState(false);
   const openTheRace = async () => {
     if (!card || !puzzleKey || !user || raceLoading) return;
@@ -258,32 +254,20 @@ export function BonusLeaderboardScreen() {
   return (
     <PageShell width="md" widthMd="5xl" bar={{ backLabel: t("completion.backToMenu") }}>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mt-6">
-        <div className="text-center">
-          <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-gold-50 text-gold-700 ring-1 ring-gold-100">
-            <Trophy className="size-6" aria-hidden="true" />
-          </span>
-          <h1 className="inline-flex items-center gap-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            {t("bonus.boardTitle")}
-            <PlusBadge interactive={false} size="0.8em" />
-          </h1>
-          {/* Its line is kept while the card loads, so the board under it never drops (Andrew, 2026-12-02). */}
-          <p className="mt-1.5 min-h-5 truncate text-sm text-muted">{card ? (card.theme ? `${card.title} · ${card.theme}` : card.title) : "\u00a0"}</p>
-        </div>
+        {/* The day's poster (Andrew, 2026-12-03): the Daily Plus's drawing beside its name and theme. */}
+        <BoardPoster
+          heading="h1"
+          tone="plus"
+          eyebrow={`${t("bonus.eyebrow")} · ${past ? dayLabel : t("leaderboard.today")}`}
+          title={card ? card.title : cards !== null ? t("bonus.boardTitle") : null}
+          theme={card?.theme && card.theme.trim().toLowerCase() !== card.title.trim().toLowerCase() ? card.theme : ""}
+          art={card && <PlusArt key={card.day} card={card} />}
+          stepper={{ onPrevious: () => previous && goToDay(previous.day), onNext: () => next && goToDay(next.day), previousDisabled: !previous, nextDisabled: !next }}
+        />
 
         <BoardTabs active="bonus" day={past ? day : null} />
 
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <div data-testid="board-day" className="flex items-center gap-1">
-          <button type="button" className={STEP_BUTTON} onClick={() => previous && goToDay(previous.day)} disabled={!previous} aria-label={t("leaderboard.previousDay")}>
-            <ChevronLeft className="size-5" aria-hidden="true" />
-          </button>
-          <p className="min-w-32 text-center text-sm font-semibold text-ink tabular-nums" aria-live="polite">
-            {past ? dayLabel : t("leaderboard.today")}
-          </p>
-          <button type="button" className={STEP_BUTTON} onClick={() => next && goToDay(next.day)} disabled={!next} aria-label={t("leaderboard.nextDay")}>
-            <ChevronRight className="size-5" aria-hidden="true" />
-          </button>
-        </div>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 empty:hidden">
           {canFilter && (
             <div role="group" aria-label={t("leaderboard.whose")} className="inline-flex rounded-xl bg-surface-sunken p-1 ring-1 ring-line">
               {([false, true] as const).map((on) => (
@@ -325,14 +309,7 @@ export function BonusLeaderboardScreen() {
           ) : (
             <div className="ov-open">
               <div>
-                <BoardTable
-                  rows={rows}
-                  userId={user?.id}
-                  raceable={solved ? undefined : candidateIds}
-                  onRace={raceRow}
-                  watchable={solved ? candidateIds : undefined}
-                  onWatch={(userId) => void watchRow(userId)}
-                />
+                <BoardTable rows={rows} userId={user?.id} />
               </div>
             </div>
           )}
@@ -342,11 +319,11 @@ export function BonusLeaderboardScreen() {
         {(boardReady || !supabase || (cards !== null && !card)) && (
         <div className="ov-after grid gap-4">
 
-        {card && racingFriends.length > 0 && (
-          // Watching yourself against friends is the board's best moment once solved: the primary action then (Andrew, 2026-12-02).
-          <Button size="lg" variant={solved ? "primary" : "secondary"} block onClick={() => void openTheRace()} disabled={raceLoading} data-testid="the-race">
+        {/* Before the viewer has solved it: friends' solves race as squares only (free, as on a daily). */}
+        {card && !solved && racingFriends.length > 0 && (
+          <Button size="lg" variant="secondary" block onClick={() => void openTheRace()} disabled={raceLoading} data-testid="the-race">
             {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4.5" aria-hidden="true" />}
-            {t(solved ? "friendRace.openYours" : "friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
+            {t("friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
           </Button>
         )}
 
@@ -374,7 +351,7 @@ export function BonusLeaderboardScreen() {
               <div className="grid gap-2">
                 <Button size="lg" block onClick={() => void play()} disabled={busy} aria-busy={busy || undefined}>
                   {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !plus && <Lock className="size-4" aria-hidden="true" />}
-                  {plus ? t(past ? "leaderboard.playThatDay" : "bonus.boardPlay") : t("bonus.playWithPlus")}
+                  {plus ? t(past ? "leaderboard.playThatDay" : "leaderboard.play") : t("bonus.playWithPlus")}
                 </Button>
                 {!plus && <p className="text-center text-xs text-muted">{t("bonus.boardPitch")}</p>}
                 {failed && (
@@ -385,6 +362,13 @@ export function BonusLeaderboardScreen() {
               </div>
             )
           ))}
+        {/* Once solved: whose solves to watch beside yours. Its letters are Plus's, so without Plus it opens the pitch. */}
+        {card && solved && others.length > 0 && (
+          <Button size="lg" variant="secondary" block onClick={() => (plus ? setPicking(true) : pitch())} data-testid="watch-vs-board">
+            <PlayCircle className="size-4.5" aria-hidden="true" />
+            {t("leaderboard.watchVsBoard")}
+          </Button>
+        )}
         </div>
         )}
       </div>
@@ -398,7 +382,26 @@ export function BonusLeaderboardScreen() {
           onClose={() => setTheRace(null)}
         />
       )}</Presence>
-      <Presence>{watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}</Presence>
+      <Presence>{picking && <WatchPicker candidates={others} onWatch={watchSolves} onClose={() => setPicking(false)} />}</Presence>
     </PageShell>
+  );
+}
+
+/**
+ * The Daily Plus poster's picture: the day's drawing, laid onto the card so
+ * its white is the card's. A day with no drawing shows the grid's shape
+ * instead, so the poster is never bare.
+ */
+function PlusArt({ card }: { card: BonusCard }) {
+  const [missing, setMissing] = useState(false);
+  const squares = useMemo(() => posterSquaresFromBlocks(card.blocks, card.width), [card.blocks, card.width]);
+  if (missing) return <PosterGrid squares={squares} treatment={posterTreatment()} />;
+  return (
+    <img
+      src={bonusArtUrl(card.day)}
+      alt=""
+      onError={() => setMissing(true)}
+      className="pointer-events-none absolute -right-1 top-2 h-[calc(100%-1rem)] w-auto max-w-[48%] object-contain object-right mix-blend-multiply"
+    />
   );
 }

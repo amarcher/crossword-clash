@@ -6,7 +6,7 @@ import { PageShell, type ShellWidth } from "../components/PageShell";
 import { BoardSignForm } from "../components/BoardSignForm";
 import { BoardJoinPrompt } from "../components/BoardJoinPrompt";
 import { useBoardJoin } from "../hooks/useBoardJoin";
-import { Button, Card, Eyebrow, Presence } from "../components/ui";
+import { Button, Card, Presence } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useRaceName } from "../hooks/useRaceName";
 import { useGame } from "../contexts/GameContext";
@@ -40,22 +40,20 @@ import { useBestTimes, useSolveHistory } from "../hooks/useSolveHistory";
 import { groupFinishSeconds } from "../lib/groupFinish";
 import { BoardTable, useBoardReady } from "../components/Leaderboard/BoardTable";
 import { BoardTabs } from "../components/Leaderboard/BoardTabs";
+import { BoardPoster, posterTreatment } from "../components/Leaderboard/BoardPoster";
+import { PosterGrid, posterSquaresFromBlocks, posterSquaresFromPuzzle } from "../components/Leaderboard/PosterGrid";
+import { WatchPicker } from "../components/Leaderboard/WatchPicker";
 import { supabase } from "../lib/supabaseClient";
 import { track } from "../lib/analytics";
 import { useMaybeAccount } from "../contexts/AccountContext";
 import { prefetchRaceCandidates, useRaceCandidates } from "../hooks/useRace";
-import { fetchOwnSolveTrace, fetchSolveTrace, GHOST_COLORS, loadTrace, saveRaceIntent } from "../lib/race";
-import { fetchFriendRace, raceSolves, type RaceSolve } from "../lib/friendRace";
+import { fetchOwnSolveTrace, fetchSolveTrace, loadTrace } from "../lib/race";
+import { fetchFriendRace, raceSolves, RACE_FRIEND_COLORS, RACE_SELF_COLOR, type RaceSolve } from "../lib/friendRace";
 import { fetchDailyForDay } from "../lib/dailyFeed";
-import { ReplayDialog, type ReplaySolve } from "../components/Race/ReplayDialog";
 import { FriendRaceDialog } from "../components/Race/FriendRaceDialog";
 import type { Puzzle } from "../types/puzzle";
-import { dailyPath } from "../lib/dailyChallenge";
 import { readFriendsOnly, subscribeFriendsOnly, writeFriendsOnly } from "../lib/boardPrefs";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
-
-/** The viewer's own solve in a replay, as on the play screen. */
-const MY_REPLAY_COLOR = "#3a6bf0";
 
 /** Tailwind's `lg` breakpoint (64rem) — the width at which the boards spread out. */
 const LG_QUERY = "(min-width: 64rem)";
@@ -236,78 +234,68 @@ export function DailyLeaderboardScreen() {
   }, [day, user]);
   const layout = WIDE_GRID[slots.length] ?? WIDE_GRID[3];
   const sideBySide = slots.length > 1;
-  const routeDaily = dailies[routeSlot];
-  const routeTheme = past ? pastBySlot[routeSlot]?.theme || pastBySlot[routeSlot]?.title : displayTheme(routeDaily);
+  const when = past ? dayLabel : t("leaderboard.today");
+  const stepper = {
+    onPrevious: () => goToDay(shiftDay(day, -1)),
+    onNext: () => goToDay(shiftDay(day, 1)),
+    previousDisabled: !first || day <= first,
+    nextDisabled: !past,
+  };
+
+  // Whose times, and the way back to today: under the tabs on a phone, beside the day on a wide screen.
+  const whose = canFilter && (
+    <div role="group" aria-label={t("leaderboard.whose")} className="inline-flex rounded-xl bg-surface-sunken p-1 ring-1 ring-line">
+      {([false, true] as const).map((on) => (
+        <button
+          key={String(on)}
+          type="button"
+          aria-pressed={friendsOnly === on}
+          onClick={() => chooseFriendsOnly(on)}
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${
+            friendsOnly === on ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"
+          }`}
+        >
+          {on && <Users className="size-4" aria-hidden="true" />}
+          {t(on ? "leaderboard.friends" : "leaderboard.everyone")}
+        </button>
+      ))}
+    </div>
+  );
+  const backToToday = past && (
+    <p className="text-center text-xs text-muted">
+      <button type="button" onClick={() => goToDay(today)} className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+        {t("leaderboard.backToToday")}
+      </button>
+    </p>
+  );
+  const tabs = <BoardTabs active={routeSlot} day={past ? day : null} slots={wideSlots.length > 0 ? wideSlots : DAILY_SLOTS} />;
 
   return (
     <PageShell width="md" widthMd="5xl" widthLg={layout.width} bar={{ backLabel: t("completion.backToMenu") }}>
       <div className="mt-4 grid gap-4 sm:mt-6">
-        <div className="text-center">
-          <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-gold-50 text-gold-700 ring-1 ring-gold-100">
-            <Trophy className="size-6" aria-hidden="true" />
-          </span>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            {t(sideBySide ? (past ? "leaderboard.titleAllPast" : "leaderboard.titleAll") : TITLE[routeSlot])}
-          </h1>
-          {/* Its line is kept while the theme loads, so the tabs and the board never drop (Andrew, 2026-12-02). */}
-          {!sideBySide && (
-            <p className="mt-1.5 min-h-5 truncate text-sm text-muted">{routeTheme ? (past ? routeTheme : t("menu.dailyMiniTheme", { theme: routeTheme })) : "\u00a0"}</p>
-          )}
-        </div>
-
-        <BoardTabs active={routeSlot} day={past ? day : null} slots={wideSlots.length > 0 ? wideSlots : DAILY_SLOTS} />
-
-        {/* Which day, and whose times. The stepper is bounded by the first
-            published daily and by today; both controls are 44 px targets. */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <div data-testid="board-day" className="flex items-center gap-1">
-            <button
-              type="button"
-              className={STEP_BUTTON}
-              onClick={() => goToDay(shiftDay(day, -1))}
-              disabled={!first || day <= first}
-              aria-label={t("leaderboard.previousDay")}
-            >
-              <ChevronLeft className="size-5" aria-hidden="true" />
-            </button>
-            <p className="min-w-32 text-center text-sm font-semibold text-ink tabular-nums" aria-live="polite">
-              {past ? dayLabel : t("leaderboard.today")}
-            </p>
-            <button
-              type="button"
-              className={STEP_BUTTON}
-              onClick={() => goToDay(shiftDay(day, 1))}
-              disabled={!past}
-              aria-label={t("leaderboard.nextDay")}
-            >
-              <ChevronRight className="size-5" aria-hidden="true" />
-            </button>
-          </div>
-          {canFilter && (
-            <div role="group" aria-label={t("leaderboard.whose")} className="inline-flex rounded-xl bg-surface-sunken p-1 ring-1 ring-line">
-              {([false, true] as const).map((on) => (
-                <button
-                  key={String(on)}
-                  type="button"
-                  aria-pressed={friendsOnly === on}
-                  onClick={() => chooseFriendsOnly(on)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${
-                    friendsOnly === on ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"
-                  }`}
-                >
-                  {on && <Users className="size-4" aria-hidden="true" />}
-                  {t(on ? "leaderboard.friends" : "leaderboard.everyone")}
+        {/* Side by side, the page names the day and steps it; each board's poster names its puzzle. */}
+        {sideBySide && (
+          <>
+            <h1 className="text-center font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              {t(past ? "leaderboard.titleAllPast" : "leaderboard.titleAll")}
+            </h1>
+            {tabs}
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <div data-testid="board-day" className="flex items-center gap-1">
+                <button type="button" className={STEP_BUTTON} onClick={stepper.onPrevious} disabled={stepper.previousDisabled} aria-label={t("leaderboard.previousDay")}>
+                  <ChevronLeft className="size-5" aria-hidden="true" />
                 </button>
-              ))}
+                <p className="min-w-32 text-center text-sm font-semibold text-ink tabular-nums" aria-live="polite">
+                  {when}
+                </p>
+                <button type="button" className={STEP_BUTTON} onClick={stepper.onNext} disabled={stepper.nextDisabled} aria-label={t("leaderboard.nextDay")}>
+                  <ChevronRight className="size-5" aria-hidden="true" />
+                </button>
+              </div>
+              {whose}
             </div>
-          )}
-        </div>
-        {past && (
-          <p className="-mt-1 text-center text-xs text-muted">
-            <button type="button" onClick={() => goToDay(today)} className="font-semibold text-brand-700 underline-offset-2 hover:underline">
-              {t("leaderboard.backToToday")}
-            </button>
-          </p>
+            {backToToday}
+          </>
         )}
 
         <div data-testid="boards" className={`grid items-start gap-4 ${layout.grid}`}>
@@ -317,11 +305,26 @@ export function DailyLeaderboardScreen() {
               key={`${slot}:${day}:${onlyKey}`}
               slot={slot}
               day={day}
+              when={when}
               past={past}
               info={past ? pastBySlot[slot] ?? null : null}
               only={only}
               daily={past ? null : dailies[slot]}
               labelled={sideBySide}
+              stepper={sideBySide ? undefined : stepper}
+              underPoster={
+                sideBySide ? undefined : (
+                  <>
+                    {tabs}
+                    {(whose || backToToday) && (
+                      <div className="grid justify-items-center gap-2">
+                        {whose}
+                        {backToToday}
+                      </div>
+                    )}
+                  </>
+                )
+              }
             />
           ))}
         </div>
@@ -341,12 +344,18 @@ interface SlotBoardProps {
   only: readonly string[] | null;
   /** Today's puzzle; null on a past day. */
   daily: DailyMini | null | undefined;
-  /** Side by side, each board names its slot (the page title no longer does). */
+  /** Side by side: the page carries the title, the tabs and the day; the poster's heading is an h2. */
   labelled: boolean;
+  /** "Today", or the past day's date: the poster's eyebrow. */
+  when: string;
+  /** The day's arrows, on the page's one board's poster. */
+  stepper?: { onPrevious: () => void; onNext: () => void; previousDisabled: boolean; nextDisabled: boolean };
+  /** What sits between the poster and the table on a phone: the tabs, whose times, the way back to today. */
+  underPoster?: React.ReactNode;
 }
 
-/** One slot's board: the table, the sign form when the viewer's row needs a name, and Play / Race. */
-function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardProps) {
+/** One slot's board: its poster, the table, the sign form when the viewer's row needs a name, and Play / Watch. */
+function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper, underPoster }: SlotBoardProps) {
   const { t } = useTranslation();
   const ownName = useRaceName();
   const navigate = useTransitionNavigate();
@@ -391,17 +400,16 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slot, day, pending]);
 
-  // Race a row's recorded solve (race.ts; Plus), offered until the viewer has
-  // a finish of their own on this board. The puzzle opens with that player
-  // ticked in its race picker.
+  // The recorded solves on this puzzle (race.ts; free since 2026-11-19): raced
+  // from the puzzle's start card after Play, watched beside the viewer's own
+  // from "Watch you vs. the board" once solved.
   const account = useMaybeAccount();
   const puzzleKey = past ? info?.identity ?? null : daily ? puzzleIdentity(daily.puzzle) : null;
   const solvedHere = !!own || !!privateFinish || (!!entries && !!user && entries.some((e) => e.userId === user.id));
   const raceCandidates = useRaceCandidates(puzzleKey, true);
-  const candidateIds = useMemo(() => new Set(raceCandidates.map((c) => c.userId)), [raceCandidates]);
-  // Watching takes an account. A solver without one still sees Watch on every other row: it opens sign-in.
+  // Watching takes an account. A solver without one still gets "Watch you vs. the board" when anyone else is on it: it opens sign-in.
   const guest = !!user?.is_anonymous && !!account?.available;
-  const guestWatchable = useMemo(() => new Set((entries ?? []).map((e) => e.userId).filter((id) => id !== user?.id)), [entries, user]);
+  const guestCanWatch = guest && (entries ?? []).some((e) => e.userId !== user?.id);
   const openAccount = account?.openAccount;
   const signInToWatch = useCallback(() => openAccount?.({ placement: "board-watch" }), [openAccount]);
 
@@ -466,32 +474,6 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
     game.setSoloTheme(daily.theme);
     navigate("/solo/play");
   }, [game, daily, slot, navigate]);
-  // Race on a row opens the puzzle itself, on its start card with that player
-  // ticked (Andrew, 2026-11-19: the daily's page in between was a detour, and
-  // its Leaderboard button led straight back here).
-  const [racing, setRacing] = useState(false);
-  const raceRow = useCallback(
-    async (userId: string) => {
-      if (!puzzleKey || !account || racing) return;
-      setRacing(true);
-      const found = daily ?? (await fetchDailyForDay(day, slot));
-      if (!found) {
-        setRacing(false);
-        navigate(dailyPath(day, slot));
-        return;
-      }
-      saveRaceIntent({ key: puzzleKey, userIds: [userId] });
-      track("leaderboard_race", { slot, past });
-      if ((await game.handleSoloPuzzleLoaded(found.puzzle)) === false) {
-        setRacing(false);
-        return;
-      }
-      game.setSoloTheme(found.theme);
-      navigate("/solo/play");
-    },
-    [puzzleKey, account, racing, daily, day, slot, past, game, navigate],
-  );
-
   // Finished in a room: the line that says so, and View, which opens the puzzle on that
   // room's result (RoomResultScreen), today's board and a past day's alike.
   const viewGroup = async () => {
@@ -520,48 +502,76 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
   // solve plays with it when the account has a recording of it kept.
   // A finish in a room counts: the answers are known, so the rows are watched, not raced (Andrew, 2026-11-21).
   const canWatch = solvedHere || solved || playedAsGroup;
-  const [watching, setWatching] = useState<{ puzzle: Puzzle; solves: ReplaySolve[] } | null>(null);
-  const watchRow = useCallback(
-    async (userId: string) => {
-      if (!puzzleKey || !account) return;
+  const [theRace, setTheRace] = useState<{ puzzle: Puzzle; solves: RaceSolve[]; letters: boolean } | null>(null);
+  // The puzzle itself: today's is loaded; a past day's is fetched once the viewer
+  // has solved it, for the poster's letters and the replays.
+  const [pastPuzzle, setPastPuzzle] = useState<Puzzle | null>(null);
+  useEffect(() => {
+    if (!past || !canWatch) return;
+    let live = true;
+    void fetchDailyForDay(day, slot)
+      .then((d) => live && d && setPastPuzzle(d.puzzle))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [past, canWatch, day, slot]);
+  const boardPuzzle = daily?.puzzle ?? pastPuzzle;
+
+  // "Watch you vs. the board" (Andrew, 2026-12-03): one button once solved, which
+  // asks whose solves to play beside yours, in place of a Watch on every row.
+  const others = useMemo(() => raceCandidates.filter((c) => c.userId !== user?.id), [raceCandidates, user]);
+  const [picking, setPicking] = useState(false);
+  const ownRecording = useCallback(async () => {
+    if (!puzzleKey || !user) return null;
+    const mine = await fetchOwnSolveTrace(user.id, puzzleKey).catch(() => null);
+    if (mine && mine.events.length > 0) return mine;
+    // This device's recording, when the solve was never filed.
+    const kept = loadTrace(puzzleKey);
+    return typeof solvedSeconds === "number" && kept && !kept.partial && kept.events.length > 0 ? { seconds: solvedSeconds, events: kept.events } : null;
+  }, [puzzleKey, user, solvedSeconds]);
+  const watchSolves = useCallback(
+    async (userIds: string[]) => {
+      if (!puzzleKey) return;
       try {
-        const [board, theirs, mine] = await Promise.all([
-          daily?.puzzle ?? fetchDailyForDay(day, slot).then((d) => d?.puzzle ?? null),
-          fetchSolveTrace(userId, puzzleKey),
-          user ? fetchOwnSolveTrace(user.id, puzzleKey).catch(() => null) : null,
+        const [board, mine, ...theirs] = await Promise.all([
+          boardPuzzle ?? fetchDailyForDay(day, slot).then((d) => d?.puzzle ?? null),
+          ownRecording(),
+          ...userIds.map((id) => fetchSolveTrace(id, puzzleKey).catch(() => null)),
         ]);
-        if (!board || !theirs || theirs.events.length === 0) return;
-        const name = rows?.find((e) => e.userId === userId)?.displayName ?? "";
-        const them: ReplaySolve = { name, color: GHOST_COLORS[0], seconds: theirs.seconds, events: theirs.events };
-        const me: ReplaySolve | null = mine && mine.events.length > 0 ? { name: ownName, color: MY_REPLAY_COLOR, seconds: mine.seconds, events: mine.events } : null;
-        setWatching({ puzzle: board, solves: me ? [me, them] : [them] });
-        track("replay_watched", { racing: !!me, placement: "leaderboard" });
+        if (!board) return;
+        const solves: RaceSolve[] = mine && user ? [{ id: user.id, name: ownName, color: RACE_SELF_COLOR, ...mine }] : [];
+        theirs.forEach((trace, i) => {
+          if (!trace || trace.events.length === 0) return;
+          const name = others.find((c) => c.userId === userIds[i])?.username ?? "";
+          solves.push({ id: userIds[i], name, color: RACE_FRIEND_COLORS[i % RACE_FRIEND_COLORS.length], seconds: trace.seconds, events: trace.events });
+        });
+        if (solves.length === 0) return;
+        setPicking(false);
+        setTheRace({ puzzle: board, solves, letters: true });
+        track("replay_watched", { racing: !!mine, placement: "leaderboard", solves: solves.length });
       } catch (err) {
         console.warn("Leaderboard replay:", err);
       }
     },
-    [puzzleKey, account, daily, day, slot, user, rows, ownName],
+    [puzzleKey, boardPuzzle, day, slot, ownRecording, user, ownName, others],
   );
 
   // The race (friendRace.ts): every friend's recorded solve of this puzzle on
   // one clock, with the viewer's own when there is one. Free, and open before
   // the viewer has solved it (colour only then, no letters).
   const racingFriends = useMemo(() => raceCandidates.filter((c) => c.friend), [raceCandidates]);
-  const [theRace, setTheRace] = useState<{ puzzle: Puzzle; solves: RaceSolve[]; letters: boolean } | null>(null);
   const [raceLoading, setRaceLoading] = useState(false);
   const openTheRace = useCallback(async () => {
     if (!puzzleKey || raceLoading) return;
     setRaceLoading(true);
     try {
-      const kept = loadTrace(puzzleKey);
-      const [board, race, mine] = await Promise.all([
-        daily?.puzzle ?? fetchDailyForDay(day, slot).then((d) => d?.puzzle ?? null),
+      const [board, race, own] = await Promise.all([
+        boardPuzzle ?? fetchDailyForDay(day, slot).then((d) => d?.puzzle ?? null),
         fetchFriendRace(puzzleKey),
-        user ? fetchOwnSolveTrace(user.id, puzzleKey).catch(() => null) : null,
+        ownRecording(),
       ]);
       if (!board || race.friends.length === 0) return;
-      // The account's kept recording, or this device's when the solve was never filed.
-      const own = mine && mine.events.length > 0 ? mine : typeof solvedSeconds === "number" && kept && !kept.partial && kept.events.length > 0 ? { seconds: solvedSeconds, events: kept.events } : null;
       const solves = raceSolves(race, own && user ? { id: user.id, name: ownName, ...own } : null);
       setTheRace({ puzzle: board, solves, letters: race.withLetters });
       track("friend_race_opened", { slot, past, racers: solves.length, own: !!own });
@@ -570,22 +580,40 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
     } finally {
       setRaceLoading(false);
     }
-  }, [puzzleKey, raceLoading, daily, day, slot, user, solvedSeconds, ownName, past]);
+  }, [puzzleKey, raceLoading, boardPuzzle, day, slot, ownRecording, user, ownName, past]);
 
-  const theme = past ? info?.theme || info?.title || "" : displayTheme(daily);
+  // The poster: the puzzle's name, its theme as is, and its grid (letters in once solved).
+  const title = past ? info?.title ?? null : daily?.puzzle.title ?? null;
+  const theme = past ? (info && info.theme && info.theme.trim().toLowerCase() !== info.title.trim().toLowerCase() ? info.theme : "") : displayTheme(daily);
+  const squares = useMemo(() => {
+    if (boardPuzzle) return posterSquaresFromPuzzle(boardPuzzle, canWatch);
+    return info?.blocks ? posterSquaresFromBlocks(info.blocks, info.width) : null;
+  }, [boardPuzzle, canWatch, info]);
+  const treatment = posterTreatment();
   const emptyMessage = only ? "leaderboard.emptyFriends" : past ? "leaderboard.emptyPast" : "leaderboard.empty";
+
+  // Once solved: the white button that asks whose solves to watch beside yours (a guest signs in first).
+  const watchButton = canWatch && (guest ? guestCanWatch : others.length > 0) && (
+    <Button size="lg" variant="secondary" block onClick={guest ? signInToWatch : () => setPicking(true)} data-testid="watch-vs-board">
+      <PlayCircle className="size-4.5" aria-hidden="true" />
+      {t("leaderboard.watchVsBoard")}
+    </Button>
+  );
 
   const boardReady = useBoardReady(rows);
   const boardSettled = boardReady || !supabase;
   return (
     <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="grid min-w-0 gap-4">
-      {labelled && (
-        <div className="px-1 text-center">
-          <Eyebrow as="h2">{t(SLOT_LABEL[slot])}</Eyebrow>
-          {/* Fixed-height theme line, so three boards' tables start on one row. */}
-          <p className="mt-1 h-5 truncate text-sm text-muted">{theme ? (past ? theme : t("menu.dailyMiniTheme", { theme })) : ""}</p>
-        </div>
-      )}
+      <BoardPoster
+        heading={labelled ? "h2" : "h1"}
+        eyebrow={`${t(SLOT_LABEL[slot])} · ${when}`}
+        title={daily === null && !past ? t(TITLE[slot]) : title}
+        theme={theme}
+        art={squares && <PosterGrid squares={squares} treatment={treatment} />}
+        fade={treatment === "tilt"}
+        stepper={stepper}
+      />
+      {underPoster}
 
       <Card className="overflow-hidden">
         {!supabase ? (
@@ -601,14 +629,7 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
         ) : (
           <div className="ov-open">
             <div>
-            <BoardTable
-              rows={rows}
-              userId={user?.id}
-              raceable={canWatch ? undefined : candidateIds}
-              onRace={raceRow}
-              watchable={canWatch ? (guest ? guestWatchable : candidateIds) : undefined}
-              onWatch={guest ? signInToWatch : watchRow}
-            />
+            <BoardTable rows={rows} userId={user?.id} />
             {loading && (
               <p role="status" className="flex items-center justify-center gap-2 border-t border-line px-4 py-2.5 text-center text-xs text-muted">
                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -624,11 +645,11 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
           panel it moved when the table replaced it (Andrew, 2026-12-02). */}
       {boardSettled && (
       <div className="ov-after grid gap-4">
-      {racingFriends.length > 0 && (
-        // Watching yourself against friends is the board's best moment once solved: its primary action then (Andrew, 2026-12-02).
-        <Button size="lg" variant={canWatch ? "primary" : "secondary"} block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
+      {/* Before the viewer has solved it: friends' solves race as colour only, nothing given away. */}
+      {!canWatch && racingFriends.length > 0 && (
+        <Button size="lg" variant="secondary" block onClick={openTheRace} disabled={raceLoading} data-testid="the-race">
           {raceLoading ? <Loader2 className="size-4.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlayCircle className="size-4.5" aria-hidden="true" />}
-          {t(canWatch ? "friendRace.openYours" : "friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
+          {t("friendRace.open", { count: racingFriends.length, name: racingFriends[0].username })}
         </Button>
       )}
 
@@ -669,6 +690,7 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
               </Button>
             )
           )}
+          {watchButton}
         </div>
       )}
 
@@ -688,16 +710,18 @@ function SlotBoard({ slot, day, past, info, only, daily, labelled }: SlotBoardPr
           ) : playedAsGroup ? (
             groupLine
           ) : (
-            <Button size="lg" block onClick={playToday} disabled={!daily}>
-              {t(PLAY_TODAY[slot])}
+            // Racing is asked after Play, on the puzzle's start card (SoloStartGate).
+            <Button size="lg" block onClick={playToday} disabled={!daily} aria-label={t(PLAY_TODAY[slot])}>
+              {t("leaderboard.play")}
             </Button>
           )}
+          {watchButton}
           {/* One Play button per puzzle: racing it is asked after Play (SoloStartGate). Solved, the
               board offers no new race (Andrew, 2026-12-02: a board is about this puzzle); Watch is its action. */}
         </div>
       )}
       <Presence>{theRace && <FriendRaceDialog puzzle={theRace.puzzle} solves={theRace.solves} letters={theRace.letters} shareRef={{ day, slot }} onClose={() => setTheRace(null)} />}</Presence>
-      <Presence>{watching && <ReplayDialog puzzle={watching.puzzle} solves={watching.solves} onClose={() => setWatching(null)} />}</Presence>
+      <Presence>{picking && <WatchPicker candidates={others} onWatch={watchSolves} onClose={() => setPicking(false)} />}</Presence>
       </div>
       )}
     </section>

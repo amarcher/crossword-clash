@@ -172,7 +172,7 @@ describe("DailyLeaderboardScreen", () => {
     await waitFor(() => expect(fetchBoard).toHaveBeenCalled());
     expect(screen.queryByText(/No results yet today/)).toBeNull();
     expect(screen.getByText("Andy")).toBeTruthy();
-    await screen.findByText("1");
+    await waitFor(() => expect(screen.getAllByRole("row")[1].textContent).toContain("1Andy"));
   });
 
   it("marks a time made without autocheck with a chip", async () => {
@@ -239,8 +239,29 @@ describe("DailyLeaderboardScreen", () => {
     renderBoard();
     await screen.findByText("Ada");
     expect(screen.queryByTestId("solved-line")).toBeNull();
-    expect(screen.getByRole("button", { name: /Play today's Mini/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Play today's Mini/ }).textContent).toBe("Play");
     expect(screen.queryByRole("button", { name: /Race friends/ })).toBeNull();
+    // No row carries a race of its own any more (Andrew, 2026-12-03).
+    expect(within(screen.getByRole("table")).queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByTestId("watch-vs-board")).toBeNull();
+  });
+
+  it("the poster: the puzzle's name, its theme as is, and its grid, with letters only once solved", async () => {
+    renderBoard();
+    await screen.findByText("Ada");
+    const poster = screen.getByTestId("board-poster");
+    expect(poster.textContent).not.toContain("Today's theme");
+    const grid = within(poster).getByTestId("poster-grid");
+    expect(grid.getAttribute("data-treatment")).toBe("flat");
+    expect(grid.querySelectorAll(".poster-letter")).toHaveLength(0);
+    cleanup();
+
+    bestTimes = { [puzzleIdentity(daily.puzzle)]: 65 };
+    renderBoard();
+    await screen.findByText("Ada");
+    const answers = daily.puzzle.cells.flat().filter((c) => c.solution !== null).map((c) => c.solution!.slice(0, 1));
+    const shown = [...screen.getByTestId("poster-grid").querySelectorAll(".poster-letter")].map((el) => el.textContent);
+    expect(shown).toEqual(answers);
   });
 
   it("keeps an unsigned finish on this device and posts it under the name signed through the shared form", async () => {
@@ -299,8 +320,10 @@ describe("DailyLeaderboardScreen", () => {
     renderBoard();
     await screen.findByText("Ada");
     expect(screen.getAllByRole("table")).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Daily Mini leaderboard");
-    expect(screen.queryByText("Daily Midi")).toBeNull();
+    // The poster names the puzzle; the eyebrow names the slot and the day.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(daily.puzzle.title);
+    expect(screen.getByText("Daily Mini · Today")).toBeTruthy();
+    expect(screen.queryByText(/Daily Midi/)).toBeNull();
     expect(fetchBoard).toHaveBeenCalledTimes(1);
     expect(fetchBoard).toHaveBeenCalledWith(todayKey(), "mini");
   });
@@ -318,26 +341,26 @@ describe("DailyLeaderboardScreen", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today's leaderboards");
     expect(screen.getByTestId("boards").className).toContain("lg:grid-cols-3");
     expect(["mini", "midi", "large"].map((s) => screen.getByTestId(`board-${s}`))).toHaveLength(3);
-    expect(screen.getByText("Daily Mini")).toBeTruthy();
-    expect(screen.getByText("Daily Midi")).toBeTruthy();
-    expect(screen.getByText("Daily Large")).toBeTruthy();
+    expect(screen.getByText("Daily Mini · Today")).toBeTruthy();
+    expect(screen.getByText("Daily Midi · Today")).toBeTruthy();
+    expect(screen.getByText("Daily Large · Today")).toBeTruthy();
     for (const slot of ["mini", "midi", "large"]) expect(fetchBoard).toHaveBeenCalledWith(todayKey(), slot);
     // The mini finish sits in the mini board only.
     expect(screen.getAllByText("Andy")).toHaveLength(1);
     expect(screen.getByTestId("board-mini").textContent).toContain("Andy");
     expect(screen.getByTestId("board-midi").textContent).not.toContain("Andy");
     expect(screen.getByTestId("board-mini").textContent).toContain("Solved in 1:30");
-    expect(screen.getByTestId("board-large").textContent).toContain("Play today's Large");
+    expect(within(screen.getByTestId("board-large")).getByRole("button", { name: "Play today's Large" }).textContent).toBe("Play");
   });
 
   it("on a wide screen a slot with nothing published shows nothing", async () => {
     wideViewport();
     dailies = { ...dailies, large: null };
     renderBoard();
-    await screen.findByText("Daily Midi");
+    await screen.findByText("Daily Midi · Today");
     expect(screen.getByTestId("boards").className).toContain("lg:grid-cols-2");
     expect(screen.queryByTestId("board-large")).toBeNull();
-    expect(screen.queryByText("Daily Large")).toBeNull();
+    expect(screen.queryByText(/Daily Large/)).toBeNull();
     expect(fetchBoard).not.toHaveBeenCalledWith(todayKey(), "large");
   });
 });
@@ -428,15 +451,16 @@ describe("past boards (?day=)", () => {
   it("the stepper walks between the first daily and today", async () => {
     renderBoard();
     await waitFor(() => expect(fetchBoard).toHaveBeenCalledWith(today, "mini"));
+    // The day is named in the poster's eyebrow; its arrows sit in the poster.
     const day = within(screen.getByTestId("board-day"));
-    expect(day.getByText("Today")).toBeTruthy();
+    expect(screen.getByText("Daily Mini · Today")).toBeTruthy();
     expect(day.getByRole("button", { name: "Next day" })).toHaveProperty("disabled", true);
 
     fireEvent.click(day.getByRole("button", { name: "Previous day" }));
     await waitFor(() => expect(fetchBoard).toHaveBeenCalledWith(shiftDay(today, -1), "mini"));
-    expect(day.queryByText("Today")).toBeNull();
-    fireEvent.click(day.getByRole("button", { name: "Next day" }));
-    await waitFor(() => expect(day.getByText("Today")).toBeTruthy());
+    expect(screen.queryByText("Daily Mini · Today")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("board-day")).getByRole("button", { name: "Next day" }));
+    await waitFor(() => expect(screen.getByText("Daily Mini · Today")).toBeTruthy());
 
     // Straight to the first day: no further back.
     cleanup();
@@ -444,7 +468,7 @@ describe("past boards (?day=)", () => {
     await waitFor(() => expect(fetchBoard).toHaveBeenCalledWith(first, "mini"));
     expect(within(screen.getByTestId("board-day")).getByRole("button", { name: "Previous day" })).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
-    await waitFor(() => expect(within(screen.getByTestId("board-day")).getByText("Today")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Daily Mini · Today")).toBeTruthy());
   });
 
   it("a day before the first daily, a day to come or a malformed one is today's board", async () => {

@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Flag, Play } from "lucide-react";
 import { PlusBadgeFor } from "../ui/PlusBadge";
 import { useEffect, useState } from "react";
 import { SETTLE_MS } from "../../hooks/useSettled";
@@ -17,22 +16,7 @@ interface BoardTableProps {
   rows: readonly RankedDailyEntry[];
   /** The viewer: their row is tinted and marked "You". */
   userId?: string | null;
-  /** Players whose recorded solve the viewer may race (race.ts); a Race button on their rows. */
-  raceable?: ReadonlySet<string>;
-  onRace?: (userId: string) => void;
-  /** Players whose recorded solve the viewer may watch: a Watch button on their rows, once the viewer has solved the puzzle. */
-  watchable?: ReadonlySet<string>;
-  onWatch?: (userId: string) => void;
 }
-
-/**
- * A row's action. Drawn as a button (a border, a shadow, a white face), never
- * as a tinted pill: beside the row's tags a pill read as one more tag, "they
- * did a race", and nobody pressed it (Andrew, 2026-11-16).
- */
-// The Race and Watch buttons arrive after the rows (who may be raced is a second read) and fade in where the row already left them room.
-const ROW_ACTION =
-  "ov-fade inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand-200 bg-surface px-2.5 font-sans text-xs font-semibold text-brand-700 shadow-card hover:bg-brand-50 active:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-500";
 
 /**
  * Whether a board's rows can be drawn: loaded, and their names' Plus badges
@@ -53,8 +37,12 @@ export function useBoardReady(rows: readonly RankedDailyEntry[] | null): boolean
   return loaded && (badges || waited);
 }
 
-/** A board's ranked rows: the dailies' boards and the bonus board draw the same table. */
-export function BoardTable({ rows, userId, raceable, onRace, watchable, onWatch }: BoardTableProps) {
+/**
+ * A board's ranked rows: rank, name, time. Races and replays are no longer
+ * offered row by row (Andrew, 2026-12-03): Play asks who to race, and
+ * "Watch you vs. the board" whose solves to watch.
+ */
+export function BoardTable({ rows, userId }: BoardTableProps) {
   const { t } = useTranslation();
   return (
     <table className="w-full text-sm">
@@ -112,26 +100,6 @@ export function BoardTable({ rows, userId, raceable, onRace, watchable, onWatch 
                       {t("autocheck.noAutocheck")}
                     </span>
                   )}
-                  {/* The row's action sits in the name column, at its far end: in the time column it took its width from every row, the viewer's own (which has none) included, and cut their name short (Andrew, 2026-11-20). */}
-                  <span className="ml-auto inline-flex shrink-0 items-center gap-2 empty:hidden">
-                    {!isMe && onRace && raceable?.has(e.userId) && (
-                      <button
-                        type="button"
-                        onClick={() => onRace(e.userId)}
-                        aria-label={t("ghostRace.raceRow", { name: e.displayName })}
-                        className={ROW_ACTION}
-                      >
-                        <Flag className="size-3.5" aria-hidden="true" />
-                        {t("ghostRace.raceButton")}
-                      </button>
-                    )}
-                    {!isMe && onWatch && watchable?.has(e.userId) && (
-                      <button type="button" onClick={() => onWatch(e.userId)} aria-label={t("ghostRace.watchRow", { name: e.displayName })} className={ROW_ACTION}>
-                        <Play className="size-3.5" aria-hidden="true" />
-                        {t("ghostRace.watchButton")}
-                      </button>
-                    )}
-                  </span>
                 </div>
               </td>
               <td className="whitespace-nowrap py-2.5 pl-2 pr-4 text-right tabular-nums">{formatDuration(e.seconds)}</td>
