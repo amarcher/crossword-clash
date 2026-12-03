@@ -1,0 +1,6 @@
+This build (1.1.6, build 80) is build 79 plus two fixes:
+
+1. Go back from a puzzle to the menu: the Crossword Clash wordmark now slides in with the menu, instead of appearing in place halfway through. Opening a puzzle, it leaves with the menu.
+2. Open a daily you haven't solved: "How do you want to play?" no longer grows when "Race a finished solve" arrives. Its place is kept from the start.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
