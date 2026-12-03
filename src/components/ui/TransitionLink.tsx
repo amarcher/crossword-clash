@@ -2,9 +2,12 @@ import { useCallback, type MouseEvent } from "react";
 import { Link, type LinkProps } from "react-router";
 import { prefetchRoute } from "../../routeModules";
 import { useTransitionNavigate } from "../../hooks/useTransitionNavigate";
+import type { TransitionDirection } from "../../lib/viewTransition";
 
 interface TransitionLinkProps extends Omit<LinkProps, "to"> {
   to: string;
+  /** The apps' slide, when the path alone can't tell (sibling tabs); else `directionTo` decides. */
+  direction?: TransitionDirection;
 }
 
 /** A click the browser would handle in this tab: left button, no modifier, no target. */
@@ -24,7 +27,7 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>, target: string | und
  * touch start) and, on a plain click, navigates inside the site cross-fade.
  * Modified clicks (new tab, etc.) and `target` links fall through to the Link.
  */
-export function TransitionLink({ to, onClick, onPointerEnter, onFocus, onTouchStart, replace, target, ...rest }: TransitionLinkProps) {
+export function TransitionLink({ to, direction, onClick, onPointerEnter, onFocus, onTouchStart, replace, state, target, ...rest }: TransitionLinkProps) {
   const go = useTransitionNavigate();
   const warm = useCallback(() => {
     prefetchRoute(to);
@@ -34,13 +37,14 @@ export function TransitionLink({ to, onClick, onPointerEnter, onFocus, onTouchSt
     onClick?.(event);
     if (event.defaultPrevented || !isPlainClick(event, target)) return;
     event.preventDefault();
-    go(to, { replace });
+    go(to, { replace, state }, direction);
   };
 
   return (
     <Link
       to={to}
       replace={replace}
+      state={state}
       target={target}
       onClick={handleClick}
       onPointerEnter={(event) => {

@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 import { TransitionLink } from "../ui";
 import { useMaybeAccount } from "../../contexts/AccountContext";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { DAILY_SLOTS, type DailySlot } from "../../lib/dailyFeed";
-import { leaderboardPath, type BoardSlot } from "../../lib/dailyLeaderboard";
+import { boardTabMove, boardTrailOf, leaderboardPath, type BoardSlot } from "../../lib/dailyLeaderboard";
 import { plusEnabled } from "../../lib/plus";
 
 const LG_QUERY = "(min-width: 64rem)";
@@ -19,6 +20,9 @@ export function BoardTabs({ active, day, slots = DAILY_SLOTS }: { active: BoardS
   const { t } = useTranslation();
   const wide = useMediaQuery(LG_QUERY);
   const account = useMaybeAccount();
+  const location = useLocation();
+  const here = location.pathname + location.search;
+  const trail = boardTrailOf(location.state);
   const bonus = plusEnabled() && !!account?.available;
   const tabs: { slot: BoardSlot; label: string; on: boolean }[] = wide
     ? [{ slot: "mini", label: t("leaderboard.tabDailies"), on: active !== "bonus" }]
@@ -27,19 +31,25 @@ export function BoardTabs({ active, day, slots = DAILY_SLOTS }: { active: BoardS
   if (tabs.length < 2) return null;
   return (
     <nav aria-label={t("leaderboard.tabs")} className="mx-auto flex w-full max-w-sm gap-1 rounded-xl bg-surface-sunken p-1 ring-1 ring-line">
-      {tabs.map((tab) => (
-        <TransitionLink
-          key={tab.slot}
-          to={leaderboardPath(tab.slot, day)}
-          replace
-          aria-current={tab.on ? "page" : undefined}
-          className={`inline-flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${
-            tab.on ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"
-          }`}
-        >
-          {tab.label}
-        </TransitionLink>
-      ))}
+      {tabs.map((tab) => {
+        const to = leaderboardPath(tab.slot, day);
+        const move = boardTabMove(trail, here, to);
+        return (
+          <TransitionLink
+            key={tab.slot}
+            to={to}
+            replace
+            direction={move.direction}
+            state={{ boardTrail: move.trail }}
+            aria-current={tab.on ? "page" : undefined}
+            className={`inline-flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${
+              tab.on ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"
+            }`}
+          >
+            {tab.label}
+          </TransitionLink>
+        );
+      })}
     </nav>
   );
 }
