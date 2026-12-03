@@ -201,6 +201,7 @@ export function HostSpectateScreen() {
         }
       />
       <CompletionModal
+        covered={replayOpen}
         open={showCompletionModal}
         totalCells={totalWhiteCells}
         totalClues={puzzle.clues.length}

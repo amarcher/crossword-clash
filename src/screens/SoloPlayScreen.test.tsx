@@ -489,6 +489,16 @@ describe("a solved puzzle stays solved", () => {
     await waitFor(() => expect(filledCount()).toBe(0));
   };
 
+  it("says it is solved only once the finish screen closes, so nothing moves behind it", async () => {
+    // Andrew, 2026-12-02: the notice arrived with the finish screen and pushed the board down behind it.
+    await renderSolo();
+    await solve();
+    expect(await screen.findByRole("dialog", { name: "Puzzle complete" })).toBeTruthy();
+    expect(screen.queryByTestId("solved-strip")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(await screen.findByTestId("solved-strip")).toBeTruthy();
+  });
+
   it("reopens on its filled grid, says so, and the visit is not a finish", async () => {
     // Andrew, 2026-11-10: a solved puzzle opened empty again, which read as "not solved yet".
     await renderSolo();

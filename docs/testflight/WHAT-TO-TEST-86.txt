@@ -1,0 +1,6 @@
+This build (1.1.6, build 86) is build 85 plus two fixes at a puzzle's finish:
+
+1. The "You solved this" bar no longer appears (and pushes the board down) behind the finish screen as it opens. It arrives after you close the finish screen.
+2. Open "Watch: You vs. friends" from the finish screen: the finish screen's edges no longer show around the race. It comes back when you close the race.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.

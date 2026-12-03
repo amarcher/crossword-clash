@@ -169,6 +169,7 @@ export function RoomResultScreen({ puzzle }: { puzzle: Puzzle }) {
       />
       {room && (
         <CompletionModal
+          covered={replayOpen}
           open={shareOpen}
           totalCells={totalCells}
           totalClues={puzzle.clues.length}

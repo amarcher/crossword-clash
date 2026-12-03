@@ -562,6 +562,7 @@ export function MultiplayerPlayScreen() {
         }
       />
       <CompletionModal
+        covered={replayOpen}
         open={showCompletionModal}
         totalCells={totalWhiteCells}
         totalClues={puzzle.clues.length}
