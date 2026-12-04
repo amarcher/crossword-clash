@@ -1,0 +1,5 @@
+This build (1.1.6, build 92) is build 91 plus one fix.
+
+1. On any leaderboard, tap the gold Plus seal beside a player's name, the last row's included: the "Crossword Clash Plus member" note now opens in full, above the row when there's no room below, instead of being cut off by the board's card. Without Plus, its "Get Plus" link opens the Plus sheet.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
