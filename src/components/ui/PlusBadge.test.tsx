@@ -64,6 +64,22 @@ describe("PlusBadge", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("opens outside a clipping card, and a tap inside it does not close it", async () => {
+    render(
+      <div data-testid="card" className="overflow-hidden">
+        <PlusBadgeFor userId={ADA} />
+      </div>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Crossword Clash Plus member" }));
+    const popover = screen.getByRole("dialog", { name: "Crossword Clash Plus member" });
+    expect(screen.getByTestId("card").contains(popover)).toBe(false);
+    expect(popover.className).toContain("fixed");
+    fireEvent.pointerDown(popover);
+    expect(screen.getByRole("dialog", { name: "Crossword Clash Plus member" })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("offers nothing more to a viewer who has Plus", async () => {
     account.value = { available: true, plusReady: true, plus: true, openPaywall: vi.fn() };
     render(<PlusBadgeFor userId={ADA} />);
