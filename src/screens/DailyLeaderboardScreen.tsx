@@ -299,7 +299,9 @@ export function DailyLeaderboardScreen() {
           </>
         )}
 
-        <div data-testid="boards" className={`grid items-start gap-4 ${layout.grid}`}>
+        {/* Columns as tall as the tallest, so each board's actions sit at its foot on one line
+            (Andrew, 2026-12-04); the boards keep their own height and the gap is the page. */}
+        <div data-testid="boards" className={`grid items-stretch gap-4 ${layout.grid}`}>
           {slots.map((slot) => (
             // Keyed by what the board shows, so a new day or filter starts from that board's last answer, or its loading state.
             <SlotBoard
@@ -581,7 +583,7 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
   const boardReady = useBoardReady(rows);
   const boardSettled = boardReady || !supabase;
   return (
-    <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="grid min-w-0 gap-4">
+    <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="flex min-w-0 flex-col gap-4">
       <BoardPoster
         heading={labelled ? "h2" : "h1"}
         // Side by side the page heading names the day, and a narrow card has room for the slot alone.
@@ -624,7 +626,8 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
       {/* What sits under the board arrives with its rows: under the loading
           panel it moved when the table replaced it (Andrew, 2026-12-02). */}
       {boardSettled && (
-      <div className="ov-after grid gap-4">
+      // mt-auto: side by side, everything under the board drops to the column's foot.
+      <div className="ov-after mt-auto grid gap-4">
       {/* Before the viewer has solved it: pick whose solves to watch, as colour only (Andrew, 2026-12-03: "Watch solves", not a race bound to two friends). */}
       {!canWatch && canPickSolves && (
         <Button size="lg" variant="secondary" block onClick={guest ? signInToWatch : () => setPicking(true)} data-testid="watch-solves">
