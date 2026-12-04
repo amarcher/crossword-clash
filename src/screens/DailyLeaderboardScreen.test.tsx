@@ -341,9 +341,9 @@ describe("DailyLeaderboardScreen", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today's leaderboards");
     expect(screen.getByTestId("boards").className).toContain("lg:grid-cols-3");
     expect(["mini", "midi", "large"].map((s) => screen.getByTestId(`board-${s}`))).toHaveLength(3);
-    expect(screen.getByText("Daily Mini · Today")).toBeTruthy();
-    expect(screen.getByText("Daily Midi · Today")).toBeTruthy();
-    expect(screen.getByText("Daily Large · Today")).toBeTruthy();
+    expect(screen.getByText("Daily Mini")).toBeTruthy();
+    expect(screen.getByText("Daily Midi")).toBeTruthy();
+    expect(screen.getByText("Daily Large")).toBeTruthy();
     for (const slot of ["mini", "midi", "large"]) expect(fetchBoard).toHaveBeenCalledWith(todayKey(), slot);
     // The mini finish sits in the mini board only.
     expect(screen.getAllByText("Andy")).toHaveLength(1);
@@ -357,7 +357,7 @@ describe("DailyLeaderboardScreen", () => {
     wideViewport();
     dailies = { ...dailies, large: null };
     renderBoard();
-    await screen.findByText("Daily Midi · Today");
+    await screen.findByText("Daily Midi");
     expect(screen.getByTestId("boards").className).toContain("lg:grid-cols-2");
     expect(screen.queryByTestId("board-large")).toBeNull();
     expect(screen.queryByText(/Daily Large/)).toBeNull();

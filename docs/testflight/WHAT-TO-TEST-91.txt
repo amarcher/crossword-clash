@@ -1,0 +1,5 @@
+This build (1.1.6, build 91) is the App Store candidate: build 90 plus one fix.
+
+1. On an iPad in landscape or on a Mac, the three leaderboards side by side: each card's puzzle name now sits beside its grid instead of running into it.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.

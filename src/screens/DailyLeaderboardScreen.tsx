@@ -584,11 +584,13 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
     <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="grid min-w-0 gap-4">
       <BoardPoster
         heading={labelled ? "h2" : "h1"}
-        eyebrow={`${t(SLOT_LABEL[slot])} · ${when}`}
+        // Side by side the page heading names the day, and a narrow card has room for the slot alone.
+        eyebrow={labelled ? t(SLOT_LABEL[slot]) : `${t(SLOT_LABEL[slot])} · ${when}`}
         title={daily === null && !past ? t(TITLE[slot]) : title}
         theme={theme}
         art={squares && <PosterGrid squares={squares} />}
         fade={false}
+        compact={labelled}
         stepper={stepper}
       />
       {underPoster}

@@ -31,7 +31,6 @@ CROSSWORD CLASH PLUS (optional subscription)
 • The full daily archive: play every past daily
 • The Daily Plus: an extra 11×11 puzzle every day
 • Full stats: trends, ranks and head-to-heads with friends
-• Race anyone's solve from the leaderboard, or watch the replay
 • Repair a broken streak the day after you miss
 • An AI game-show host on the TV view, covered for the whole room when any player has Plus
 • The construction studio: build your own crossword with a word-fill engine and AI help for clues and titles, then publish it for everyone
