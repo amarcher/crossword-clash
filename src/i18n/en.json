@@ -387,6 +387,7 @@
     "play": "Play",
     "watchVsBoard": "Watch you vs. the board",
     "watchSolves": "Watch solves",
+    "watchShort": "Watch",
     "watchSolvesBody": "Pick up to {{count}}. Their squares fill in colour only, so nothing is given away before you solve it.",
     "watchPickerTitle": "Watch you vs. the board",
     "watchPickerBody": "Pick up to {{count}}. Their solves play beside yours on one clock.",

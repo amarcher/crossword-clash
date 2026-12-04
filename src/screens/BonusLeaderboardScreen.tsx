@@ -303,13 +303,6 @@ export function BonusLeaderboardScreen() {
         {(boardReady || !supabase || (cards !== null && !card)) && (
         <div className="ov-after grid gap-4">
 
-        {/* Before the viewer has solved it: pick whose solves to watch, as squares only (free, as on a daily). */}
-        {card && !solved && others.length > 0 && (
-          <Button size="lg" variant="secondary" block onClick={() => setPicking(true)} data-testid="watch-solves">
-            <PlayCircle className="size-4.5" aria-hidden="true" />
-            {t("leaderboard.watchSolves")}
-          </Button>
-        )}
 
         {pending && !boardPostsHere() && (
           <p data-testid="board-not-posted" className="text-center text-xs text-muted">
@@ -345,7 +338,27 @@ export function BonusLeaderboardScreen() {
         {/* The board's one action, pinned to the bottom on a phone (Andrew, 2026-12-03): Play before
             it is solved; once solved, whose solves to watch beside yours (its letters are Plus's,
             so without Plus it opens the pitch). */}
-        <PinnedAction pin>
+        {/* Before the viewer has solved it, Watch solves (squares only, free as on a daily) shares the pinned row, left of Play (2026-12-04). */}
+        <PinnedAction
+          pin
+          secondary={
+            card && !solved && others.length > 0
+              ? (short, block) => (
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    block={block}
+                    onClick={() => setPicking(true)}
+                    data-testid="watch-solves"
+                    aria-label={short ? t("leaderboard.watchSolves") : undefined}
+                  >
+                    <PlayCircle className="size-4.5" aria-hidden="true" />
+                    {t(short ? "leaderboard.watchShort" : "leaderboard.watchSolves")}
+                  </Button>
+                )
+              : undefined
+          }
+        >
           {card && !solved && account?.plusReady && (
             <Button size="lg" block onClick={() => void play()} disabled={busy} aria-busy={busy || undefined}>
               {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !plus && <Lock className="size-4" aria-hidden="true" />}
