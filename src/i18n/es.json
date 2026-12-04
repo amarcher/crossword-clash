@@ -387,6 +387,7 @@
     "play": "Jugar",
     "watchVsBoard": "Mírate contra la tabla",
     "watchSolves": "Ver resoluciones",
+    "watchShort": "Ver",
     "watchSolvesBody": "Elige hasta {{count}}. Sus casillas se llenan solo de color, así no se revela nada antes de que lo resuelvas.",
     "watchPickerTitle": "Mírate contra la tabla",
     "watchPickerBody": "Elige hasta {{count}}. Sus resoluciones se ven junto a la tuya, con un mismo reloj.",

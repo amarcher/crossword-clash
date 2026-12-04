@@ -1,0 +1,7 @@
+This build (1.1.7, build 93) is the first after 1.1.6 went live. It changes where the leaderboard buttons sit.
+
+1. On a phone, open a daily leaderboard you haven't solved yet: Watch solves now sits beside Play in the bar pinned to the bottom of the screen. On a narrow phone, or in Spanish, it shortens to "Watch" (or "Ver") so neither label wraps and Play stays the bigger button.
+2. On an iPad in landscape or on a Mac, the three boards side by side: Watch solves and Play now line up across the columns, whatever the boards' lengths.
+3. Tap the gold Plus seal beside a player's name, on the last row too: its note opens in full instead of being cut off (also in build 92).
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.

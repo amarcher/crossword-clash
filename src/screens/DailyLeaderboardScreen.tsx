@@ -299,7 +299,9 @@ export function DailyLeaderboardScreen() {
           </>
         )}
 
-        <div data-testid="boards" className={`grid items-start gap-4 ${layout.grid}`}>
+        {/* Columns as tall as the tallest, so each board's actions sit at its foot on one line
+            (Andrew, 2026-12-04); the boards keep their own height and the gap is the page. */}
+        <div data-testid="boards" className={`grid items-stretch gap-4 ${layout.grid}`}>
           {slots.map((slot) => (
             // Keyed by what the board shows, so a new day or filter starts from that board's last answer, or its loading state.
             <SlotBoard
@@ -577,11 +579,27 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
       {t("leaderboard.watchVsBoard")}
     </Button>
   );
+  // Before it is solved: whose solves to watch, as colour only. `short` is the pinned row's
+  // fallback label when the full one does not fit beside Play; its name stays the full one.
+  const pickSolves = !canWatch && canPickSolves;
+  const watchSolvesButton = (short: boolean, block: boolean) => (
+    <Button
+      size="lg"
+      variant="secondary"
+      block={block}
+      onClick={guest ? signInToWatch : () => setPicking(true)}
+      data-testid="watch-solves"
+      aria-label={short ? t("leaderboard.watchSolves") : undefined}
+    >
+      <PlayCircle className="size-4.5" aria-hidden="true" />
+      {t(short ? "leaderboard.watchShort" : "leaderboard.watchSolves")}
+    </Button>
+  );
 
   const boardReady = useBoardReady(rows);
   const boardSettled = boardReady || !supabase;
   return (
-    <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="grid min-w-0 gap-4">
+    <section data-testid={`board-${slot}`} aria-label={t(TITLE[slot])} className="flex min-w-0 flex-col gap-4">
       <BoardPoster
         heading={labelled ? "h2" : "h1"}
         // Side by side the page heading names the day, and a narrow card has room for the slot alone.
@@ -624,14 +642,11 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
       {/* What sits under the board arrives with its rows: under the loading
           panel it moved when the table replaced it (Andrew, 2026-12-02). */}
       {boardSettled && (
-      <div className="ov-after grid gap-4">
-      {/* Before the viewer has solved it: pick whose solves to watch, as colour only (Andrew, 2026-12-03: "Watch solves", not a race bound to two friends). */}
-      {!canWatch && canPickSolves && (
-        <Button size="lg" variant="secondary" block onClick={guest ? signInToWatch : () => setPicking(true)} data-testid="watch-solves">
-          <PlayCircle className="size-4.5" aria-hidden="true" />
-          {t("leaderboard.watchSolves")}
-        </Button>
-      )}
+      // mt-auto: side by side, everything under the board drops to the column's foot.
+      <div className="ov-after mt-auto grid gap-4">
+      {/* Before the viewer has solved it: pick whose solves to watch, as colour only (Andrew, 2026-12-03: "Watch solves", not a race bound to two friends).
+          Side by side it sits over Play; on a phone it joins Play in the pinned bar (below). */}
+      {pickSolves && labelled && watchSolvesButton(false, true)}
 
       {pending && !postsHere && (
         <p data-testid="board-not-posted" className="text-center text-xs text-muted">
@@ -664,7 +679,7 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
           ) : playedAsGroup ? (
             groupLine
           ) : null}
-          <PinnedAction pin={!labelled}>
+          <PinnedAction pin={!labelled} secondary={pickSolves && !labelled ? watchSolvesButton : undefined}>
             {!solved && !playedAsGroup && info && (
               <Button size="lg" variant="secondary" block onClick={() => navigate(`/archive?day=${day}`)}>
                 {t("leaderboard.playThatDay")}
@@ -691,8 +706,9 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
           ) : playedAsGroup ? (
             groupLine
           ) : null}
-          {/* On a phone the board's one action is pinned to the bottom of the screen (Andrew, 2026-12-03). */}
-          <PinnedAction pin={!labelled}>
+          {/* On a phone the board's one action is pinned to the bottom of the screen (Andrew, 2026-12-03),
+              with Watch solves beside it in the same row (2026-12-04). */}
+          <PinnedAction pin={!labelled} secondary={pickSolves && !labelled ? watchSolvesButton : undefined}>
             {!solved && !playedAsGroup && (
               // Racing is asked after Play, on the puzzle's start card (SoloStartGate: Race anyone?).
               <Button size="lg" block onClick={playToday} disabled={!daily} aria-label={t(PLAY_TODAY[slot])}>
