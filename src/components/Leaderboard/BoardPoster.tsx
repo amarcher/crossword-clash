@@ -19,6 +19,8 @@ interface BoardPosterProps {
   stepper?: { onPrevious: () => void; onNext: () => void; previousDisabled: boolean; nextDisabled: boolean };
   /** The text column fades into the picture: for art that runs under it (the Daily Plus drawing), not a grid beside it. */
   fade?: boolean;
+  /** A narrow card (a board beside others): a smaller grid and title. */
+  compact?: boolean;
 }
 
 /**
@@ -28,22 +30,25 @@ interface BoardPosterProps {
  * two-line title and the separate day row. Every day and slot looks
  * different with no new art to approve.
  */
-export function BoardPoster({ heading: Heading, eyebrow, title, theme, tone = "daily", art, stepper, fade = true }: BoardPosterProps) {
+export function BoardPoster({ heading: Heading, eyebrow, title, theme, tone = "daily", art, stepper, fade = true, compact = false }: BoardPosterProps) {
   const { t } = useTranslation();
   const plus = tone === "plus";
   return (
     <section
       data-testid="board-poster"
+      // The grid's width; beside it the text takes exactly what is left (build 90: a fixed 58% ran the
+      // title into the grid on the side-by-side boards of an iPad, a Mac or a desktop).
+      style={{ "--poster-grid": compact ? "7rem" : "9rem" } as React.CSSProperties}
       className={`ov-open relative isolate min-h-48 overflow-hidden rounded-3xl bg-surface shadow-card ring-1 ${plus ? "ring-gold-100" : "ring-line"}`}
     >
       {art}
-      <div className={`relative z-10 flex min-h-48 w-[58%] flex-col gap-1.5 p-4 pr-6 ${fade ? "bg-gradient-to-r from-surface from-85% to-transparent" : ""}`}>
+      <div className={`relative z-10 flex min-h-48 flex-col gap-1.5 p-4 ${fade ? "w-[58%] pr-6" : "w-[calc(100%-var(--poster-grid)-1.5rem)] pr-3"} ${fade ? "bg-gradient-to-r from-surface from-85% to-transparent" : ""}`}>
         <p aria-live="polite" className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] ${plus ? "text-gold-700" : "text-brand-700"}`}>
           {plus && <PlusBadge interactive={false} size="1.1em" />}
           <span className="truncate">{eyebrow}</span>
         </p>
         {title ? (
-          <Heading className="line-clamp-3 font-display text-2xl font-extrabold leading-[1.08] tracking-tight text-ink text-balance">{title}</Heading>
+          <Heading className={`line-clamp-3 font-display ${compact ? "text-xl" : "text-2xl"} font-extrabold leading-[1.08] tracking-tight text-ink text-balance`}>{title}</Heading>
         ) : (
           <span role="presentation" className="mt-1 h-7 w-4/5 rounded-lg bg-surface-sunken" />
         )}

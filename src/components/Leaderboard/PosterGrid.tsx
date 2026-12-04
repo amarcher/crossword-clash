@@ -53,7 +53,7 @@ export function PosterGrid({ squares }: { squares: PosterSquare[][] }) {
     <div
       aria-hidden="true"
       data-testid="poster-grid"
-      className="poster-grid pointer-events-none absolute right-4 top-1/2 grid w-36 -translate-y-1/2 gap-px rounded-[3px] bg-ink p-px ring-1 ring-ink"
+      className="poster-grid pointer-events-none absolute right-4 top-1/2 grid w-[var(--poster-grid,9rem)] -translate-y-1/2 gap-px rounded-[3px] bg-ink p-px ring-1 ring-ink"
       style={style}
     >
       {squares.flatMap((row, r) =>

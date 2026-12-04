@@ -1,3 +1,9 @@
+New leaderboards. Each one opens on the puzzle itself: its name, its theme and its grid, with the answers filled in once you've solved it. The Daily Plus shows that day's drawing. Play sits at the bottom of the screen, and switching between the Mini, Midi, Large and Daily Plus keeps your place.
+
+Race anyone? Tap Play and pick up to three finished solves to race, with your friends ticked first. Or just solve it.
+
+Watch solves. Before you've solved a puzzle, watch others race through it as coloured squares, with no answers given away. Once you've solved it, watch yourself against the board: your letters as you typed them, everyone else's squares marked in their colour.
+
 Smoother everywhere: screens slide in, dialogs and menus open and close gently, and nothing jumps around as it loads.
 
 Better on Mac and iPad: the menu's four puzzles line up, and every finish holds the board still.

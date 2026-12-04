@@ -60,9 +60,9 @@ export async function captureScenes(url, dev, raw) {
       const p = feed(RACE_DAY, "midi");
       await s.go(`/daily/${RACE_DAY}/midi`, 3000);
       await s.tap(s.page.getByRole("button", { name: "Play", exact: true }));
-      await s.tap(s.page.getByTestId("start-ask-race"));
-      await s.page.waitForTimeout(800);
-      for (const name of ["maya", "theo", "priya"]) await s.tap(s.page.getByRole("checkbox", { name: new RegExp(name) }));
+      // Race anyone? (build 88): the three friends start ticked.
+      await s.page.getByTestId("start-race").waitFor();
+      await s.page.waitForTimeout(500);
       await s.tap(s.page.getByRole("button", { name: "Race 3 solves" }));
       await s.page.waitForTimeout(1500);
       const white = [...p.grid.keys()].filter((i) => p.grid[i] !== ".");
@@ -85,7 +85,10 @@ export async function captureScenes(url, dev, raw) {
     }],
     ["race", async (s) => {
       await s.go(`/daily/leaderboard/midi?day=${RACE_DAY}`);
-      await s.tap(s.page.getByTestId("the-race").last());
+      // The board's watch button (build 88: "Watch you vs. the board" once solved, else "Watch solves")
+      // opens the picker with the friends ticked.
+      await s.tap(s.page.locator('[data-testid="watch-vs-board"], [data-testid="watch-solves"]').last());
+      await s.tap(s.page.getByRole("button", { name: /^Watch \d solves?$/ }));
       await s.page.waitForTimeout(800);
       await s.page.getByRole("slider", { name: "Race clock" }).fill("165000");
       await s.page.waitForTimeout(300);

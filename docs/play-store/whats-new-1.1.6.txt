@@ -1,0 +1,7 @@
+New leaderboards: each opens on the puzzle's name, theme and grid, filled in once you've solved it, with Play at the bottom.
+
+Race anyone? Tap Play and pick up to three finished solves to race, friends first.
+
+Watch solves: see others race through a puzzle as coloured squares, or once solved, your letters against the board.
+
+Smoother screens, dialogs and menus throughout.
