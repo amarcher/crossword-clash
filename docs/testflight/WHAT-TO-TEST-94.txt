@@ -1,0 +1,7 @@
+This build (1.1.7, build 94) is build 93 plus one fix.
+
+1. Tap Play on a daily you haven't solved, with friends who haven't solved it either: on the "Race anyone?" card, a long "Live race with friends" line (several friends' names) now ends in "…" instead of making the card scroll sideways.
+
+Still worth a look from build 93: Watch solves beside Play in the pinned bar on a phone, and the boards' buttons lined up side by side on an iPad or a Mac.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
