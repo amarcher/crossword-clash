@@ -172,7 +172,7 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
             <p className="truncate text-xs font-bold tracking-[0.08em] text-brand-700 uppercase">{title}</p>
             <h1 id="solo-start-title" className="mt-1.5 font-display text-3xl leading-tight font-extrabold text-ink">{t("soloStart.raceAnyone")}</h1>
             <p className="mt-2 text-[15px] leading-snug text-muted">{t("soloStart.raceAnyoneBody", { max: MAX_GHOSTS })}</p>
-            <div className="mt-4 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto">
+            <div className="mt-4 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto">
               <div className="overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
                 {[
                   { label: t("soloStart.friendsGroup"), list: friends },
@@ -210,7 +210,7 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
               )}
             </div>
             {failed && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{t("ghostRace.failed")}</p>}
-            <div className="mt-4 grid gap-2">
+            <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
               <Button size="lg" onClick={() => (picked.length > 0 ? void confirm() : setStep("count"))} disabled={busy} aria-busy={busy || undefined}>
                 {busy && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                 {picked.length > 0 ? t("soloStart.race", { count: picked.length }) : t("soloStart.solveIt")}
@@ -259,7 +259,7 @@ export function SoloStartGate({ title, detail, race, live, answered, onStart, on
             )}
             {/* The numeral says it; the sentence is for a screen reader. */}
             <p className="sr-only" role="status">{step ? t("soloStart.starting", { count: Math.max(1, left) }) : t("soloStart.gettingReady")}</p>
-            <div className="mt-6 grid gap-3">
+            <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
               {step && <Button size="lg" onClick={onStart}>{t("soloStart.startNow")}</Button>}
               <Button variant="secondary" size="lg" onClick={onBack}>{t("soloStart.back")}</Button>
             </div>
