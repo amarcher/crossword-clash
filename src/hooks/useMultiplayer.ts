@@ -77,6 +77,15 @@ interface UseMultiplayerOptions {
    * Omitted by a spectator, who has no row and never tracks.
    */
   displayName?: string;
+  /**
+   * This client only watches (the TV view): it has no player row of its own.
+   * Its account may still be a PLAYER's — the usual TV game is hosted on a
+   * laptop and played on a phone signed in to the same account — so a
+   * spectator never treats a message carrying its user id as its own echo
+   * and never tracks itself into presence as that player. (2026-12-05: the
+   * TV dropped every letter Andrew typed on his phone.)
+   */
+  spectator?: boolean;
   onCellClaimed?: (row: number, col: number, letter: string, playerId: string) => void;
   onWrongLetter?: (
     row: number,
@@ -165,6 +174,7 @@ export function useMultiplayer({
   playerCells,
   totalWhiteCells,
   displayName,
+  spectator = false,
   onCellClaimed,
   onWrongLetter,
 }: UseMultiplayerOptions): UseMultiplayerReturn {
@@ -256,7 +266,7 @@ export function useMultiplayer({
   // reconnect, and the server has forgotten us by then, so the subscribe
   // handler re-sends `trackedRef` each time rather than tracking once.
   const trackSelf = useCallback((rows: Player[]) => {
-    if (trackedRef.current || !userId) return;
+    if (spectator || trackedRef.current || !userId) return;
     const self = rows.find((p) => p.userId === userId);
     if (!self) return;
     const typed = displayNameRef.current?.trim() ? displayNameRef.current : self.displayName;
@@ -268,7 +278,7 @@ export function useMultiplayer({
     } satisfies TrackedPresence;
     trackedRef.current = payload;
     void channelRef.current?.track(payload);
-  }, [userId]);
+  }, [userId, spectator]);
 
   // Hydrate state from DB — returns fetched state for callers
   const hydrate = useCallback(async () => {
@@ -362,8 +372,8 @@ export function useMultiplayer({
     channelRef.current = channel;
 
     channel.on("broadcast", { event: "cell_claimed" }, ({ payload }) => {
-      // Ignore our own echoes
-      if (payload.playerId === userId) return;
+      // Ignore our own echoes (a spectator has none: its account's letters come from another device)
+      if (!spectator && payload.playerId === userId) return;
       dispatch({
         type: "REMOTE_CELL_CLAIM",
         row: payload.row,
@@ -375,7 +385,7 @@ export function useMultiplayer({
     });
 
     channel.on("broadcast", { event: "wrong_letter" }, ({ payload }) => {
-      if (payload.playerId === userId) return;
+      if (!spectator && payload.playerId === userId) return;
       onWrongLetterRef.current?.(
         payload.row,
         payload.col,
@@ -450,7 +460,7 @@ export function useMultiplayer({
     // carries the whole list, so a missed one (or a late join) heals on the
     // next letter; nothing is ever erased in a room, so the longer list wins.
     channel.on("broadcast", { event: "race_progress" }, ({ payload }) => {
-      setRaceProgress((prev) => mergeRaceProgress(prev, payload?.playerId, payload?.cells, userId));
+      setRaceProgress((prev) => mergeRaceProgress(prev, payload?.playerId, payload?.cells, spectator ? "" : userId));
     });
 
     channel.on("broadcast", { event: "room_closed" }, () => {
@@ -481,7 +491,7 @@ export function useMultiplayer({
       channel.unsubscribe();
       channelRef.current = null;
     };
-  }, [gameId, userId, dispatch, hydrate, setGameStatus, refreshRoster]);
+  }, [gameId, userId, spectator, dispatch, hydrate, setGameStatus, refreshRoster]);
 
   // A room that ended (the host closed it, "Back to menu", a fresh race from
   // the picker) sets the id to null, which the effect above skips, so the
