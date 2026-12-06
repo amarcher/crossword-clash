@@ -1,0 +1,6 @@
+This build (1.1.7, build 95) adds a way into the puzzle builder from Community puzzles.
+
+1. On a phone, open Community puzzles: under the title there's a "Make your own crossword" row. Tap it: with Plus it opens the studio, without Plus the Plus sheet (sign in first if you're signed out).
+2. On an iPad in landscape or on a Mac, the same place shows a card with an animation of the studio building a birthday crossword, beside five steps that light up as each one plays. It should pause when you scroll it away and rest on the finished puzzle if Reduce Motion is on.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
