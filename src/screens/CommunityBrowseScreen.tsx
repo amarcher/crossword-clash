@@ -6,10 +6,9 @@ import { useTranslation } from "react-i18next";
 import { EyeOff, Search, Users } from "lucide-react";
 import { PageShell, pageColumnClass } from "../components/PageShell";
 import { CommunityList } from "../components/CommunityList";
-import { Button, Select, TransitionLink } from "../components/ui";
-import { PlusNudge } from "../components/Plus/PlusNudge";
+import { Button, Select } from "../components/ui";
+import { MakeYourOwn } from "../components/Community";
 import { useMaybeAccount } from "../contexts/AccountContext";
-import { plusEnabled } from "../lib/plus";
 import { useGame } from "../contexts/GameContext";
 import { useBestTimes } from "../hooks/useSolveHistory";
 import { useHiddenAuthors } from "../hooks/useHiddenAuthors";
@@ -55,11 +54,10 @@ export function CommunityBrowseScreen() {
   const { username } = useParams<{ username?: string }>();
   const [params, setParams] = useSearchParams();
   const { handleSoloPuzzleLoaded, setSoloTheme, setUrlPuzzle } = useGame();
-  // "Make your own" is a studio link for a subscriber and the Plus pitch for everyone else (PlusNudge decides the rest).
+  // The make-your-own card's action depends on the account's Plus status, so the page waits for it.
   const account = useMaybeAccount();
   const accountSettled = useSettled(accountKnown(account));
   const [barSentinel, barLifted] = useScrolledUnder();
-  const pitchPlus = plusEnabled() && !!account?.available && account.ready && !account.plus;
   const uiLang: CommunityLang = i18n.language?.startsWith("es") ? "es" : "en";
 
   const filters = useMemo<BrowseFilters>(() => {
@@ -341,14 +339,9 @@ export function CommunityBrowseScreen() {
             {t("community.hideAuthor", { author: username })}
           </button>
         )}
-        {!username && pitchPlus && (
-          <PlusNudge className="mt-4" title={t("community.plusNudgeTitle")} body={t("community.plusNudgeBody")} placement="community" feature="studio" returnTo="/puzzles" />
-        )}
-        {!username && !pitchPlus && (
-          <TransitionLink to="/studio" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline decoration-brand-200 underline-offset-4 hover:decoration-brand-500">
-            {t("community.makeYourOwn")}
-          </TransitionLink>
-        )}
+        {/* Making one, for everyone (Andrew, 2026-12-05): the studio at work beside its steps on a
+            wide screen, one row on a phone. Not in the TV's picker, which is choosing a puzzle to host. */}
+        {!username && !tv && <MakeYourOwn className="mt-5" />}
       </div>
     </PageShell>
   );

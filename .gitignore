@@ -45,3 +45,7 @@ engine/target/
 **/token*.json
 **/*token*.txt
 __pycache__/
+
+# The studio animation's generated fonts and player preview (scripts/studio-demo/build.mjs)
+scripts/studio-demo/fonts/
+scripts/studio-demo/studio-demo-player.json

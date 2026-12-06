@@ -1,0 +1,116 @@
+{
+  "model": "claude-sonnet-5-5",
+  "context": "Theme: A birthday\nTheme entries: CANDLES, PRESENT",
+  "options": {
+    "1A ADS": [
+      "Commercial breaks fill them",
+      "Super Bowl spots, e.g.",
+      "Billboard messages"
+    ],
+    "1D ACE": [
+      "Tennis serve that can't be returned",
+      "Top card in a suit, often",
+      "Pro at the top of the game"
+    ],
+    "2D DAM": [
+      "Beaver's construction project",
+      "Hoover, for one",
+      "Barrier across a river"
+    ],
+    "3D SNIPPET": [
+      "Short clip of a song or story",
+      "Tiny bit of text to quote",
+      "Little excerpt"
+    ],
+    "4A FLU": [
+      "Winter bug that brings fever",
+      "Reason to stay home and sip soup",
+      "Shot target in the fall"
+    ],
+    "4D FLANNEL": [
+      "Soft cotton pajama fabric",
+      "Cozy plaid shirt material",
+      "Washcloth material, often"
+    ],
+    "5D LET": [
+      "Allow",
+      "Tennis net call",
+      "Rent out"
+    ],
+    "6D USE": [
+      "Put to work",
+      "Utilize",
+      "Handy purpose"
+    ],
+    "7A CANDLES": [
+      "They're blown out after a wish",
+      "Cake toppers that get lit",
+      "Flickering birthday cake adornments"
+    ],
+    "8D DRIES": [
+      "Becomes no longer wet",
+      "Hangs on the line, say",
+      "Towels do this after a bath"
+    ],
+    "9A EMIRATE": [
+      "Land ruled by a sheikh",
+      "Dubai's kind of realm",
+      "Part of the UAE, e.g."
+    ],
+    "10A PIN": [
+      "Bowling target",
+      "Lapel accessory",
+      "Secret code for an ATM"
+    ],
+    "11A APPENDS": [
+      "Tacks on at the end",
+      "Adds to the back of a document",
+      "Attaches, as a postscript"
+    ],
+    "11D APT": [
+      "Fitting",
+      "Likely, as a word",
+      "Just right for the occasion"
+    ],
+    "12D PRO": [
+      "Expert",
+      "Not an amateur",
+      "Seasoned golfer, maybe"
+    ],
+    "13D DNA": [
+      "Double helix molecule",
+      "Genetic code carrier",
+      "Evidence in a crime lab"
+    ],
+    "14D STY": [
+      "Pig's pad",
+      "Messy place for hogs",
+      "Farm pen for oinkers"
+    ],
+    "15A PRESENT": [
+      "Gift wrapped for a party",
+      "Something to unwrap on your big day",
+      "Here and now"
+    ],
+    "16A TOT": [
+      "Little kid",
+      "Toddler",
+      "Small child at play"
+    ],
+    "17A LAY": [
+      "Not clergy, as a person",
+      "Put down, as a bet",
+      "Hen's output action"
+    ]
+  },
+  "titles": [
+    "Make a Wish",
+    "Blowing Out the Years",
+    "Another Trip Around the Sun",
+    "Cake Day Countdown"
+  ],
+  "usage": {
+    "input": 1869,
+    "output": 882
+  }
+}

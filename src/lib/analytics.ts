@@ -108,6 +108,8 @@ export type AnalyticsEvent =
   | "puzzle_reported"
   /** A player hid an author's puzzles on this device. */
   | "author_hidden"
+  /** "Make your own crossword" tapped on the community page. Params `placement` (community-card | community-row), `plus` (true: straight to the studio; false: the Plus sheet). */
+  | "make_your_own"
   /** The apps' "update available" banner was shown. Param `version` (the store's version name, or Play's version code). */
   | "app_update_shown"
   /** The player tapped Update on that banner. Param `version`. */
