@@ -876,7 +876,6 @@
   "community": {
     "title": "Community puzzles",
     "subtitle": "Crosswords made by players in the studio. Play them, race them, and report anything that doesn't belong.",
-    "makeYourOwn": "Make your own",
     "searchLabel": "Search puzzles",
     "searchPlaceholder": "Search titles, notes or @author",
     "sizeAll": "All sizes",
@@ -973,8 +972,18 @@
     "cancel": "Cancel",
     "close": "Close",
     "done": "Done",
-    "plusNudgeTitle": "Want to make your own?",
-    "plusNudgeBody": "The studio and its AI clue drafts come with Plus."
+    "makeTitle": "Make your own crossword",
+    "makeBody": "About your people: a birthday, an inside joke, game night.",
+    "makeStep1": "Type the words that matter",
+    "makeStep2": "Lay out the grid around them",
+    "makeStep3": "Tap Fill: the rest fills itself",
+    "makeStep4": "Pick from AI clue options",
+    "makeStep5": "Name it and publish",
+    "makeCta": "Build a crossword",
+    "makeNote": "Part of Plus",
+    "makeNoteFree": "Part of Plus · first month free",
+    "makeRowSubtitle": "Your words, then Fill",
+    "makeDemoLabel": "The studio building a birthday crossword: two theme words typed, the grid laid out and filled, then a clue picked from the AI's options."
   },
   "haptics": {
     "label": "Vibrate on a wrong letter",

@@ -876,7 +876,6 @@
   "community": {
     "title": "Crucigramas de la comunidad",
     "subtitle": "Crucigramas creados por jugadores en el estudio. Resuélvelos, compite con ellos y denuncia lo que no encaje.",
-    "makeYourOwn": "Crea el tuyo",
     "searchLabel": "Buscar crucigramas",
     "searchPlaceholder": "Busca por título, nota o @autor",
     "sizeAll": "Todos los tamaños",
@@ -973,8 +972,18 @@
     "cancel": "Cancelar",
     "close": "Cerrar",
     "done": "Listo",
-    "plusNudgeTitle": "¿Quieres crear el tuyo?",
-    "plusNudgeBody": "El estudio y sus pistas con IA vienen con Plus."
+    "makeTitle": "Crea tu propio crucigrama",
+    "makeBody": "Sobre tu gente: un cumpleaños, una broma interna, una noche de juegos.",
+    "makeStep1": "Escribe las palabras que importan",
+    "makeStep2": "Arma la cuadrícula a su alrededor",
+    "makeStep3": "Toca Fill: el resto se completa solo",
+    "makeStep4": "Elige entre pistas propuestas por IA",
+    "makeStep5": "Ponle nombre y publícalo",
+    "makeCta": "Crear un crucigrama",
+    "makeNote": "Parte de Plus",
+    "makeNoteFree": "Parte de Plus · primer mes gratis",
+    "makeRowSubtitle": "Tus palabras, luego Fill",
+    "makeDemoLabel": "El estudio creando un crucigrama de cumpleaños: se escriben dos palabras del tema, se arma y se rellena la cuadrícula, y se elige una pista entre las opciones de la IA."
   },
   "haptics": {
     "label": "Vibrar con una letra incorrecta",

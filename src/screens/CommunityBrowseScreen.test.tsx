@@ -168,30 +168,41 @@ describe("CommunityBrowseScreen (/puzzles)", () => {
     expect(await screen.findByText("Puzzle 1")).toBeTruthy();
   });
 
-  it("pitches Plus under the intro to a free account, and keeps the studio link for a subscriber or with Plus off", async () => {
+  it("offers making one to everyone: the Plus sheet without Plus, the studio with it or with Plus off, never in the TV's picker", async () => {
     plusFlag.on = true;
     const openPaywall = vi.fn();
     acct.value = { available: true, ready: true, plus: false, plusReady: true, openPaywall };
     renderAt("/puzzles");
     await waitFor(() => expect(screen.getByText("Puzzle 1")).toBeTruthy());
-    expect(screen.getByText("Want to make your own?")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Make your own" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "About Plus" }));
+    // jsdom is narrower than lg: the one-row version
+    const row = screen.getByTestId("make-your-own");
+    expect(row.textContent).toContain("Make your own crossword");
+    expect(row.textContent).toContain("Part of Plus");
+    fireEvent.click(row);
     expect(openPaywall).toHaveBeenCalledWith({ placement: "community", feature: "studio", returnTo: "/puzzles" });
+    expect(navigate).not.toHaveBeenCalledWith("/studio");
     cleanup();
 
     acct.value = { available: true, ready: true, plus: true, plusReady: true, openPaywall };
     renderAt("/puzzles");
     await waitFor(() => expect(screen.getByText("Puzzle 1")).toBeTruthy());
-    expect(screen.getByRole("link", { name: "Make your own" }).getAttribute("href")).toBe("/studio");
-    expect(screen.queryByText("Want to make your own?")).toBeNull();
+    expect(screen.getByTestId("make-your-own").textContent).not.toContain("Part of Plus");
+    fireEvent.click(screen.getByTestId("make-your-own"));
+    expect(navigate).toHaveBeenCalledWith("/studio");
     cleanup();
 
     plusFlag.on = false;
+    navigate.mockClear();
     acct.value = { available: true, ready: true, plus: false, plusReady: true, openPaywall };
     renderAt("/puzzles");
     await waitFor(() => expect(screen.getByText("Puzzle 1")).toBeTruthy());
-    expect(screen.getByRole("link", { name: "Make your own" })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("make-your-own"));
+    expect(navigate).toHaveBeenCalledWith("/studio");
+    cleanup();
+
+    renderAt("/puzzles?intent=tv");
+    await waitFor(() => expect(screen.getByText("Puzzle 1")).toBeTruthy());
+    expect(screen.queryByTestId("make-your-own")).toBeNull();
   });
 
   it("explains an empty library and a failed load", async () => {
