@@ -14,12 +14,17 @@ const StudioDemo = lazy(() => import("./StudioDemo"));
 const LG_QUERY = "(min-width: 64rem)";
 const STEPS = ["makeStep1", "makeStep2", "makeStep3", "makeStep4", "makeStep5"] as const;
 
+// The corner squares carry the frame's curve themselves (the frame's 6px radius, less its 1px
+// padding), as MiniGridThumb's do: clipping the squares with overflow-hidden on a rounded frame
+// cut their corners. Written out in full so Tailwind finds them.
+const CORNER: Record<number, string> = { 0: "rounded-tl-[5px]", 3: "rounded-tr-[5px]", 12: "rounded-bl-[5px]", 15: "rounded-br-[5px]" };
+
 /** A 4×4 grid with its top row filled: the slim row's picture of a puzzle being made. */
 function GridMark() {
   return (
-    <span aria-hidden="true" className="grid size-10 shrink-0 grid-cols-4 gap-px overflow-hidden rounded-md bg-ink p-px">
+    <span aria-hidden="true" className="grid size-10 shrink-0 grid-cols-4 gap-px rounded-md bg-ink p-px">
       {Array.from({ length: 16 }, (_, i) => (
-        <span key={i} className={i < 4 ? "bg-brand-200" : "bg-surface"} />
+        <span key={i} className={`${i < 4 ? "bg-brand-200" : "bg-surface"} ${CORNER[i] ?? ""}`} />
       ))}
     </span>
   );
