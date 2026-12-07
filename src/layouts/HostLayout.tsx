@@ -306,6 +306,7 @@ export function HostLayout() {
           dispatch,
           playerCells,
           totalWhiteCells,
+          spectator: true,
           onCellClaimed: handleCellClaimed,
           onWrongLetter: handleWrongLetter,
         }
