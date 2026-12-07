@@ -1,0 +1,7 @@
+This build (1.1.7, build 96) fixes the TV view ignoring the host's own letters.
+
+1. On an iPad or Mac, start a TV game (TV mode on the menu). On your phone, signed in to the same account, join with the code and play with someone else.
+2. The TV should show your squares in your colour as you type them, count them on the scoreboard, and flash your wrong letters, the same as the other player's.
+3. Lock your phone for a moment during the lobby: on the other player's phone you should show as Away.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
