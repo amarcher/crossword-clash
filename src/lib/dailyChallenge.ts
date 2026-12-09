@@ -20,6 +20,9 @@ const BY_PARAM = "by";
 const REPLAY_PARAM = "r";
 const RACE_PARAM = "race";
 const WHO_PARAM = "who";
+const TIMES_PARAM = "fin";
+const AT_PARAM = "at";
+const PROGRESS_PARAM = "p";
 const MAX_RACE_NAMES = 8;
 
 /** A race link's names, as written into and read out of `who`: trimmed, comma-free, at most 20 characters each. */
@@ -56,6 +59,16 @@ export interface DailyLinkInput {
   race?: number;
   /** The race's solvers by name, in the clip's order (friendRace.raceShareOrder), so the link means the same to each of them. */
   who?: readonly string[];
+  /**
+   * A friends' race as its sharer finished it (friendRace.raceShareMoment),
+   * solvers in the clip's order: everyone's finish time (`fin`), the clock
+   * when the sharer finished (`at`) and how far each had got then (`p`). The
+   * clip holds only who reached each square first, so without them its last
+   * frame, the still a preview shows, stopped at a time that was nobody's
+   * (Andrew, 2026-12-09: a 0:22 solve previewed as 0:16). api/replay.ts draws
+   * the end frame from them.
+   */
+  moment?: { times: readonly number[]; at: number; progress: readonly number[] };
 }
 
 /** `https://crosswordclash.com/daily/2026-10-20/mini?beat=102&by=Archer`. */
@@ -76,7 +89,7 @@ export function puzzleRefPath(ref: PuzzleRef): string {
  * `/bonus/2026-11-18?beat=102&by=Archer&r=…`, which BonusLinkScreen turns
  * into it for Plus and into the pitch for everyone else.
  */
-export function buildPuzzleLink(origin: string, ref: PuzzleRef, input: Pick<DailyLinkInput, "seconds" | "name" | "replay" | "race" | "who">): string {
+export function buildPuzzleLink(origin: string, ref: PuzzleRef, input: Pick<DailyLinkInput, "seconds" | "name" | "replay" | "race" | "who" | "moment">): string {
   const base = origin.replace(/\/+$/, "");
   const params = new URLSearchParams();
   if (input.seconds !== undefined && Number.isFinite(input.seconds)) {
@@ -91,6 +104,14 @@ export function buildPuzzleLink(origin: string, ref: PuzzleRef, input: Pick<Dail
   // Every solver named, or none: a preview that names half the race reads wrong.
   const who = input.who ? raceNames(input.who) : [];
   if (hasReplay && input.race !== undefined && who.length === input.race && who.length === input.who?.length) params.set(WHO_PARAM, who.join(","));
+  // A time and a progress for every solver, or nothing.
+  const m = input.moment;
+  const whole = (s: number, min: number, max: number) => Number.isInteger(s) && s >= min && s <= max;
+  if (m && hasReplay && params.has(RACE_PARAM) && m.times.length === input.race && m.progress.length === input.race && m.times.every((s) => whole(s, 1, 36_000)) && whole(m.at, 1, 36_000) && m.progress.every((p) => whole(p, 0, 100))) {
+    params.set(TIMES_PARAM, m.times.join(","));
+    params.set(AT_PARAM, String(m.at));
+    params.set(PROGRESS_PARAM, m.progress.join(","));
+  }
   const query = params.toString();
   return `${base}${puzzleRefPath(ref)}${query ? `?${query}` : ""}`;
 }

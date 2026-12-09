@@ -115,17 +115,49 @@ export function runningOrder(lanes: readonly RaceLane[], ms: number, total: numb
     });
 }
 
-/** The lanes as a shared clip orders them: most squares won first, so its bars (and the link's names) read as the standings. */
+/**
+ * The lanes as a shared clip orders them: fastest finish first, so its rows
+ * (and the link's names and times) read as the standings. It was squares won
+ * first until 2026-12-09, which put a 0:25 solve above the 0:22 that beat it.
+ */
 export function raceShareOrder(lanes: readonly RaceLane[]): number[] {
   const won = squaresFirst(firstToSquare(lanes), lanes.length, Infinity);
-  return lanes.map((_, i) => i).sort((a, b) => won[b] - won[a] || a - b);
+  return lanes.map((_, i) => i).sort((a, b) => lanes[a].solve.seconds - lanes[b].solve.seconds || won[b] - won[a] || a - b);
+}
+
+/** What a shared race's link says of the moment its still shows (buildPuzzleLink's `moment`), solvers in the clip's order. */
+export interface RaceMoment {
+  /** Each solver's finish time, whole seconds. */
+  times: number[];
+  /** The race clock at the still: when the sharer finished. */
+  at: number;
+  /** How much of the grid each solver had settled then, 0-100; 100 for everyone who had finished. */
+  progress: number[];
+}
+
+/**
+ * The race as its sharer left it: the board when they finished (Andrew,
+ * 2026-12-09). Their lane is whole with their time, a solver who finished
+ * before them too, and anyone still solving shows how far they had got, as
+ * the lanes read in the dialog at that moment. The sharer is the viewer's own
+ * solve (RACE_SELF_COLOR) when it is in the race, else the fastest showing.
+ */
+export function raceShareMoment(lanes: readonly RaceLane[], total: number): RaceMoment {
+  const order = raceShareOrder(lanes);
+  const sharer = lanes.find((l) => l.solve.color === RACE_SELF_COLOR) ?? lanes[order[0]];
+  const at = sharer?.solve.seconds ?? 0;
+  return {
+    times: order.map((i) => lanes[i].solve.seconds),
+    at,
+    progress: order.map((i) => (lanes[i].solve.seconds <= at ? 100 : Math.min(99, Math.floor(progressAt(lanes[i], at * 1000, total) * 100)))),
+  };
 }
 
 /**
  * The race as a share code (encodeRaceReplay): the clip a shared link plays,
  * the grid filling in the colour of whoever settled each square first, with a
- * bar per solver counting their squares. Solvers are ordered by squares won,
- * so the bars read as the final standings. Colours only: no letters leave
+ * bar per solver counting their squares. Solvers are ordered by finish time,
+ * and the link carries the moment its sharer finished (raceShareMoment) for the clip's end frame. Colours only: no letters leave
  * with it, and the names ride on the link (buildPuzzleLink's `who`). Null when it cannot be told (more than eight
  * solvers, nothing settled).
  */

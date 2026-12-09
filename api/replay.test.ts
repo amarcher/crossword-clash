@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockText, decodeAny, decodeRace, decodeReplay, drawFrames, drawRaceFrames, FRAME_COUNT, FPS, GET, H, renderVideo, W } from "./replay";
+import { clockText, decodeAny, decodeRace, decodeReplay, drawFrames, drawRaceFrames, FRAME_COUNT, FPS, GET, H, raceMoment, renderVideo, W } from "./replay";
 import { decodeRaceReplay as decodeRaceInApp, decodeReplay as decodeInApp, encodeRaceReplay, encodeReplay } from "../src/lib/replayCode";
 import type { ReplayMark, TraceEvent } from "../src/lib/race";
 
@@ -208,6 +208,49 @@ describe("a shared-grid race (version 3)", () => {
     });
     expect(first.every((c) => c === "255,255,255")).toBe(true);
     expect(last).toEqual(WHITE_CELLS.map((_, i) => tintOf(race.colors[i % 3 === 0 ? 1 : 0])));
+  });
+
+  it("a friends' race ends as its sharer finished it: their time on the clock, a full bar for whoever was done, a part bar for the rest", async () => {
+    const q = (text: string) => new URLSearchParams(text);
+    expect(raceMoment(q("fin=22,25&at=22&p=100,88"), 2)).toEqual({ times: [22, 25], at: 22, progress: [100, 88] });
+    for (const bad of ["", "fin=22,25&at=22", "fin=22,25&p=100,88", "fin=22&at=22&p=100", "fin=22,x&at=22&p=100,88", "fin=0,25&at=22&p=100,88", "fin=22,99999&at=22&p=100,88", "fin=22,25&at=22&p=100,101", "fin=22,25&at=2.5&p=100,88"]) {
+      expect(raceMoment(q(bad), 2)).toBeNull();
+    }
+    const race = decodeRace(code)!;
+    const n = race.colors.length;
+    const ink = (frame: Uint8Array, x0: number, y0: number, x1: number, y1: number) => {
+      let dark = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (frame[(y * W + x) * 3] < 60) dark++;
+      return dark;
+    };
+    // Saturated pixels under the clock: the bars' fill.
+    const coloured = (frame: Uint8Array) => {
+      let c = 0;
+      for (let y = 360; y < H; y++) for (let x = 760; x < W; x++) {
+        const i = (y * W + x) * 3;
+        if (Math.max(frame[i], frame[i + 1], frame[i + 2]) - Math.min(frame[i], frame[i + 1], frame[i + 2]) > 60) c++;
+      }
+      return c;
+    };
+    const lastOf = async (r: typeof race) => {
+      let last: Uint8Array | null = null;
+      await drawRaceFrames(r, (frame, i) => {
+        if (i === FRAME_COUNT - 1) last = Uint8Array.from(frame);
+      });
+      return last! as Uint8Array;
+    };
+    const times = race.colors.map((_, i) => 71 + i);
+    const allDone = await lastOf({ ...race, moment: { times, at: 71 + n, progress: times.map(() => 100) } });
+    const sharerOnly = await lastOf({ ...race, moment: { times, at: 71, progress: times.map((_, i) => (i === 0 ? 100 : 50)) } });
+    // "1:11" on the clock is the sharer's 71 s, the same pixels as a clip whose own length is 71 s.
+    const seventyOne = await lastOf({ ...race, seconds: 71 });
+    expect(ink(sharerOnly, 760, 0, W, 330)).toBe(ink(seventyOne, 760, 0, W, 330));
+    // Everyone done: every bar is full. Only the sharer done: theirs is full and each other one is half.
+    const full = coloured(allDone) / n;
+    expect(coloured(sharerOnly) / full).toBeCloseTo(1 + (n - 1) / 2, 1);
+    // One that does not fit the clip is ignored by the endpoint.
+    const res = await GET(new Request(`https://example.test/api/replay?r=${code}&poster=1&fin=71&at=71&p=100`));
+    expect(res.status).toBe(200);
   });
 
   it("serves a race code as a clip", async () => {
