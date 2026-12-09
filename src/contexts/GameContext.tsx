@@ -309,17 +309,15 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const timer = loadSoloTimer();
     let result: SaveAttemptResult = "saved";
     if (!isComplete) {
-      const filled = filledCells(playerCells);
-      const cellValues = Object.values(filled);
       result = saveAttempt({
-        ...prev, key, puzzle, cells: filled,
+        ...prev, key, puzzle, cells: filledCells(playerCells),
         elapsedMs: prev?.elapsedMs ?? (timer?.key === key ? timer.elapsedMs : 0),
-        updatedAt: Date.now(), filled: cellValues.length,
+        updatedAt: Date.now(), filled: Object.keys(filledCells(playerCells)).length,
         total: whiteCellCount(puzzle), selectedCell: puzzleHook.selectedCell,
         direction: puzzleHook.direction, theme: soloTheme,
         challenge: challenge?.key === key ? challenge : prev?.challenge,
-        usedFreeTyping: prev?.usedFreeTyping || !autocheck || cellValues.some(c => !c.correct),
-        assisted: prev?.assisted || cellValues.some(c => c.revealed),
+        usedFreeTyping: prev?.usedFreeTyping || !autocheck || Object.values(playerCells).some(c => !!c.letter && !c.correct),
+        assisted: prev?.assisted || Object.values(playerCells).some(c => c.revealed),
       });
     } else if (!clearProgress(key)) result = "storage";
     // Compatibility pointer for cold launch; unfinished letters live in the
@@ -333,29 +331,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return result;
   }, [isMultiplayer, puzzle, playerCells, isComplete, gameId, puzzleHook.selectedCell, puzzleHook.direction, soloTheme, autocheck]);
 
-  // Debounce localStorage serialization during rapid typing/cursor movement,
-  // while flushing immediately on completion, tab hide, pagehide, or unmount.
-  const checkpointSoloRef = useRef(checkpointSolo);
-  checkpointSoloRef.current = checkpointSolo;
-  useEffect(() => {
-    if (isComplete) {
-      checkpointSolo();
-      return;
-    }
-    const id = window.setTimeout(() => { checkpointSolo(); }, 300);
-    return () => window.clearTimeout(id);
-  }, [checkpointSolo, isComplete]);
-  useEffect(() => {
-    const flush = () => { checkpointSoloRef.current(); };
-    const onVis = () => { if (document.visibilityState === "hidden") flush(); };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("pagehide", flush);
-    return () => {
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("pagehide", flush);
-      flush();
-    };
-  }, []);
+  useEffect(() => { checkpointSolo(); }, [checkpointSolo]);
 
   // Solo puzzle loaded
   const handleSoloPuzzleLoaded = useCallback(
@@ -486,7 +462,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, [isMultiplayer, puzzle, soloTheme, loadPuzzle]);
 
-  const value = useMemo<GameContextValue>(() => ({
+  const value: GameContextValue = {
     ...puzzleHook,
     checkpointSolo,
     soloSaveError,
@@ -529,35 +505,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     reopenedSolved,
     reopenedRoom,
     restartSolo,
-  }), [
-    puzzleHook,
-    checkpointSolo,
-    soloSaveError,
-    gameId,
-    isMultiplayer,
-    displayName,
-    urlPuzzle,
-    soloTheme,
-    urlChallenge,
-    wrongAnswerTimeout,
-    raceMode,
-    lockedUntil,
-    setLockedUntil,
-    completionModalDismissed,
-    pendingDailyResult,
-    clueSheetOpen,
-    importFailed,
-    mpSession,
-    hasSavedSoloSession,
-    restoringSolo,
-    hasJoinCode,
-    initialJoinCode,
-    consumeInitialJoinCode,
-    handleSoloPuzzleLoaded,
-    reopenedSolved,
-    reopenedRoom,
-    restartSolo,
-  ]);
+  };
 
   // Suppress unused var warnings: these values are used through the contexts
   void hasImportHashOnLoad;
