@@ -210,14 +210,28 @@ export async function joinGame(
     return null;
   }
 
-  // Get current players to determine color index
-  const { data: existingPlayers } = await supabase
-    .from("players")
-    .select("*")
-    .eq("game_id", game.id)
-    .order("created_at");
+  // Fetch current players and puzzle in parallel (cuts one round trip on join).
+  const [playersResult, puzzleResult] = await Promise.all([
+    supabase
+      .from("players")
+      .select("*")
+      .eq("game_id", game.id)
+      .order("created_at"),
+    supabase
+      .from("puzzles")
+      .select("*")
+      .eq("id", game.puzzle_id)
+      .single(),
+  ]);
 
-  const players = existingPlayers ?? [];
+  const { data: puzzleRow, error: puzzleError } = puzzleResult;
+  if (puzzleError || !puzzleRow) {
+    console.error("Failed to fetch puzzle:", puzzleError);
+    reportError(puzzleError, { op: "Failed to fetch puzzle" });
+    return null;
+  }
+
+  const players = playersResult.data ?? [];
 
   // Check if user already joined
   const alreadyJoined = players.findIndex((p) => p.user_id === userId);
@@ -248,19 +262,6 @@ export async function joinGame(
       race_seconds: null,
       created_at: new Date().toISOString(),
     });
-  }
-
-  // Fetch the puzzle
-  const { data: puzzleRow, error: puzzleError } = await supabase
-    .from("puzzles")
-    .select("*")
-    .eq("id", game.puzzle_id)
-    .single();
-
-  if (puzzleError || !puzzleRow) {
-    console.error("Failed to fetch puzzle:", puzzleError);
-    reportError(puzzleError, { op: "Failed to fetch puzzle" });
-    return null;
   }
 
   const puzzle: Puzzle = {
@@ -546,9 +547,12 @@ export async function startGame(
 ): Promise<boolean> {
   if (!supabase) return false;
 
-  // Persist settings so reconnecting players recover the lockout duration
-  // even if they missed the broadcast (see ITEM-011).
-  const update: { status: string; settings?: object } = { status: "active" };
+  // Persist status, settings, and started_at in one UPDATE to halve write
+  // latency and dead tuples on room start.
+  const update: { status: string; started_at: string; settings?: object } = {
+    status: "active",
+    started_at: new Date().toISOString(),
+  };
   if (settings) update.settings = settings;
 
   const { error } = await supabase
@@ -561,17 +565,6 @@ export async function startGame(
     reportError(error, { op: "Failed to start game" });
     return false;
   }
-
-  // Anchor the shared race clock for rejoiners. Separate, best-effort write so
-  // starting a game can never fail on a DB that hasn't applied the
-  // 20260701000000 migration yet — live clients get the clock via broadcast.
-  void supabase
-    .from("games")
-    .update({ started_at: new Date().toISOString() })
-    .eq("id", gameId)
-    .then(({ error: raceClockError }) => {
-      if (raceClockError) console.warn("Race clock not persisted:", raceClockError.message);
-    });
 
   return true;
 }
