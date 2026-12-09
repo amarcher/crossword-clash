@@ -148,13 +148,23 @@ function raceNames(url: URL, racers: number): string[] {
 }
 
 /**
- * A shared friends' race's `fin` (`t` is this endpoint's own link type): each solver's finish time in the clip's order,
- * as the query value to hand on, only when there is one for each of them.
- * api/replay.ts draws them on the clip's end frame, which is the still.
+ * A shared friends' race as its sharer finished it (dailyChallenge's
+ * `moment`), as the query pairs to hand on: `fin`, each solver's finish time
+ * in the clip's order (`t` is this endpoint's own link type); `at`, the clock
+ * when the sharer finished; `p`, how far each had got then. All three, one
+ * value per solver, or none. api/replay.ts draws the clip's end frame, which
+ * is the still, from them.
  */
-function raceTimes(url: URL, racers: number): string {
-  const times = clean(url, "fin", 80).split(",");
-  return racers > 0 && times.length === racers && times.every((s) => /^[1-9]\d{0,4}$/.test(s) && Number(s) <= 36_000) ? times.join(",") : "";
+function raceTimes(url: URL, racers: number): [string, string][] {
+  const list = (key: string, ok: (s: string) => boolean) => {
+    const parts = clean(url, key, 80).split(",");
+    return racers > 0 && parts.length === racers && parts.every(ok) ? parts.join(",") : "";
+  };
+  const seconds = (s: string) => /^[1-9]\d{0,4}$/.test(s) && Number(s) <= 36_000;
+  const fin = list("fin", seconds);
+  const at = clean(url, "at", 6);
+  const p = list("p", (s) => /^(100|[1-9]?\d)$/.test(s));
+  return fin && seconds(at) && p ? [["fin", fin], ["at", at], ["p", p]] : [];
 }
 
 /** "archer vs minna" for two named solvers; else how many raced. */
@@ -247,7 +257,7 @@ export default async function handler(req: Request): Promise<Response> {
     if (hasReplay) query.set("r", replay);
     if (racers) query.set("race", String(racers));
     if (racing.length) query.set("who", racing.join(","));
-    if (finished) query.set("fin", finished);
+    for (const [key, value] of finished) query.set(key, value);
     dest = `/daily/${day}/${slot}${query.size ? `?${query.toString()}` : ""}`;
     og.set("heading", `${label} · ${date}`);
     if (by) og.set("title", by);
@@ -256,7 +266,7 @@ export default async function handler(req: Request): Promise<Response> {
     og.set("glyph", time ? "⏱" : "🧩");
 
     // With a replay the preview plays the solve (og:video), its last frame as the poster.
-    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished ? `&fin=${finished}` : ""}` : "";
+    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.map(([key, value]) => `&${key}=${value}`).join("")}` : "";
     const image = hasReplay ? `${replayUrl}&poster=1` : `${origin}/api/og?${og.toString()}`;
     const tags: HeadTags = { title: pageTitle, description, image, url: `${origin}${dest}`, ...(hasReplay ? { video: replayUrl } : {}) };
     return serveShell(tags, origin);
@@ -292,14 +302,14 @@ export default async function handler(req: Request): Promise<Response> {
     if (hasReplay) query.set("r", replay);
     if (racers) query.set("race", String(racers));
     if (racing.length) query.set("who", racing.join(","));
-    if (finished) query.set("fin", finished);
+    for (const [key, value] of finished) query.set(key, value);
     dest = `/bonus/${day}${query.size ? `?${query.toString()}` : ""}`;
     og.set("heading", `Daily Plus · ${date}`);
     if (by) og.set("title", by);
     if (time) og.set("metric", time);
     og.set("detail", time ? (hasReplay ? "Race my solve" : "Compare times") : "Play it");
     og.set("glyph", time ? "⏱" : "🧩");
-    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished ? `&fin=${finished}` : ""}` : "";
+    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.map(([key, value]) => `&${key}=${value}`).join("")}` : "";
     const image = hasReplay ? `${replayUrl}&poster=1` : `${origin}/api/og?${og.toString()}`;
     return serveShell({ title: pageTitle, description, image, url: `${origin}${dest}`, ...(hasReplay ? { video: replayUrl } : {}) }, origin);
   }
@@ -338,14 +348,14 @@ export default async function handler(req: Request): Promise<Response> {
     if (hasReplay) query.set("r", replay);
     if (racers) query.set("race", String(racers));
     if (racing.length) query.set("who", racing.join(","));
-    if (finished) query.set("fin", finished);
+    for (const [key, value] of finished) query.set(key, value);
     dest = `/puzzles/${id}${query.size ? `?${query.toString()}` : ""}`;
     og.set("heading", "Community puzzle");
     if (facts) og.set("title", facts.title);
     if (time) og.set("metric", time);
     og.set("detail", time ? (hasReplay ? `Race ${by || "my"}${by ? "'s" : ""} solve` : "Compare times") : facts ? `by @${facts.author} · ${facts.width}×${facts.height}` : "Play it");
     og.set("glyph", time ? "⏱" : "🧩");
-    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished ? `&fin=${finished}` : ""}` : "";
+    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.map(([key, value]) => `&${key}=${value}`).join("")}` : "";
     const image = replayUrl ? `${replayUrl}&poster=1` : `${origin}/api/og?${og.toString()}`;
     return serveShell({ title: pageTitle, description, image, url: `${origin}${dest}`, ...(replayUrl ? { video: replayUrl } : {}) }, origin);
   }

@@ -136,7 +136,7 @@ describe("FriendRaceDialog", () => {
       fireEvent.click(screen.getByRole("button", { name: "Share" }));
     });
     expect(share.create).toHaveBeenCalledTimes(1);
-    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=3&fin=12%2C20%2C30" });
+    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=3&fin=12%2C20%2C30&at=20&p=100%2C100%2C75" });
     // "You" is nobody to the others, so this link names no one; named solvers ride along in the clip's order.
     cleanup();
     share.send.mockClear();
@@ -144,7 +144,7 @@ describe("FriendRaceDialog", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Share" }));
     });
-    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20" });
+    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20&at=20&p=100%2C100" });
     expect(screen.getByRole("status").textContent).toBe("Link copied — paste it anywhere");
     cleanup();
 
@@ -159,7 +159,7 @@ describe("FriendRaceDialog", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Share" }));
     });
-    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/bonus/2026-11-18?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20" });
+    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/bonus/2026-11-18?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20&at=20&p=100%2C100" });
   });
 
   it("says which puzzle and how it was replayed, and keeps the legend behind a button", () => {

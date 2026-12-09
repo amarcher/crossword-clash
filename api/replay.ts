@@ -120,26 +120,40 @@ export interface Race {
   colors: [number, number, number][];
   claims: { ms: number; cell: number; player: number }[];
   /**
-   * A friends' race (recorded solves side by side): each solver's finish time
-   * in seconds, from the link (`fin`, raceTimes below). The code itself holds
-   * only who reached each square first, and the last of those is nobody's
-   * finish. With them the clock runs to the winner's time and the end frame,
-   * which is the still, shows every solver's bar full with their time beside it,
-   * as a finished lane reads in the product (FriendRaceDialog). A room's
-   * shared grid has none: there the squares are the result.
+   * A friends' race (recorded solves side by side) as its sharer finished it,
+   * from the link (raceMoment below): the code itself holds only who reached
+   * each square first, and the last of those is nobody's finish. With it the
+   * clock runs to the sharer's time and the end frame, which is the still,
+   * is the lanes as the race dialog shows them then: a full bar and a time
+   * for everyone who had finished, a part bar and a percentage for anyone
+   * still solving (Andrew: draw nothing here that is not in the product). A
+   * room's shared grid has none: there the squares are the result.
    */
-  times?: number[];
+  moment?: RaceMoment;
+}
+
+/** Per player in the code's order: finish seconds; the clock when the sharer finished; percent settled then. */
+export interface RaceMoment {
+  times: number[];
+  at: number;
+  progress: number[];
 }
 
 const MAX_RACE_PLAYERS = 8;
 
-/** The link's finish times for a race clip (`fin=22,25,39`): one per player, whole seconds; null for anything else. */
-export function raceTimes(raw: string | null, players: number): number[] | null {
-  if (!raw) return null;
-  const parts = raw.split(",");
-  if (parts.length !== players || !parts.every((s) => /^[1-9]\d{0,4}$/.test(s))) return null;
-  const times = parts.map(Number);
-  return times.every((s) => s <= MAX_SECONDS) ? times : null;
+/** The link's `fin=22,25,39&at=22&p=100,88,61` for a race clip: one value per player; null unless all of it is sound. */
+export function raceMoment(params: URLSearchParams, players: number): RaceMoment | null {
+  const list = (key: string, pattern: RegExp, max: number): number[] | null => {
+    const parts = (params.get(key) ?? "").split(",");
+    if (parts.length !== players || !parts.every((s) => pattern.test(s))) return null;
+    const values = parts.map(Number);
+    return values.every((v) => v <= max) ? values : null;
+  };
+  const times = list("fin", /^[1-9]\d{0,4}$/, MAX_SECONDS);
+  const progress = list("p", /^\d{1,3}$/, 100);
+  const at = Number(/^[1-9]\d{0,4}$/.test(params.get("at") ?? "") ? params.get("at") : NaN);
+  if (!times || !progress || !(at <= MAX_SECONDS)) return null;
+  return { times, at, progress };
 }
 
 export function decodeRace(code: string): Race | null {
@@ -420,9 +434,9 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
   const gridW = cell * race.width + gap * (race.width + 1);
   const gridH = cell * race.height + gap * (race.height + 1);
   fillRect(buf, x0, y0, gridW, gridH, INK);
-  // A friends' race runs to the winner's finish, never short of the last square reached.
-  const times = race.times?.length === race.colors.length ? race.times : null;
-  const endS = Math.max(1, race.seconds, times ? Math.min(...times) : 0);
+  // A friends' race runs to the moment its sharer finished.
+  const moment = race.moment?.times.length === race.colors.length ? race.moment : null;
+  const endS = moment ? moment.at : Math.max(1, race.seconds);
   const totalMs = endS * 1000;
   const white: number[] = [];
   for (let i = 0; i < race.blocks.length; i++) if (!race.blocks[i]) white.push(i);
@@ -450,15 +464,16 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
   const rowsY = clockY + 150 + 56;
   const colonW = digitT * 2;
   const textW = (text: string) => [...text].reduce((w, ch) => w + (ch === ":" ? colonW : digitW) + digitGap, -digitGap);
-  const timeTexts = times?.map((s) => clockText(s)) ?? [];
-  const countW = Math.max(3 * digitW + 2 * digitGap, ...timeTexts.map(textW));
+  // The widest thing a row may say: three digits, "100%" on the way, or a finish time.
+  const countW = Math.max(3 * digitW + 2 * digitGap, ...(moment ? [textW("100%"), ...moment.times.map((t) => textW(clockText(t)))] : []));
   const barX = panelX + 20;
   const barW = panelW - 40 - countW - 20;
 
   for (let f = 0; f < frames; f++) {
     const clipS = Math.min(f / FPS, ANIM_S);
     const holding = f / FPS >= ANIM_S;
-    const raceMs = holding ? Infinity : (clipS / ANIM_S) * totalMs;
+    const raceMs = holding && !moment ? Infinity : (clipS / ANIM_S) * totalMs;
+    const clockS = (clipS / ANIM_S) * endS;
     while (next < race.claims.length && race.claims[next].ms <= raceMs) {
       const c = race.claims[next++];
       counts[c.player]++;
@@ -467,13 +482,21 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
     drawClock(buf, clockText((clipS / ANIM_S) * endS), panelX, panelW, clockY);
     for (let p = 0; p < n; p++) {
       const y = rowsY + p * pitch;
-      // Once a friends' race is over every solver has finished: a full bar beside their time, as a finished lane reads in the race dialog.
-      const share = holding && times ? 1 : white.length ? counts[p] / white.length : 0;
+      // A friends' race draws each solver's own lane: whole with their time once they have finished, else how far
+      // they have got. The link says where each stood at the end, and the clip gets there at an even pace.
+      const done = !!moment && moment.times[p] <= clockS;
+      const share = !moment
+        ? white.length ? counts[p] / white.length : 0
+        : done
+          ? 1
+          : moment.times[p] <= endS
+            ? clockS / moment.times[p]
+            : (moment.progress[p] / 100) * (clockS / endS);
       const barY = y + Math.floor((digitH - barH) / 2);
       fillRect(buf, barX, barY, barW, barH, WHITE);
       fillRect(buf, barX, barY, barW * share, barH, race.colors[p]);
       // The count, right-aligned in its own column; once the race is over, a friends' race shows each solver's finish time there.
-      const text = holding && times ? timeTexts[p] : String(counts[p]);
+      const text = !moment ? String(counts[p]) : done ? clockText(moment.times[p]) : `${Math.floor(share * 100)}%`;
       const countX = barX + barW + 20;
       fillRect(buf, countX, y, countW, digitH, CANVAS);
       let tx = countX + countW - textW(text);
@@ -482,6 +505,16 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
           fillRect(buf, tx + (colonW - digitT) / 2, y + digitH * 0.28, digitT, digitT, INK);
           fillRect(buf, tx + (colonW - digitT) / 2, y + digitH * 0.66, digitT, digitT, INK);
           tx += colonW + digitGap;
+        } else if (ch === "%") {
+          // Two dots and a stepped stroke between them.
+          const d = Math.max(4, Math.round(digitW * 0.3));
+          fillRect(buf, tx, y, d, d, INK);
+          fillRect(buf, tx + digitW - d, y + digitH - d, d, d, INK);
+          const steps = 6;
+          for (let k = 0; k < steps; k++) {
+            fillRect(buf, tx + digitW - digitT - ((digitW - digitT) * k) / (steps - 1), y + (digitH * k) / steps, digitT, digitH / steps + 1, INK);
+          }
+          tx += digitW + digitGap;
         } else {
           drawDigit(buf, ch, tx, y, digitW, digitH, digitT, INK);
           tx += digitW + digitGap;
@@ -594,10 +627,10 @@ export async function GET(request: Request): Promise<Response> {
   }
   const replay = decodeAny(code);
   if (!replay) return new Response("Bad replay code", { status: 400, headers: { "cache-control": "public, max-age=3600" } });
-  // A friends' race's finish times ride on the link, not in the code; ones that do not fit the clip are ignored.
+  // A friends' race's finish rides on the link, not in the code; one that does not fit the clip is ignored.
   if ("race" in replay) {
-    const times = raceTimes(url.searchParams.get("fin"), replay.colors.length);
-    if (times) replay.times = times;
+    const moment = raceMoment(url.searchParams, replay.colors.length);
+    if (moment) replay.moment = moment;
   }
   const poster = url.searchParams.get("poster") === "1";
   try {

@@ -9,7 +9,7 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { formatDuration } from "../../lib/soloStats";
 import { formatShareDay } from "../../lib/shareBlock";
 import { replaySpeed, whiteCellCount } from "../../lib/race";
-import { firstToSquare, progressAt, raceLane, raceShareCode, raceShareOrder, raceShareTimes, RACE_SHOWN_AT_FIRST, runningOrder, squaresFirst, type RaceSolve } from "../../lib/friendRace";
+import { firstToSquare, progressAt, raceLane, raceShareCode, raceShareOrder, raceShareMoment, RACE_SHOWN_AT_FIRST, runningOrder, squaresFirst, type RaceSolve } from "../../lib/friendRace";
 import { cellsAt, dotsAt } from "../../lib/replayCells";
 import { buildPuzzleLink } from "../../lib/dailyChallenge";
 import { createReplayShare } from "../../lib/replayShare";
@@ -163,7 +163,7 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
       // Named only when everyone is: a viewer without a username is "You", which means nothing to the others.
       const you = t("ghostRace.you");
       const who = raceShareOrder(lanes).map((i) => lanes[i].solve.name);
-      const url = buildPuzzleLink(SHARE_URL, shareRef, { replay: id ?? undefined, race: lanes.length, who: who.includes(you) ? undefined : who, times: raceShareTimes(lanes) });
+      const url = buildPuzzleLink(SHARE_URL, shareRef, { replay: id ?? undefined, race: lanes.length, who: who.includes(you) ? undefined : who, moment: raceShareMoment(lanes, total) });
       // The link alone: its preview (the clip, the headline) says what it is, and a message that is only a link is the one iMessage plays.
       const result = await shareText({ text: url, body: "", url, title: t("friendRace.title") }, await runtimeDeps());
       if (result.outcome === "dismissed") return;

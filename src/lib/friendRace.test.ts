@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstToSquare, progressAt, raceLane, raceShareCode, raceShareTimes, runningOrder, settledAt, squaresFirst, type RaceSolve } from "./friendRace";
+import { firstToSquare, progressAt, raceLane, raceShareCode, raceShareMoment, runningOrder, settledAt, squaresFirst, type RaceSolve } from "./friendRace";
 import { decodeRaceReplay } from "./replayCode";
 
 const solve = (id: string, seconds: number, events: RaceSolve["events"]): RaceSolve => ({ id, name: id, color: "#000000", seconds, events });
@@ -44,7 +44,7 @@ describe("the race on one clock", () => {
     expect(squaresFirst(first, 2, 10_000)).toEqual([2, 2]);
   });
 
-  it("makes the clip's code: each square to whoever was first, solvers in order of finish, with their times for the link", () => {
+  it("makes the clip's code: each square to whoever was first, solvers in order of finish, with the moment the sharer finished for the link", () => {
     const grid = { width: 2, height: 2, cells: [[{ solution: "A" }, { solution: "B" }], [{ solution: "C" }, { solution: "D" }]] };
     const bo = raceLane({ ...solve("bo", 9, [[100, 0, "A"], [200, 1, "B"], [300, 2, "C"], [9_000, 3, "D"]]), color: "#22c55e" });
     const mine = raceLane({ ...you.solve, color: "#3a6bf0" });
@@ -53,7 +53,10 @@ describe("the race on one clock", () => {
     // Ann finished in 5 s, you in 8, Bo in 9: that is the rows' order, though Bo was first to three squares.
     expect(decoded.colors).toEqual([[239, 68, 68], [58, 107, 240], [34, 197, 94]]);
     expect(decoded.claims.map((c) => [c.cell, c.player])).toEqual([[0, 2], [1, 2], [2, 2], [3, 0]]);
-    expect(raceShareTimes([mine, hers, bo])).toEqual([5, 8, 9]);
+    // The still is the race when you (the viewer's own solve) finished, at 8 s: Ann was done, Bo had three of four squares.
+    expect(raceShareMoment([mine, hers, bo], 4)).toEqual({ times: [5, 8, 9], at: 8, progress: [100, 100, 75] });
+    // Nobody's own solve showing: the fastest one's finish, when everyone else is still on the way.
+    expect(raceShareMoment([hers, bo], 4)).toEqual({ times: [5, 9], at: 5, progress: [100, 75] });
     // The clip ends when the last square is first settled, not at the slowest finish.
     expect(decoded.seconds).toBe(1);
     expect(raceShareCode(grid, [])).toBeNull();
