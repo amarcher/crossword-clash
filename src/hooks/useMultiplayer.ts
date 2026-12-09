@@ -241,7 +241,6 @@ export function useMultiplayer({
   const channelRef = useRef<RealtimeChannel | null>(null);
   const playerCellsRef = useRef(playerCells);
   playerCellsRef.current = playerCells;
-  const hydratingPromiseRef = useRef<ReturnType<typeof fetchGameState> | null>(null);
   const onCellClaimedRef = useRef(onCellClaimed);
   onCellClaimedRef.current = onCellClaimed;
   const onWrongLetterRef = useRef(onWrongLetter);
@@ -284,12 +283,7 @@ export function useMultiplayer({
   // Hydrate state from DB — returns fetched state for callers
   const hydrate = useCallback(async () => {
     if (!gameId) return null;
-    if (!hydratingPromiseRef.current) {
-      hydratingPromiseRef.current = fetchGameState(gameId).finally(() => {
-        hydratingPromiseRef.current = null;
-      });
-    }
-    const state = await hydratingPromiseRef.current;
+    const state = await fetchGameState(gameId);
     if (!state) return null;
 
     dbPlayersRef.current = state.players;
@@ -696,7 +690,7 @@ export function useMultiplayer({
       if (success) {
         // Broadcast to others. State is already authoritative in DB; the
         // broadcast just speeds up other clients' view, so swallow any
-        // ack-timeout rejection rather than fail the local claim.
+        // send rejection rather than fail the local claim.
         void channelRef.current
           ?.send({
             type: "broadcast",
@@ -733,9 +727,8 @@ export function useMultiplayer({
 
   const broadcastWrongLetter = useCallback(
     (row: number, col: number, expected: string, attempted: string, direction: "across" | "down") => {
-      // Channel-wide ack:true makes send() return a Promise that may reject
-      // on timeout. Wrong-letter is best-effort flavor for the narrator —
-      // swallow the rejection rather than surfacing as unhandled.
+      // Wrong-letter is best-effort flavor for the narrator — swallow any
+      // send rejection rather than surfacing as unhandled.
       void channelRef.current
         ?.send({
           type: "broadcast",
