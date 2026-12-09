@@ -194,7 +194,7 @@ export function CluePanel({ state, dispatch, onExport, showExport = true, access
 
       {!complete && <p className="mt-2 text-sm text-muted">Fill the grid to draft clues.</p>}
       {metered && allowance && (
-        <p className="mt-2 text-sm text-muted tabular-nums" title="Each AI call uses one draft, however many alternative clues it returns.">
+        <p className="mt-2 text-sm text-muted tabular-nums" title="One draft is one AI request: clues for the whole puzzle, or a set of title ideas.">
           {t("studio.draftsLeft", { left: allowanceLeft(allowance), limit: allowance.limit })}
         </p>
       )}

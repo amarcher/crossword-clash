@@ -6,7 +6,7 @@
 import { supabase } from "./supabaseClient";
 
 /** Mirrors STUDIO_CLAUDE_CALLS_PER_MONTH in supabase/functions/_shared/plusAccess.ts. */
-export const STUDIO_CLAUDE_CALLS_PER_MONTH = 40;
+export const STUDIO_CLAUDE_CALLS_PER_MONTH = 100;
 
 export interface StudioAllowance {
   used: number;

@@ -159,8 +159,8 @@ Set both on launch day:
 npx supabase secrets set PLUS_GATES=1 --project-ref rdqdhawlxuclfxpsvdgs </dev/null
 ```
 
-With it on: a subscriber gets 60 narrator minutes a month (10 per
-ElevenLabs/OpenAI session grant, 1 per 6 Claude-narrator calls) and 40 studio
+With it on: a subscriber gets 180 narrator minutes a month (10 per
+ElevenLabs/OpenAI session grant, 1 per 6 Claude-narrator calls) and 100 studio
 Claude drafts a month (Sonnet only); everyone else gets the narrator demo
 only (2 demo calls per endpoint per IP per 30 days, as before) and no studio
 drafting. The global narrator cap becomes `NARRATOR_MONTHLY_USD_CAP` + $2 ×

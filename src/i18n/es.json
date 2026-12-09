@@ -489,7 +489,7 @@
     "narratorPlusRequired": "El presentador con IA forma parte de Crossword Clash Plus. Esa era la muestra gratuita. Sigue cuando alguien de la sala tiene Plus.",
     "narratorAllowanceSpent": "Has agotado tus minutos de presentador con IA de este mes. Se renuevan el día 1.",
     "narratorPlusNote": "El presentador con IA es una función de Crossword Clash Plus: funciona cuando tú o alguien de la sala tiene Plus. Cualquiera puede escuchar una breve muestra gratuita.",
-    "narratorPlusIncluded": "Incluido en tu Plus: 60 minutos de presentador con IA al mes."
+    "narratorPlusIncluded": "Incluido en tu Plus: 180 minutos de presentador con IA al mes."
   },
   "hostView": {
     "tvHostView": "Vista TV / Anfitrión",
@@ -864,14 +864,14 @@
     "gateFeatureLayoutTitle": "Monta una cuadrícula alrededor de tus entradas",
     "gateFeatureLayoutBody": "Escribe las entradas temáticas; el motor las coloca, da forma a los bloques y rellena el resto con una lista de 100.000 palabras.",
     "gateFeatureCluesTitle": "Pistas redactadas por IA, decididas por ti",
-    "gateFeatureCluesBody": "40 borradores de pistas con IA al mes, fila por fila; las pistas que escribes o eliges nunca se sobrescriben.",
+    "gateFeatureCluesBody": "100 borradores con IA al mes. Cada borrador escribe las pistas de todo el crucigrama, tres opciones por entrada; las pistas que escribes o eliges nunca se sobrescriben.",
     "gateFeaturePublishTitle": "Prueba, publica, exporta",
     "gateFeaturePublishBody": "Prueba el crucigrama en el juego, publícalo en la comunidad con tu nombre de usuario o expórtalo en .puz e .ipuz.",
     "gateFeatureAnywhereTitle": "En la web y en la app",
     "gateFeatureAnywhereBody": "Tus borradores se guardan sobre la marcha en Mis crucigramas, con versiones que conservan sus pistas.",
     "gateTitle": "Construye tu propio crucigrama",
     "gateBody": "El estudio coloca tus entradas temáticas, rellena la cuadrícula con un motor de construcción real, muestra dónde aprieta y redacta pistas con IA. Forma parte de Crossword Clash Plus.",
-    "draftsLeft": "Te quedan {{left}} de {{limit}} borradores con IA este mes"
+    "draftsLeft": "Te quedan {{left}} de {{limit}} borradores con IA este mes. Cada uno escribe las pistas de todo el crucigrama."
   },
   "community": {
     "title": "Crucigramas de la comunidad",
