@@ -174,4 +174,49 @@ describe("useHiddenGridInput", () => {
     render(<Host />);
     expect(ref.current?.tagName).toBe("INPUT");
   });
+
+  it("diffs cumulative Android IME composition buffers so earlier letters are not replayed", () => {
+    const h = handlers();
+    const { result } = renderHook(() => useHiddenGridInput(h, { label: "Grid" }));
+    const { onCompositionStart, onChange, onCompositionEnd } = result.current.inputProps;
+
+    onCompositionStart();
+    onChange(changeEvent(`${GRID_INPUT_SENTINEL}c`));
+    onChange(changeEvent(`${GRID_INPUT_SENTINEL}ca`));
+    onChange(changeEvent(`${GRID_INPUT_SENTINEL}cat`));
+    onCompositionEnd({ data: "cat", currentTarget: { value: GRID_INPUT_SENTINEL } } as unknown as React.CompositionEvent<HTMLInputElement>);
+
+    expect(h.onLetter.mock.calls).toEqual([["c"], ["a"], ["t"]]);
+    expect(h.onErase).not.toHaveBeenCalled();
+  });
+
+  it("maps backspace shrinking a composition buffer to onErase", () => {
+    const h = handlers();
+    const { result } = renderHook(() => useHiddenGridInput(h, { label: "Grid" }));
+    const { onCompositionStart, onChange, onCompositionEnd } = result.current.inputProps;
+
+    onCompositionStart();
+    onChange(changeEvent(`${GRID_INPUT_SENTINEL}ca`));
+    onChange(changeEvent(`${GRID_INPUT_SENTINEL}c`));
+    onCompositionEnd({ data: "c", currentTarget: { value: GRID_INPUT_SENTINEL } } as unknown as React.CompositionEvent<HTMLInputElement>);
+
+    expect(h.onLetter.mock.calls).toEqual([["c"], ["a"]]);
+    expect(h.onErase).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores composing beforeinput and deduplicates un-prevented same-turn change events", () => {
+    const h = handlers();
+    const { result } = renderHook(() => useHiddenGridInput(h, { label: "Grid" }));
+    const { onKeyDown, onBeforeInput, onChange } = result.current.inputProps;
+
+    onBeforeInput({ nativeEvent: { data: "x", cancelable: true, isComposing: true }, preventDefault: vi.fn() } as unknown as React.FormEvent<HTMLInputElement>);
+    expect(h.onLetter).not.toHaveBeenCalled();
+
+    onKeyDown(keyEvent("a", { timeStamp: 1000 }));
+    onChange({ currentTarget: { value: `${GRID_INPUT_SENTINEL}a` }, timeStamp: 1002 } as unknown as React.FormEvent<HTMLInputElement>);
+    expect(h.onLetter.mock.calls).toEqual([["a"]]);
+
+    onKeyDown(keyEvent("a", { timeStamp: 1060 }));
+    expect(h.onLetter.mock.calls).toEqual([["a"], ["a"]]);
+  });
 });

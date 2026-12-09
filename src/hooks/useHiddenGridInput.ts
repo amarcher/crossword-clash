@@ -1,4 +1,4 @@
-import { useCallback, useRef, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useRef, type CompositionEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 
 /**
  * The hidden input always holds this zero-width character, so a soft-keyboard
@@ -44,11 +44,12 @@ export interface HiddenGridInputOptions {
  *    prevented, so nothing reaches the input's value.
  * 2. `onBeforeInput` — Android keyboards report `Unidentified` / 229 on keydown
  *    but still fire a cancelable `textInput` with the letter. Only a cancelable
- *    event is handled here, so a composition commit (not cancelable) falls
- *    through to path 3 instead of being counted twice.
+ *    non-composing event is handled here, so a composition commit falls through
+ *    to path 3 instead of being counted twice.
  * 3. `onChange` — the input is controlled to a zero-width sentinel. A change
- *    that still contains the sentinel carries new letters; one that lost it
- *    was an erase, which is the only erase signal some Android keyboards give.
+ *    that still contains the sentinel carries new letters (diffed against any
+ *    active IME composition buffer so soft keyboards don't replay earlier
+ *    letters); one that lost it was an erase.
  *
  * The input must stay 16px (iOS zooms on anything smaller and never zooms
  * back) and must be focused synchronously inside a tap (iOS ignores focus
@@ -59,18 +60,49 @@ export function useHiddenGridInput(handlers: HiddenGridInputHandlers | null, opt
   const inputRef = options.ref ?? internalRef;
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
+  const composingRef = useRef(false);
+  const compositionConsumedRef = useRef("");
+  // Guards against mobile browsers/WebViews that ignore preventDefault() on
+  // keydown/beforeinput and still fire a duplicate input/change in the same
+  // event turn (< 16ms) for the same keystroke.
+  const lastHandledRef = useRef<{ kind: "letter" | "erase"; char?: string; at: number } | null>(null);
 
   const focus = useCallback(() => {
     inputRef.current?.focus();
   }, [inputRef]);
+
+  const pinCaretToEnd = useCallback((el: HTMLInputElement) => {
+    if (typeof document !== "undefined" && document.activeElement !== el) return;
+    try {
+      el.setSelectionRange(el.value.length, el.value.length);
+    } catch {
+      // Some input types refuse selection ranges; the sentinel still works without it.
+    }
+  }, []);
+
+  const recordHandled = useCallback((kind: "letter" | "erase", timeStamp: number | undefined, char?: string) => {
+    if (typeof timeStamp === "number" && timeStamp > 0) {
+      lastHandledRef.current = { kind, char: char?.toUpperCase(), at: timeStamp };
+    }
+  }, []);
+
+  const isDuplicateSameTurn = useCallback((kind: "letter" | "erase", timeStamp: number | undefined, char?: string) => {
+    if (typeof timeStamp !== "number" || timeStamp <= 0) return false;
+    const prev = lastHandledRef.current;
+    if (!prev || timeStamp - prev.at >= 16) return false;
+    if (prev.kind !== kind) return false;
+    return kind === "erase" || prev.char === char?.toUpperCase();
+  }, []);
 
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
     const h = handlersRef.current;
     if (!h || e.metaKey || e.ctrlKey || e.altKey) return;
     const key = e.key;
     if (/^[a-zA-Z]$/.test(key)) {
+      recordHandled("letter", e.timeStamp, key);
       h.onLetter(key);
     } else if (key === "Backspace" || key === "Delete") {
+      recordHandled("erase", e.timeStamp);
       h.onErase();
     } else if (key === "ArrowUp") {
       h.onMove(-1, 0);
@@ -92,7 +124,7 @@ export function useHiddenGridInput(handlers: HiddenGridInputHandlers | null, opt
       return;
     }
     e.preventDefault();
-  }, []);
+  }, [recordHandled]);
 
   /** Dispatch the characters a soft keyboard produced, one handler call each. */
   const takeText = useCallback((text: string) => {
@@ -108,34 +140,81 @@ export function useHiddenGridInput(handlers: HiddenGridInputHandlers | null, opt
   const onBeforeInput = useCallback(
     (e: FormEvent<HTMLInputElement>) => {
       const native = e.nativeEvent as InputEvent;
-      if (!handlersRef.current || !native.cancelable) return;
+      if (!handlersRef.current || !native.cancelable || native.isComposing) return;
       const data = native.data;
       if (data && /^[a-zA-Z]$/.test(data)) {
         e.preventDefault();
+        if (isDuplicateSameTurn("letter", e.timeStamp, data)) return;
+        recordHandled("letter", e.timeStamp, data);
         takeText(data);
       }
     },
-    [takeText],
+    [takeText, isDuplicateSameTurn, recordHandled],
+  );
+
+  const onCompositionStart = useCallback(() => {
+    composingRef.current = true;
+    compositionConsumedRef.current = "";
+  }, []);
+
+  const onCompositionEnd = useCallback(
+    (e: CompositionEvent<HTMLInputElement>) => {
+      const prevConsumed = compositionConsumedRef.current;
+      composingRef.current = false;
+      compositionConsumedRef.current = "";
+      const data = (e.data ?? "").split(GRID_INPUT_SENTINEL).join("");
+      if (data.length > prevConsumed.length && data.startsWith(prevConsumed)) {
+        takeText(data.slice(prevConsumed.length));
+      }
+      pinCaretToEnd(e.currentTarget);
+    },
+    [takeText, pinCaretToEnd],
   );
 
   const onChange = useCallback(
     (e: FormEvent<HTMLInputElement>) => {
-      const value = e.currentTarget.value;
-      if (!value.includes(GRID_INPUT_SENTINEL)) handlersRef.current?.onErase();
-      else takeText(value.split(GRID_INPUT_SENTINEL).join(""));
+      const el = e.currentTarget;
+      const value = el.value;
+      if (!value.includes(GRID_INPUT_SENTINEL)) {
+        if (!isDuplicateSameTurn("erase", e.timeStamp)) {
+          handlersRef.current?.onErase();
+        }
+        compositionConsumedRef.current = "";
+        pinCaretToEnd(el);
+        return;
+      }
+      const after = value.split(GRID_INPUT_SENTINEL).join("");
+      if (composingRef.current) {
+        const prev = compositionConsumedRef.current;
+        if (after.startsWith(prev)) {
+          const delta = after.slice(prev.length);
+          if (delta) takeText(delta);
+        } else if (prev.startsWith(after)) {
+          const erased = prev.length - after.length;
+          for (let i = 0; i < erased; i++) handlersRef.current?.onErase();
+        } else {
+          takeText(after);
+        }
+        compositionConsumedRef.current = after;
+        return;
+      }
+      if (after.length === 1 && /^[a-zA-Z]$/.test(after) && isDuplicateSameTurn("letter", e.timeStamp, after)) {
+        pinCaretToEnd(el);
+        return;
+      }
+      takeText(after);
+      pinCaretToEnd(el);
     },
-    [takeText],
+    [takeText, isDuplicateSameTurn, pinCaretToEnd],
   );
 
   // Park the caret after the sentinel, so Backspace has it in reach.
-  const onFocus = useCallback((e: FormEvent<HTMLInputElement>) => {
-    const el = e.currentTarget;
-    try {
-      el.setSelectionRange(el.value.length, el.value.length);
-    } catch {
-      // Some input types refuse selection ranges; the sentinel still works without it.
-    }
-  }, []);
+  const onFocus = useCallback(
+    (e: FormEvent<HTMLInputElement>) => {
+      pinCaretToEnd(e.currentTarget);
+    },
+    [pinCaretToEnd],
+  );
 
   const inputProps = {
     ref: inputRef,
@@ -165,6 +244,8 @@ export function useHiddenGridInput(handlers: HiddenGridInputHandlers | null, opt
     "data-1p-ignore": true,
     onKeyDown,
     onBeforeInput,
+    onCompositionStart,
+    onCompositionEnd,
     onChange,
     onFocus,
   } as const;
