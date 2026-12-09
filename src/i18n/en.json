@@ -347,10 +347,21 @@
     "seeStats": "See your stats",
     "raceFreshHint": "Pick a puzzle, invite by link"
   },
+  "guestOffer": {
+    "rankTile": "today",
+    "rankTileLabel": "Number {{rank}} today, not on the leaderboard yet",
+    "rankTitle": "Your #{{rank}} isn't on the leaderboard yet",
+    "timeTitle": "Your time isn't on the leaderboard yet",
+    "streakTitle_one": "Your {{count}}-day streak lives on this device only",
+    "streakTitle": "Your {{count}}-day streak lives on this device only",
+    "streakBodyRank": "Sign in to keep it, and to put your time on the leaderboard at #{{rank}}.",
+    "streakBody": "Sign in to keep it, and to put your time on the leaderboard.",
+    "rowSignIn": "Sign in",
+    "failed": "Couldn't sign in. Try again."
+  },
   "boardJoin": {
     "watchSheetTitle": "Sign in to watch",
     "sheetTitle": "Post your time",
-      "create": "Create an account to post your time",
       "title": "Add me to the leaderboard",
       "everyone": "Everyone can watch",
       "friends": "Friends only"

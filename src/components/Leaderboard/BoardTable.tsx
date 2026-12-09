@@ -16,6 +16,8 @@ interface BoardTableProps {
   rows: readonly RankedDailyEntry[];
   /** The viewer: their row is tinted and marked "You". */
   userId?: string | null;
+  /** Today's board for a player without an account: their unposted row carries a Sign in control. */
+  onUnpostedSignIn?: () => void;
 }
 
 /**
@@ -42,7 +44,7 @@ export function useBoardReady(rows: readonly RankedDailyEntry[] | null): boolean
  * offered row by row (Andrew, 2026-12-03): Play asks who to race, and
  * "Watch you vs. the board" whose solves to watch.
  */
-export function BoardTable({ rows, userId }: BoardTableProps) {
+export function BoardTable({ rows, userId, onUnpostedSignIn }: BoardTableProps) {
   const { t } = useTranslation();
   return (
     <table className="w-full text-sm">
@@ -74,7 +76,8 @@ export function BoardTable({ rows, userId }: BoardTableProps) {
               </td>
               {/* w-full + max-w-0: the name column takes what the rank and time leave and truncates inside it. Without w-full it collapsed to a few letters on a phone. */}
               <td className="w-full max-w-0 px-2 py-2.5">
-                <div className="flex min-w-0 items-center gap-2">
+                {/* An unposted row beside its Sign in has little room in a narrow column: its chip drops under "You" rather than run into the time. */}
+                <div className={`flex min-w-0 items-center gap-x-2 gap-y-0.5 ${e.unposted ? "flex-wrap" : ""}`}>
                   {/* The viewer's unposted time is simply "You": beside its chip a name had no room. */}
                   <span className={e.unposted ? "shrink-0" : "min-w-[4ch] truncate"}>{e.unposted ? t("leaderboard.you") : e.displayName}</span>
                   {!e.unposted && <PlusBadgeFor userId={e.userId} />}
@@ -102,7 +105,16 @@ export function BoardTable({ rows, userId }: BoardTableProps) {
                   )}
                 </div>
               </td>
-              <td className="whitespace-nowrap py-2.5 pl-2 pr-4 text-right tabular-nums">{formatDuration(e.seconds)}</td>
+              <td className="whitespace-nowrap py-2.5 pl-2 pr-4 text-right tabular-nums">
+                <span className="inline-flex items-center gap-2">
+                  {formatDuration(e.seconds)}
+                  {e.unposted && onUnpostedSignIn && (
+                    <button type="button" onClick={onUnpostedSignIn} className="inline-flex min-h-8 cursor-pointer items-center rounded-full bg-brand-600 px-3 text-xs font-bold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                      {t("guestOffer.rowSignIn")}
+                    </button>
+                  )}
+                </span>
+              </td>
             </tr>
           );
         })}

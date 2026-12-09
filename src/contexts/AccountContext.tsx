@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
 import { useAccount, type Account } from "../hooks/useAccount";
-import { accountsAvailable, resumeSignIn } from "../lib/account";
+import { accountsAvailable, resumeSignIn, signInWith, type AuthProvider, type SignInOutcome } from "../lib/account";
 import { AccountSheet, type AccountSheetView } from "../components/Account/AccountSheet";
 import { clearSolveHistory, ensureSolveHistory } from "../lib/solveHistory";
 import { pullPrefs, startPrefsSync, stopPrefsSync } from "../lib/accountPrefs";
@@ -50,6 +50,13 @@ export interface AccountContextValue extends Account {
    * no-op while the Plus launch switch is off.
    */
   openPaywall: (opts: OpenPaywallOptions) => void;
+  /**
+   * Starts a sign-in from a screen's own provider button, with no sheet in
+   * between (the guest's rank card, Andrew 2026-12-09). The same path as the
+   * sheet's buttons: the funnel event, then the provider; a first sign-in is
+   * asked for its username afterwards. Rejects when the provider refuses.
+   */
+  signIn: (provider: AuthProvider, opts?: { placement?: string; returnTo?: string }) => Promise<SignInOutcome>;
 }
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -168,8 +175,14 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setSheet({ view: "plus", placement: opts.placement, feature: opts.feature, returnTo: opts.returnTo });
   }, []);
   const close = useCallback(() => setSheet(null), []);
+  const signIn = useCallback(async (provider: AuthProvider, opts: { placement?: string; returnTo?: string } = {}) => {
+    track("account_sign_in_started", { provider, placement: opts.placement ?? "menu" });
+    const outcome = await signInWith(provider, { returnTo: opts.returnTo });
+    if (outcome === "signed-in") setJustReturned(true);
+    return outcome;
+  }, []);
 
-  const value = useMemo<AccountContextValue>(() => ({ ...account, available, openAccount, openPaywall, sheetOpen: sheet !== null }), [account, available, openAccount, openPaywall, sheet]);
+  const value = useMemo<AccountContextValue>(() => ({ ...account, available, openAccount, openPaywall, signIn, sheetOpen: sheet !== null }), [account, available, openAccount, openPaywall, signIn, sheet]);
 
   return (
     <AccountContext.Provider value={value}>

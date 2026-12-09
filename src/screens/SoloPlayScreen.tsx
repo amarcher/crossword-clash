@@ -64,6 +64,7 @@ import { replyToRace } from "../lib/raceReplies";
 import { buildPuzzleLink } from "../lib/dailyChallenge";
 import { SHARE_URL } from "../lib/resultCard";
 import { useBoardJoin } from "../hooks/useBoardJoin";
+import { useGuestRank } from "../hooks/useGuestRank";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
 import { RoomResultScreen } from "./RoomResultScreen";
 import { navigateBackWithTransition } from "../lib/transitionNavigate";
@@ -822,6 +823,7 @@ export function SoloPlayScreen() {
   // A player with no account is offered one, and an account that hides its solves is offered the
   // choice of who may watch: either way the finish then posts (useBoardJoin).
   const boardJoin = useBoardJoin(boardNotPosted || !soloResult ? null : pendingDaily);
+  const guestRank = useGuestRank(boardJoin?.kind === "account" ? pendingDaily : null);
   const dailySign =
     boardSlot && user && !user.is_anonymous && soloResult && !boardNotPosted && pendingDaily && !pendingDaily.postingHold && (boardSignedAs || !pendingDaily.posted || !isRealPlayerName(game.displayName))
       ? { signedAs: boardSignedAs, onSign: handleSignBoard, unposted: !pendingDaily?.posted }
@@ -1186,6 +1188,7 @@ export function SoloPlayScreen() {
         dailySign={dailySign}
         boardNotPosted={boardNotPosted}
         boardJoin={boardJoin ?? undefined}
+        guestRank={guestRank}
         dailyPostingNotice={postingNotice ? t(postingNotice) : undefined}
         challengePuzzle={puzzle}
         playerCells={playerCells}

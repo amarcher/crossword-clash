@@ -45,6 +45,7 @@ function account(overrides: Partial<AccountContextValue>): AccountContextValue {
     sessionUserId: null,
     openAccount: vi.fn(),
     openPaywall: vi.fn(),
+    signIn: vi.fn(),
     ...overrides,
   };
 }

@@ -39,7 +39,11 @@ vi.mock("../lib/dailyLeaderboard", async () => {
   };
 });
 
-vi.mock("../contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "me" }, loading: false }) }));
+// An account by default; a test makes the viewer a guest who can be offered one.
+const viewer = vi.hoisted(() => ({ user: { id: "me" } as { id: string; is_anonymous?: boolean }, account: null as null | { available: boolean; openAccount: ReturnType<typeof vi.fn>; signIn: ReturnType<typeof vi.fn> } }));
+vi.mock("../contexts/AuthContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false }) }));
+vi.mock("../contexts/AccountContext", () => ({ useMaybeAccount: () => viewer.account }));
+vi.mock("../lib/account", async (orig) => ({ ...(await orig<typeof import("../lib/account")>()), fetchEnabledProviders: async () => ({ apple: true, google: true }) }));
 
 const game = {
   pendingDailyResult: null as PendingDailyResult | null,
@@ -372,6 +376,37 @@ it("asks even a previously named guest to sign and keeps that finish out of the 
   await screen.findByText("Ada");
   expect(screen.getByPlaceholderText("Your name")).toHaveProperty("value", "");
   expect(screen.getAllByRole("row").some(r => r.textContent?.includes("Remembered name"))).toBe(false);
+});
+
+it("a solver without an account sees their time where it would stand, with a Sign in on the row and the offer under the table", async () => {
+  viewer.user = { id: "me", is_anonymous: true };
+  viewer.account = { available: true, openAccount: vi.fn(), signIn: vi.fn().mockResolvedValue("signed-in") };
+  try {
+    fetchBoard.mockResolvedValue(rankEntries([
+      { userId: "a", displayName: "Ada", mode: "solo", seconds: 60 },
+      { userId: "b", displayName: "Bo", mode: "solo", seconds: 90 },
+    ]));
+    const p = pending(80, "Player", false);
+    p.resolve(); game.pendingDailyResult = p; renderBoard();
+    await screen.findByText("Ada");
+    // Between Ada and Bo, dashed and marked; the posted rows keep their own ranks.
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((r) => r.textContent)).toEqual(["1Ada1:00", "2YouNot on the board1:20Sign in", "2Bo1:30"]);
+    expect(rows[1].dataset.unposted).toBe("true");
+    fireEvent.click(within(rows[1]).getByRole("button", { name: "Sign in" }));
+    expect(viewer.account.openAccount).toHaveBeenCalledWith({ placement: "board-row" });
+    const offer = screen.getByTestId("guest-offer");
+    expect(offer.textContent).toContain("Your #2 isn't on the leaderboard yet");
+    expect(screen.queryByRole("button", { name: "Create an account to post your time" })).toBeNull();
+    expect(screen.queryByPlaceholderText("Your name")).toBeNull();
+    const google = within(offer).getByRole("button", { name: "Continue with Google" }) as HTMLButtonElement;
+    await waitFor(() => expect(google.disabled).toBe(false));
+    fireEvent.click(google);
+    expect(viewer.account.signIn).toHaveBeenCalledWith("google", { placement: "board-rank", returnTo: undefined });
+  } finally {
+    viewer.user = { id: "me" };
+    viewer.account = null;
+  }
 });
 
 it("offers the choice of who may watch, and no name form or private row, to an account that hides its solves", async () => {

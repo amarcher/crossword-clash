@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Loader2, Trophy, Users, WifiOff, Play
 import { PageShell, type ShellWidth } from "../components/PageShell";
 import { BoardSignForm } from "../components/BoardSignForm";
 import { BoardJoinPrompt } from "../components/BoardJoinPrompt";
+import { GuestBoardOffer } from "../components/GuestBoardOffer";
 import { useBoardJoin } from "../hooks/useBoardJoin";
 import { Button, Card, Presence } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
@@ -464,10 +465,17 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
   // A past board the viewer was not on, for a puzzle they have since solved:
   // their time is slotted in where it would have placed, marked as not on the
   // board. Nothing is written; a daily ranks only on its own day.
+  // Today, a finish parked because the player has no account gets the same
+  // row (Andrew, 2026-12-09): the table used to leave it out altogether.
+  const guestFinish = !past && boardJoin?.kind === "account" && postsHere ? privateFinish : null;
   const rows = useMemo<RankedDailyEntry[] | null>(() => {
-    if (!past || shown === null || myEntry || !user || typeof solvedSeconds !== "number") return shown;
+    if (shown === null) return shown;
+    if (guestFinish) return withUnpostedTime(shown, guestFinish);
+    if (!past || myEntry || !user || typeof solvedSeconds !== "number") return shown;
     return withUnpostedTime(shown, { userId: user.id, displayName: game.displayName, mode: "solo", seconds: solvedSeconds });
-  }, [past, shown, myEntry, user, solvedSeconds, game.displayName]);
+  }, [past, shown, myEntry, user, solvedSeconds, game.displayName, guestFinish]);
+  const guestRow = guestFinish ? rows?.find((e) => e.unposted) ?? null : null;
+  const signInFromRow = useCallback(() => openAccount?.({ placement: "board-row" }), [openAccount]);
   const wouldBe = past && !myEntry ? rows?.find((e) => e.unposted) ?? null : null;
 
   const playToday = useCallback(async () => {
@@ -627,7 +635,7 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
         ) : (
           <div className="ov-open">
             <div>
-            <BoardTable rows={rows} userId={user?.id} />
+            <BoardTable rows={rows} userId={user?.id} onUnpostedSignIn={guestRow ? signInFromRow : undefined} />
             {loading && (
               <p role="status" className="flex items-center justify-center gap-2 border-t border-line px-4 py-2.5 text-center text-xs text-muted">
                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -656,7 +664,9 @@ function SlotBoard({ slot, day, when, past, info, only, daily, labelled, stepper
 
       {postingNotice && postsHere && <p role="status" className="text-center text-sm text-muted">{t(postingNotice)}</p>}
 
-      {boardJoin && postsHere && <BoardJoinPrompt join={boardJoin} />}
+      {boardJoin && postsHere && (boardJoin.kind === "account"
+        ? <GuestBoardOffer rank={guestRow && guestRow.rank > 0 && (shown?.length ?? 0) < 50 ? guestRow.rank : null} placement="board" />
+        : <BoardJoinPrompt join={boardJoin} />)}
 
       {(needsName || signedAs) && signEntry && !pending?.postingHold && (
         <BoardSignForm currentName={signEntry.displayName} signedAs={signedAs} unposted={unposted} onSign={saveName} />
