@@ -387,7 +387,7 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
   // Suppress lint warnings for derived values that are consumed downstream
   void isComplete;
 
-  const value: MultiplayerContextValue = {
+  const value = useMemo<MultiplayerContextValue>(() => ({
     ...multiplayer,
     raceMode: resolveRaceMode(multiplayer.gameSettings),
     multiplayerActive,
@@ -407,7 +407,25 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
     soloInputLetter,
     multiplayerInputLetter,
     asyncInputLetter,
-  };
+  }), [
+    multiplayer,
+    multiplayerActive,
+    playerColorMap,
+    rivalTints,
+    completedClues,
+    completedCluesByPlayer,
+    clueCountsByPlayer,
+    scoreByPlayer,
+    multiplayerPlayers,
+    playerResults,
+    rejectedCell,
+    wrongLetters,
+    wrongCells,
+    triggerReject,
+    soloInputLetter,
+    multiplayerInputLetter,
+    asyncInputLetter,
+  ]);
 
   return (
     <MultiplayerContext.Provider value={value}>

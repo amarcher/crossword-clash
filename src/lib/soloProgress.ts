@@ -174,19 +174,39 @@ function emitProgress(key: string, record: SoloProgressRecord | null): void {
 
 // --- Impure: localStorage (degrades gracefully) ---
 
+// Keyed by the raw string in localStorage so any external mutation (e.g. another
+// tab or localStorage.clear() in tests) invalidates the cache automatically,
+// while repeat in-process reads skip JSON.parse + sanitizeStore.
+let cachedRaw: string | null | undefined;
+let cachedStore: SoloProgressStore | null = null;
+
 export function loadProgressStore(): SoloProgressStore {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
-    return raw ? sanitizeStore(JSON.parse(raw)) : {};
+    if (cachedStore !== null && raw === cachedRaw) return cachedStore;
+    const parsed = raw ? sanitizeStore(JSON.parse(raw)) : {};
+    cachedRaw = raw;
+    cachedStore = parsed;
+    return parsed;
   } catch {
+    cachedRaw = undefined;
+    cachedStore = null;
     return {};
   }
 }
 
 export function saveProgressStore(store: SoloProgressStore): boolean {
   try {
-    if (Object.keys(store).length === 0) localStorage.removeItem(PROGRESS_KEY);
-    else localStorage.setItem(PROGRESS_KEY, JSON.stringify(store));
+    if (Object.keys(store).length === 0) {
+      localStorage.removeItem(PROGRESS_KEY);
+      cachedRaw = null;
+      cachedStore = store;
+    } else {
+      const serialized = JSON.stringify(store);
+      localStorage.setItem(PROGRESS_KEY, serialized);
+      cachedRaw = serialized;
+      cachedStore = store;
+    }
     return true;
   } catch {
     return false;
