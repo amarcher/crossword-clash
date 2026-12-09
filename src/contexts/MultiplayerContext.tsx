@@ -8,6 +8,7 @@ import { useMultiplayer } from "../hooks/useMultiplayer";
 import { getCompletedClues, getCompletedCluesByPlayer, countCluesPerPlayer } from "../lib/gridUtils";
 import { saveMpSession, clearMpSession, touchMpSession } from "../lib/sessionPersistence";
 import { resolveRaceMode } from "../lib/gameSettings";
+import { nextOpenSolution, recordRefusal } from "../lib/typingLog";
 import type { Player, GameSettings, RaceMode } from "../types/game";
 import type { PlayerResult } from "../components/CompletionModal";
 import type { FinalStandings } from "../lib/finalStandings";
@@ -316,9 +317,17 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
     if (!rejection || rejection.seq === seenRejectionRef.current) return;
     seenRejectionRef.current = rejection.seq;
     triggerReject(rejection.row, rejection.col);
+    const solution = puzzle?.cells[rejection.row]?.[rejection.col]?.solution;
+    // The typing log: what was expected here and at the word's next open square.
+    if (puzzle && solution) {
+      recordRefusal({
+        typed: rejection.letter, expected: solution,
+        next: nextOpenSolution(puzzle, playerCells, rejection.row, rejection.col, direction),
+        mode: !multiplayerActive ? "solo" : sharedGrid ? "shared" : "async",
+      });
+    }
     if (!multiplayerActive) return;
     if (sharedGrid) {
-      const solution = puzzle?.cells[rejection.row]?.[rejection.col]?.solution;
       if (solution) multiplayer.broadcastWrongLetter(rejection.row, rejection.col, solution, rejection.letter, direction);
     }
     const timeoutMs = multiplayer.gameSettings.wrongAnswerTimeoutSeconds * 1000;
@@ -326,7 +335,7 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
       // Math.max so a second wrong letter cannot shorten an active lockout.
       setLockedUntil(Math.max(lockedUntil, Date.now() + timeoutMs));
     }
-  }, [rejection, triggerReject, multiplayerActive, sharedGrid, puzzle, direction, multiplayer, lockedUntil, setLockedUntil]);
+  }, [rejection, triggerReject, multiplayerActive, sharedGrid, puzzle, playerCells, direction, multiplayer, lockedUntil, setLockedUntil]);
 
   // The shared grid's server claims: every letter the reducer accepted under
   // this player's id (PuzzleState.claims, with the square it landed on) is
