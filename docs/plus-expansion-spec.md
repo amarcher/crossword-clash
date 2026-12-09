@@ -389,9 +389,10 @@ with the name inside one `whitespace-nowrap` span, 0.25em gap. Its props are
 `size` and `interactive`. It has `role="img"` and `aria-label="Crossword Clash
 Plus member"`.
 
-**Tapping it** opens a small popover: "Crossword Clash Plus member", and for
-a viewer without Plus, "Get Plus" (`paywall_viewed { placement: "badge" }`).
-That makes every badge on a leaderboard a doorway to the pitch.
+**It is not tappable** (Andrew, 2026-12-09). It used to open a small popover,
+"Crossword Clash Plus member" with "Get Plus" for a viewer without Plus; the
+popover read as silly and was removed. The seal keeps that name for a screen
+reader only.
 
 ### 5.2 Data and privacy
 

@@ -170,7 +170,7 @@ export function BonusLinkScreen() {
   const solve = plus ? () => void start() : unlock;
   return (
     <FlowPage
-      eyebrow={<PlusBadge interactive={false} size="2.5rem" />}
+      eyebrow={<PlusBadge size="2.5rem" />}
       title={challenge ? t("bonusLink.heading", { name: challenge.name }) : t("bonusLink.headingPlain")}
       subtitle={`${dateLabel} · ${card?.theme ? `${card.title} · ${card.theme}` : board.title}`}
       onBack={() => navigate("/menu")}
