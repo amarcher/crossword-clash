@@ -1,0 +1,9 @@
+A better start for your own crossword. Tap New in the studio and choose any size from 5×5 to 15×15, type the words you want in it, and get a grid laid out around them. Don't like it? Ask for another layout.
+
+Theme answers for big puzzles. Name two things, say Football and Music, and AI suggests answers that are both at once. Tick the ones you like and the grid is built around them. Or give it one theme, or bring your own words.
+
+See how it's made. The Community puzzles page now shows the studio at work, step by step.
+
+Game night fix: the TV now shows the host's own letters when they play on a phone signed in to the same account.
+
+Tidier leaderboards: the buttons under each board line up, and a long name no longer makes the Race anyone? card scroll sideways.

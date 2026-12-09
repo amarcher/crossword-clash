@@ -114,6 +114,17 @@ was then submitted for review (state after the submit: WAITING_FOR_REVIEW).
 the public lookup (`https://itunes.apple.com/lookup?id=6811111993`) shows
 version 1.1.4 released 2026-11-21T19:47:58Z. It is the current iOS release.
 
+## 1.1.7 (December 9, 2026): sent for review with build 98
+
+On Andrew's go-ahead, through the App Store Connect API: version 1.1.7 created
+(release after approval) with build 98, the description (the studio line now
+says any size, your own words and AI help for theme answers), the 1.1.6
+promotional text carried over, `whats-new-1.1.7.txt`, the review notes, and
+the three screenshot sets of ten rebuilt that day with `pnpm store:shots`
+(the community tile now shows the "Make your own crossword" row). The iPhone
+archive tile failed to capture (fonts did not load) and is the 1.1.6 picture.
+State after the submit: WAITING_FOR_REVIEW.
+
 ## Regenerating the screenshots (`pnpm store:shots`)
 
 Added November 18, 2026 with the two iPhone Duo sets (Apple requires Duo

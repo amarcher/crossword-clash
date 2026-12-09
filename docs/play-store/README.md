@@ -264,6 +264,14 @@ Done by Claude, nothing submitted or rolled out:
   to internal testing; iOS 1.1.5 (70) went to TestFlight's Development group the
   same day. First build that records time on each clue (`d`) for Stats.
 
+- **December 9, 2026:** 48 (1.1.7) built on the Studio, uploaded through the
+  console (as account `/u/1/`) and rolled out to internal testing with
+  `whats-new-1.1.7.txt`, then promoted to production at 100% in all countries
+  with the same notes and sent for review on Andrew's go-ahead. Managed
+  publishing is off, so it goes live on approval. The listing's screenshots
+  were not changed: the rebuilt Play tiles in the repo differ from the live
+  ones only by a fresh capture.
+
 ## Uploading without the API
 
 The play-publisher service-account key and `play-upload.mjs` live on the
