@@ -1,0 +1,9 @@
+Start your own crossword in one step: pick any size from 5×5 to 15×15, type your words and get a grid laid out around them.
+
+Theme answers for big puzzles: name two things and AI suggests answers that are both at once.
+
+Community puzzles now shows how a crossword is made.
+
+Fixed: the TV shows the host's own letters when they play on a phone on the same account.
+
+Tidier leaderboard buttons.
