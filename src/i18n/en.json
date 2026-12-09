@@ -487,9 +487,9 @@
     "spokenEvents": "Speak completed clues",
     "spokenEventsHint": "Short \"5 across by Alice\" announcements when no AI host is active. Off by default.",
     "narratorPlusRequired": "The AI host is part of Crossword Clash Plus. That was the free sample. It keeps going when anyone in the room has Plus.",
-    "narratorAllowanceSpent": "Your AI host minutes for this month are used up. They reset on the 1st.",
+    "narratorAllowanceSpent": "The AI host has reached this month's limit on your Plus. It's back on the 1st.",
     "narratorPlusNote": "The AI host is a Crossword Clash Plus feature: it runs when you or anyone in the room has Plus. Everyone can hear a short free sample.",
-    "narratorPlusIncluded": "Included in your Plus: 180 AI host minutes a month."
+    "narratorPlusIncluded": "The AI host is included in your Plus."
   },
   "hostView": {
     "tvHostView": "TV / host view",
@@ -790,6 +790,11 @@
     "about": "About Plus",
     "subtitle": "Every past daily, the Daily Plus puzzle, the construction studio and the AI host.",
     "youHavePlus": "You have Plus.",
+    "usageTitle": "This month's usage",
+    "usageDrafts": "AI drafts in the studio",
+    "usageHost": "AI host minutes",
+    "usageOf": "{{used}} of {{limit}}",
+    "usageResets": "Resets on the 1st of each month.",
     "benefitArchive": "Play every past daily",
     "benefitStudio": "Build your own crosswords in the studio",
     "benefitNarrator": "An AI game-show host on the TV view",
@@ -864,7 +869,7 @@
     "gateFeatureLayoutTitle": "Lay out a grid around your entries",
     "gateFeatureLayoutBody": "Type the theme entries; the engine places them, shapes the blocks and fills the rest from a 100,000-word list.",
     "gateFeatureCluesTitle": "Clues drafted by AI, kept by you",
-    "gateFeatureCluesBody": "100 AI drafts a month. One draft writes clues for the whole puzzle, three options per entry; the clues you write or pick are never overwritten.",
+    "gateFeatureCluesBody": "One tap drafts clues for the whole puzzle, three options per entry; the clues you write or pick are never overwritten.",
     "gateFeaturePublishTitle": "Play-test, publish, export",
     "gateFeaturePublishBody": "Try the puzzle in the solver, publish it to the community under your username, or export .puz and .ipuz.",
     "gateFeatureAnywhereTitle": "On the web and in the app",

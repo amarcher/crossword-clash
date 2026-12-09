@@ -45,7 +45,7 @@ const clueInput = (label: string) => screen.getByLabelText(`Clue for ${label}`) 
 beforeEach(() => {
   tokenStore.token = "studio-token";
   claude.draftClueOptions.mockReset();
-  usage.fetchStudioAllowance.mockReset().mockResolvedValue({ used: 3, limit: 100, month: "2026-10-01" });
+  usage.fetchStudioAllowance.mockReset().mockResolvedValue({ used: 97, limit: 100, month: "2026-10-01" });
 });
 afterEach(cleanup);
 
@@ -53,8 +53,8 @@ describe("CluePanel", () => {
   it("never names the model: the allowance line, buttons and tooltips say AI", async () => {
     tokenStore.token = "";
     const { container } = renderPanel({ access: { admin: false, plus: true }, userId: "u1" });
-    await screen.findByText("97 of 100 AI drafts left this month. One draft writes the whole puzzle's clues.");
-    expect(screen.getByText("97 of 100 AI drafts left this month. One draft writes the whole puzzle's clues.").getAttribute("title")).toMatch(/clues for the whole puzzle/);
+    await screen.findByText("3 of 100 AI drafts left this month. One draft writes the whole puzzle's clues.");
+    expect(screen.getByText("3 of 100 AI drafts left this month. One draft writes the whole puzzle's clues.").getAttribute("title")).toMatch(/clues for the whole puzzle/);
     expect(screen.getByRole("button", { name: "Redraft AI clues" })).toBeTruthy();
     expect(container.innerHTML).not.toMatch(/claude/i);
   });

@@ -6,6 +6,7 @@ import { Button, Card, Eyebrow, TransitionLink } from "../components/ui";
 import { RaceVisibilityCard } from "../components/Race/RaceVisibility";
 import { PlusSeal } from "../components/ui/PlusBadge";
 import { PlusBadgeSwitch } from "../components/Plus/PlusBadgeSwitch";
+import { PlusUsage } from "../components/Plus/PlusUsage";
 import { PlusPurchaseControls } from "../components/Plus/PlusPurchaseControls";
 import { NotificationSettings } from "../components/Push";
 import { PendingRequests } from "../components/Friends";
@@ -254,6 +255,7 @@ export function AccountScreen() {
                     <PlusBadgeSwitch userId={userId} username={profile.username} />
                   </div>
                 )}
+                {account.plus && userId && <PlusUsage userId={userId} />}
                 {account.plus ? (
                   <PlusPurchaseControls
                     account={{ signedIn: true, plus: account.plus, plusRow: account.plusRow, refreshEntitlements: account.refreshEntitlements }}
