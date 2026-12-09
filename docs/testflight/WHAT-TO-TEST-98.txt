@@ -1,0 +1,9 @@
+This build (1.1.7, build 98) gives a new crossword its own starting screen in the studio.
+
+1. With Plus, open Build a crossword. On a blank puzzle the "New crossword" screen opens by itself; My puzzles' New opens it too.
+2. Pick any size with − and +, or Mini / Midi / Full. Type two words of the same length (candles, present) and tap "Lay out a 7×7 grid": you should get a grid around them, with Another layout and Change words, then Start building.
+3. Pick Full (15×15). Under Mashup, tap "Football × Music", then "Find theme answers". Tick three or four answers; one that repeats a word of a ticked answer should grey out and say why. Lay out, then Start building.
+4. Draft the clues for that puzzle: they should know the theme.
+5. "Skip, start with an empty grid" should always get you straight to the grid.
+
+Tell us if the answer list is weak or a 15×15 takes too long to lay out. Anything confusing, slow or broken: send a screenshot from TestFlight.

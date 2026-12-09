@@ -6,7 +6,6 @@ import type { LibraryEntry } from "../../lib/seedgrid/studioLibrary";
 interface PuzzleListProps {
   entries: LibraryEntry[];
   currentId: string;
-  newSize: number;
   onOpen: (entry: LibraryEntry) => void;
   onNew: () => void;
   onDuplicate: (entry: LibraryEntry) => void;
@@ -28,14 +27,14 @@ function ago(at: number): string {
 }
 
 /** Every puzzle worked on in this browser; the open one is tinted. Saving is automatic. */
-export function PuzzleList({ entries, currentId, newSize, onOpen, onNew, onDuplicate, onDelete, published }: PuzzleListProps) {
+export function PuzzleList({ entries, currentId, onOpen, onNew, onDuplicate, onDelete, published }: PuzzleListProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between">
         <Eyebrow as="h2">My puzzles</Eyebrow>
         <Button variant="ghost" size="sm" onClick={onNew}>
-          <Plus className="size-4" aria-hidden="true" /> New {newSize}×{newSize}
+          <Plus className="size-4" aria-hidden="true" /> New
         </Button>
       </div>
       {entries.length === 0 ? (
