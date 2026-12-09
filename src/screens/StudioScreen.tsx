@@ -9,6 +9,7 @@ import type { HiddenGridInputHandlers } from "../hooks/useHiddenGridInput";
 import { CandidatePanel } from "../components/Studio/CandidatePanel";
 import { CluePanel, type CluePanelHandle } from "../components/Studio/CluePanel";
 import { PuzzleList } from "../components/Studio/PuzzleList";
+import { NewCrossword, type LayoutOutcome, type NewCrosswordStart } from "../components/Studio/NewCrossword";
 import { DailyQueue } from "../components/Studio/DailyQueue";
 import { Insights } from "../components/Studio/Insights";
 import { Reports } from "../components/Studio/Reports";
@@ -226,12 +227,37 @@ export function StudioScreen() {
     dispatch({ type: "LOAD", state: next });
     if (!desktop) setTab("grid");
   };
-  const newPuzzle = () => {
+  // A new crossword starts on its own screen: size, the words it is about, Lay out.
+  // It opens by itself when the studio opens on a blank puzzle.
+  const [newOpen, setNewOpen] = useState(() => isBlank(state));
+  const newPuzzle = () => setNewOpen(true);
+  const startNew = (start: NewCrosswordStart) => {
     fileCurrent();
     setMessage(null);
-    dispatch({ type: "NEW_GRID", size, id: newPuzzleId() });
+    setNewOpen(false);
+    dispatch({ type: "NEW_GRID", size: start.size, id: newPuzzleId() });
+    if (start.grid) dispatch({ type: "SET_GRID", grid: start.grid });
+    if (start.theme) dispatch({ type: "SET_THEME", theme: start.theme });
+    if (start.grid && start.minScore !== undefined && start.minScore < state.minScore) {
+      dispatch({ type: "SET_MIN_SCORE", minScore: start.minScore });
+      setMessage(`This layout fills at a score floor of ${start.minScore}, so the floor is now ${start.minScore}.`);
+    }
     if (!desktop) setTab("grid");
   };
+  const layOutNew = useCallback(
+    async (gridSize: number, seeds: string[]): Promise<LayoutOutcome> => {
+      const res = await client.skeleton(gridSize, layoutSymmetry("none"), seeds, { minScore: state.minScore, rejected: state.rejected });
+      if (res.grid) return { grid: res.grid, minScore: res.minScore };
+      return {
+        grid: null,
+        minScore: res.minScore,
+        message: res.attempts
+          ? `None of ${res.attempts} layouts fills. Try other words or a larger grid.`
+          : `No ${gridSize}×${gridSize} layout holds these words. Try a larger grid, or words that pair up by length.`,
+      };
+    },
+    [client, state.minScore, state.rejected],
+  );
   const deletePuzzle = (entry: LibraryEntry) => {
     const next = removeEntry(library, entry.id);
     setLibrary(next);
@@ -731,7 +757,6 @@ export function StudioScreen() {
       <PuzzleList
         entries={library}
         currentId={state.id}
-        newSize={size}
         onOpen={(entry) => openPuzzle(entry.state)}
         onNew={newPuzzle}
         onDuplicate={(entry) => openPuzzle(duplicateState(entry.id === state.id ? state : entry.state, newPuzzleId()))}
@@ -925,6 +950,22 @@ export function StudioScreen() {
           </WordSheet>
         </>
       )}
+      <Presence>{newOpen && (
+        <NewCrossword
+          initialSize={state.grid.width}
+          recent={library}
+          engineReady={engine.kind === "ready"}
+          access={access}
+          layOut={layOutNew}
+          onStart={startNew}
+          onOpen={(entry) => {
+            setNewOpen(false);
+            openPuzzle(entry.state);
+          }}
+          onClose={() => setNewOpen(false)}
+          desktop={desktop}
+        />
+      )}</Presence>
       <Presence>{publishOpen && (
         <PublishDialog state={state} dispatch={dispatch} user={account.user} existing={published[state.id] ?? null} onClose={() => setPublishOpen(false)}
           onChanged={refreshPublished}

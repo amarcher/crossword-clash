@@ -90,12 +90,17 @@ function matchMedia(desktop: boolean, wide = false) {
   });
 }
 
-const renderStudio = () =>
-  render(
+/** The studio past its opening "New crossword" screen (a blank puzzle opens on it); `{ keepNew: true }` leaves it up. */
+const renderStudio = (opts: { keepNew?: boolean } = {}) => {
+  const utils = render(
     <MemoryRouter initialEntries={["/studio"]}>
       <StudioScreen />
     </MemoryRouter>,
   );
+  const fresh = screen.queryByRole("dialog", { name: "New crossword" });
+  if (fresh && !opts.keepNew) fireEvent.click(within(fresh).getByRole("button", { name: "Close" }));
+  return utils;
+};
 
 const panel = (id: string) => document.getElementById(`studio-panel-${id}`) as HTMLElement;
 
