@@ -206,4 +206,14 @@ describe("complete attempt storage", () => {
     const { next } = mergeProgress({ a: local }, [rec("a", 2)]);
     expect(next.a).toMatchObject({ theme: "Theme", usedFreeTyping: true, assisted: true, selectedCell: { row: 1, col: 2 } });
   });
+  it("caches parsed store across repeat reads and invalidates when storage changes externally", () => {
+    saveAttempt(rec("a", 1));
+    const first = loadProgressStore();
+    const second = loadProgressStore();
+    expect(second).toBe(first);
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ b: rec("b", 2) }));
+    const third = loadProgressStore();
+    expect(third).not.toBe(first);
+    expect(third.b?.updatedAt).toBe(2);
+  });
 });
