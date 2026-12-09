@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockText, decodeAny, decodeRace, decodeReplay, drawFrames, drawRaceFrames, FRAME_COUNT, FPS, GET, H, renderVideo, W } from "./replay";
+import { clockText, decodeAny, decodeRace, decodeReplay, drawFrames, drawRaceFrames, FRAME_COUNT, FPS, GET, H, raceTimes, renderVideo, W } from "./replay";
 import { decodeRaceReplay as decodeRaceInApp, decodeReplay as decodeInApp, encodeRaceReplay, encodeReplay } from "../src/lib/replayCode";
 import type { ReplayMark, TraceEvent } from "../src/lib/race";
 
@@ -208,6 +208,35 @@ describe("a shared-grid race (version 3)", () => {
     });
     expect(first.every((c) => c === "255,255,255")).toBe(true);
     expect(last).toEqual(WHITE_CELLS.map((_, i) => tintOf(race.colors[i % 3 === 0 ? 1 : 0])));
+  });
+
+  it("a friends' race ends on its finish times: the winner's on the clock, each solver's on their row", async () => {
+    expect(raceTimes("22,25", 2)).toEqual([22, 25]);
+    for (const bad of [null, "", "22", "22,25,39", "22,x", "0,25", "22,99999", "22.5,25"]) expect(raceTimes(bad, 2)).toBeNull();
+    const race = decodeRace(code)!;
+    const ink = (frame: Uint8Array, x0: number, y0: number, x1: number, y1: number) => {
+      let n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (frame[(y * W + x) * 3] < 60) n++;
+      return n;
+    };
+    const lastOf = async (r: typeof race) => {
+      let last: Uint8Array | null = null;
+      await drawRaceFrames(r, (frame, i) => {
+        if (i === FRAME_COUNT - 1) last = Uint8Array.from(frame);
+      });
+      return last! as Uint8Array;
+    };
+    const plain = await lastOf(race);
+    const timed = await lastOf({ ...race, times: race.colors.map((_, i) => 71 + i) });
+    // The grid is the same; the clock (top of the right panel) and the rows' right column are not.
+    expect(WHITE_CELLS.map((c) => colourAt(timed, c))).toEqual(WHITE_CELLS.map((c) => colourAt(plain, c)));
+    expect(ink(timed, 760, 0, W, 360)).not.toBe(ink(plain, 760, 0, W, 360));
+    // "1:11" on the clock is the winner's 71 s, the same pixels as a clip whose own length is 71 s.
+    const seventyOne = await lastOf({ ...race, seconds: 71 });
+    expect(ink(timed, 760, 0, W, 330)).toBe(ink(seventyOne, 760, 0, W, 330));
+    // Times that are not one per player are ignored by the endpoint.
+    const res = await GET(new Request(`https://example.test/api/replay?r=${code}&poster=1&fin=71`));
+    expect(res.status).toBe(200);
   });
 
   it("serves a race code as a clip", async () => {

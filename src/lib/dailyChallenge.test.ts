@@ -94,6 +94,11 @@ describe("a shared race's link", () => {
 
   it("leaves the count off without a clip, and reads an older link by its clip alone", () => {
     expect(buildPuzzleLink("https://x.test", { shortId: "ab12cd34" }, { race: 2 })).toBe("https://x.test/puzzles/ab12cd34");
+    // A friends' race carries each solver's finish time for the clip's end frame: one for everyone, or none.
+    expect(buildPuzzleLink("https://x.test", { day: "2026-12-09", slot: "mini" }, { replay: "yESHp2hxuzp", race: 3, times: [22, 25.9, 39] })).toBe("https://x.test/daily/2026-12-09/mini?r=yESHp2hxuzp&race=3&fin=22%2C25%2C39");
+    expect(buildPuzzleLink("https://x.test", { day: "2026-12-09", slot: "mini" }, { replay: "yESHp2hxuzp", race: 3, times: [22, 25] })).toBe("https://x.test/daily/2026-12-09/mini?r=yESHp2hxuzp&race=3");
+    expect(buildPuzzleLink("https://x.test", { day: "2026-12-09", slot: "mini" }, { replay: "yESHp2hxuzp", race: 2, times: [22, 0] })).toBe("https://x.test/daily/2026-12-09/mini?r=yESHp2hxuzp&race=2");
+    expect(buildPuzzleLink("https://x.test", { day: "2026-12-09", slot: "mini" }, { race: 2, times: [22, 25] })).toBe("https://x.test/daily/2026-12-09/mini");
     expect(parseRaceLink("?r=yESHp2hxuzp")).toEqual({ id: "yESHp2hxuzp", names: [] });
   });
 

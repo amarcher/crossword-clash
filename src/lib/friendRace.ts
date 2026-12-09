@@ -115,17 +115,26 @@ export function runningOrder(lanes: readonly RaceLane[], ms: number, total: numb
     });
 }
 
-/** The lanes as a shared clip orders them: most squares won first, so its bars (and the link's names) read as the standings. */
+/**
+ * The lanes as a shared clip orders them: fastest finish first, so its rows
+ * (and the link's names and times) read as the standings. It was squares won
+ * first until 2026-12-09, which put a 0:25 solve above the 0:22 that beat it.
+ */
 export function raceShareOrder(lanes: readonly RaceLane[]): number[] {
   const won = squaresFirst(firstToSquare(lanes), lanes.length, Infinity);
-  return lanes.map((_, i) => i).sort((a, b) => won[b] - won[a] || a - b);
+  return lanes.map((_, i) => i).sort((a, b) => lanes[a].solve.seconds - lanes[b].solve.seconds || won[b] - won[a] || a - b);
+}
+
+/** Each solver's finish time in the clip's order, for the link (buildPuzzleLink's `times`). */
+export function raceShareTimes(lanes: readonly RaceLane[]): number[] {
+  return raceShareOrder(lanes).map((i) => lanes[i].solve.seconds);
 }
 
 /**
  * The race as a share code (encodeRaceReplay): the clip a shared link plays,
  * the grid filling in the colour of whoever settled each square first, with a
- * bar per solver counting their squares. Solvers are ordered by squares won,
- * so the bars read as the final standings. Colours only: no letters leave
+ * bar per solver counting their squares. Solvers are ordered by finish time,
+ * and the link carries those times for the clip's end frame. Colours only: no letters leave
  * with it, and the names ride on the link (buildPuzzleLink's `who`). Null when it cannot be told (more than eight
  * solvers, nothing settled).
  */

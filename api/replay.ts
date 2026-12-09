@@ -119,9 +119,27 @@ export interface Race {
   seconds: number;
   colors: [number, number, number][];
   claims: { ms: number; cell: number; player: number }[];
+  /**
+   * A friends' race (recorded solves side by side): each solver's finish time
+   * in seconds, from the link (`fin`, raceTimes below). The code itself holds
+   * only who reached each square first, and the last of those is nobody's
+   * finish. With them the clock runs to the winner's time and the end frame,
+   * which is the still, shows every solver's time on their row. A room's
+   * shared grid has none: there the squares are the result.
+   */
+  times?: number[];
 }
 
 const MAX_RACE_PLAYERS = 8;
+
+/** The link's finish times for a race clip (`fin=22,25,39`): one per player, whole seconds; null for anything else. */
+export function raceTimes(raw: string | null, players: number): number[] | null {
+  if (!raw) return null;
+  const parts = raw.split(",");
+  if (parts.length !== players || !parts.every((s) => /^[1-9]\d{0,4}$/.test(s))) return null;
+  const times = parts.map(Number);
+  return times.every((s) => s <= MAX_SECONDS) ? times : null;
+}
 
 export function decodeRace(code: string): Race | null {
   if (!/^[A-Za-z0-9_-]{4,3000}$/.test(code)) return null;
@@ -401,7 +419,10 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
   const gridW = cell * race.width + gap * (race.width + 1);
   const gridH = cell * race.height + gap * (race.height + 1);
   fillRect(buf, x0, y0, gridW, gridH, INK);
-  const totalMs = Math.max(1, race.seconds) * 1000;
+  // A friends' race runs to the winner's finish, never short of the last square reached.
+  const times = race.times?.length === race.colors.length ? race.times : null;
+  const endS = Math.max(1, race.seconds, times ? Math.min(...times) : 0);
+  const totalMs = endS * 1000;
   const white: number[] = [];
   for (let i = 0; i < race.blocks.length; i++) if (!race.blocks[i]) white.push(i);
   const cellX = (i: number) => x0 + gap + (i % race.width) * (cell + gap);
@@ -426,7 +447,10 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
   const rowsH = n * pitch - (pitch - digitH);
   const clockY = Math.max(40, Math.floor((H - (150 + 56 + rowsH)) / 2));
   const rowsY = clockY + 150 + 56;
-  const countW = 3 * digitW + 2 * digitGap;
+  const colonW = digitT * 2;
+  const textW = (text: string) => [...text].reduce((w, ch) => w + (ch === ":" ? colonW : digitW) + digitGap, -digitGap);
+  const timeTexts = times?.map((s) => clockText(s)) ?? [];
+  const countW = Math.max(3 * digitW + 2 * digitGap, ...timeTexts.map(textW));
   const barX = panelX + 20;
   const barW = panelW - 40 - countW - 20;
 
@@ -439,19 +463,28 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
       counts[c.player]++;
       fillRect(buf, cellX(c.cell), cellY(c.cell), cell, cell, fills[c.player]);
     }
-    drawClock(buf, clockText((clipS / ANIM_S) * race.seconds), panelX, panelW, clockY);
+    drawClock(buf, clockText((clipS / ANIM_S) * endS), panelX, panelW, clockY);
     for (let p = 0; p < n; p++) {
       const y = rowsY + p * pitch;
       const share = white.length ? counts[p] / white.length : 0;
       const barY = y + Math.floor((digitH - barH) / 2);
       fillRect(buf, barX, barY, barW, barH, WHITE);
       fillRect(buf, barX, barY, barW * share, barH, race.colors[p]);
-      // The count, right-aligned in its own column.
-      const text = String(counts[p]);
+      // The count, right-aligned in its own column; once the race is over, a friends' race shows each solver's finish time there.
+      const text = holding && times ? timeTexts[p] : String(counts[p]);
       const countX = barX + barW + 20;
       fillRect(buf, countX, y, countW, digitH, CANVAS);
-      const tx = countX + countW - (text.length * digitW + (text.length - 1) * digitGap);
-      [...text].forEach((ch, i) => drawDigit(buf, ch, tx + i * (digitW + digitGap), y, digitW, digitH, digitT, INK));
+      let tx = countX + countW - textW(text);
+      for (const ch of text) {
+        if (ch === ":") {
+          fillRect(buf, tx + (colonW - digitT) / 2, y + digitH * 0.28, digitT, digitT, INK);
+          fillRect(buf, tx + (colonW - digitT) / 2, y + digitH * 0.66, digitT, digitT, INK);
+          tx += colonW + digitGap;
+        } else {
+          drawDigit(buf, ch, tx, y, digitW, digitH, digitT, INK);
+          tx += digitW + digitGap;
+        }
+      }
     }
     await emit(buf, f);
   }
@@ -559,6 +592,11 @@ export async function GET(request: Request): Promise<Response> {
   }
   const replay = decodeAny(code);
   if (!replay) return new Response("Bad replay code", { status: 400, headers: { "cache-control": "public, max-age=3600" } });
+  // A friends' race's finish times ride on the link, not in the code; ones that do not fit the clip are ignored.
+  if ("race" in replay) {
+    const times = raceTimes(url.searchParams.get("fin"), replay.colors.length);
+    if (times) replay.times = times;
+  }
   const poster = url.searchParams.get("poster") === "1";
   try {
     const body = poster ? await renderPoster(replay) : await renderVideo(replay);

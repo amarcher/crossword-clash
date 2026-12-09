@@ -188,6 +188,17 @@ describe("daily link", () => {
     expect(meta(html, "og:url")).toBe("https://x.test/daily/2026-10-20/mini?r=VJ0ncnWyJ9j&race=2");
   });
 
+  it("hands a friends' race's finish times on to the clip and its still, and ignores ones that do not fit", async () => {
+    const html = await (await handler(new Request("https://x.test/api/share?t=daily&day=2026-12-09&slot=mini&r=VJ0ncnWyJ9j&race=3&who=archer,ayang,ben&fin=22,25,39"))).text();
+    expect(meta(html, "og:image")).toBe("https://x.test/api/replay?s=VJ0ncnWyJ9j&fin=22,25,39&poster=1");
+    expect(meta(html, "og:video")).toBe("https://x.test/api/replay?s=VJ0ncnWyJ9j&fin=22,25,39");
+    expect(meta(html, "og:url")).toBe("https://x.test/daily/2026-12-09/mini?r=VJ0ncnWyJ9j&race=3&who=archer%2Cayang%2Cben&fin=22%2C25%2C39");
+    for (const bad of ["22,25", "22,x,39", "22,0,39", "22,25,99999"]) {
+      const other = await (await handler(new Request(`https://x.test/api/share?t=daily&day=2026-12-09&slot=mini&r=VJ0ncnWyJ9j&race=3&fin=${bad}`))).text();
+      expect(meta(other, "og:image")).toBe("https://x.test/api/replay?s=VJ0ncnWyJ9j&poster=1");
+    }
+  });
+
   it("names the two in a head-to-head, so the preview reads the same to both", async () => {
     const res = await handler(new Request("https://x.test/api/share?t=daily&day=2026-10-20&slot=mini&r=VJ0ncnWyJ9j&race=2&who=minna,archer"));
     const html = await res.text();
