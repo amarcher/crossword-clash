@@ -95,15 +95,27 @@ export function closeConsentSettings() {
   setState({ settingsOpen: false });
 }
 
+const GEO_CACHE_KEY = "crossword-clash:geo-required";
+
 /**
  * Resolve whether this visitor needs to be asked. Uses the Vercel geo header
- * via /api/geo; falls back to the timezone when that isn't reachable.
+ * via /api/geo (cached per tab session); falls back to the timezone when that
+ * isn't reachable.
  */
 export async function detectConsentRequirement(
   fetchImpl: typeof fetch = fetch,
   timeZone: string | undefined = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ): Promise<void> {
   if (state.status !== "detecting") return;
+  try {
+    const cached = window.sessionStorage.getItem(GEO_CACHE_KEY);
+    if (cached === "1" || cached === "0") {
+      setState({ status: cached === "1" ? "pending" : "not-required" });
+      return;
+    }
+  } catch {
+    // sessionStorage unavailable
+  }
   let required: boolean;
   try {
     const controller = new AbortController();
@@ -113,6 +125,11 @@ export async function detectConsentRequirement(
     if (!res.ok) throw new Error(`geo ${res.status}`);
     const body = (await res.json()) as { country?: string | null };
     required = body.country ? isConsentRegion(body.country) : timezoneSuggestsConsentRegion(timeZone);
+    try {
+      window.sessionStorage.setItem(GEO_CACHE_KEY, required ? "1" : "0");
+    } catch {
+      // sessionStorage unavailable
+    }
   } catch {
     required = timezoneSuggestsConsentRegion(timeZone);
   }
@@ -121,6 +138,11 @@ export async function detectConsentRequirement(
 
 /** Test-only: reset module state. */
 export function __resetConsentStoreForTests(next?: Partial<ConsentState>) {
+  try {
+    window.sessionStorage.removeItem(GEO_CACHE_KEY);
+  } catch {
+    // sessionStorage unavailable
+  }
   state = { status: "detecting", choice: null, settingsOpen: false, ...next };
   listeners.forEach((l) => l());
 }
