@@ -9,7 +9,7 @@ import { clueOptionsFor, slotKey, type StudioAction, type StudioState } from "..
 import { draftClueOptions, edgeCaller, puzzleContext, StudioClaudeError } from "../../lib/seedgrid/studioClaude";
 import { setStudioToken, useStudioToken } from "../../hooks/useStudioToken";
 import type { StudioAccess } from "../../lib/studioGate";
-import { allowanceLeft, fetchStudioAllowance, type StudioAllowance } from "../../lib/studioUsage";
+import { allowanceLeft, fetchStudioAllowance, nearLimit, type StudioAllowance } from "../../lib/studioUsage";
 
 interface CluePanelProps {
   state: StudioState;
@@ -57,7 +57,7 @@ export function CluePanel({ state, dispatch, onExport, showExport = true, access
   const complete = grid.cells.every((c) => c !== "");
   const token = useStudioToken();
   const admin = access.admin || !!token;
-  // A Plus subscriber (and not an admin) drafts on a monthly allowance; show what is left.
+  // A Plus subscriber (and not an admin) drafts on a monthly cap, mentioned only once it is close.
   const metered = access.plus && !admin && !!userId;
   const [allowance, setAllowance] = useState<StudioAllowance | null>(null);
   const refreshAllowance = useCallback(() => {
@@ -193,8 +193,8 @@ export function CluePanel({ state, dispatch, onExport, showExport = true, access
       </details>
 
       {!complete && <p className="mt-2 text-sm text-muted">Fill the grid to draft clues.</p>}
-      {metered && allowance && (
-        <p className="mt-2 text-sm text-muted tabular-nums" title="Each AI call uses one draft, however many alternative clues it returns.">
+      {metered && allowance && nearLimit(allowance) && (
+        <p className="mt-2 text-sm text-muted tabular-nums" title="One draft is one AI request: clues for the whole puzzle, or a set of title ideas.">
           {t("studio.draftsLeft", { left: allowanceLeft(allowance), limit: allowance.limit })}
         </p>
       )}

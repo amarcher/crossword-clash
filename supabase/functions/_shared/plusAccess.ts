@@ -18,8 +18,8 @@ export function plusGatesOn(): boolean {
 }
 
 // The allowances (spec decisions 3 and 4). Units: narrator minutes, Claude calls.
-export const NARRATOR_MINUTES_PER_MONTH = 60;
-export const STUDIO_CLAUDE_CALLS_PER_MONTH = 40;
+export const NARRATOR_MINUTES_PER_MONTH = 180;
+export const STUDIO_CLAUDE_CALLS_PER_MONTH = 100;
 /** A realtime agent session (ElevenLabs, OpenAI) is charged this many minutes when its token is granted. */
 export const AGENT_GRANT_MINUTES = 10;
 /** The Claude narrator path is charged one minute per this many narrator-claude calls (a game is ~30–40 events over ~10 minutes). */
@@ -149,7 +149,7 @@ function demoRequested(req: Request): boolean {
  * The narrator gate (spec §2.3), run after the per-IP rate limit and before
  * the global budget backstop. With PLUS_GATES on:
  *
- *   subscriber → `minutes` taken from the 60-minute allowance (402
+ *   subscriber → `minutes` taken from the 180-minute allowance (402
  *                allowance_exhausted when it does not fit); a room's own
  *                device is covered by a Plus player in it (roomSponsor);
  *   anyone else → the demo only: a `?demo=1` request on a demo-eligible

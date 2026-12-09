@@ -487,9 +487,9 @@
     "spokenEvents": "Anunciar pistas completadas",
     "spokenEventsHint": "Anuncios cortos como \"5 horizontal por Alice\" cuando no hay presentador IA. Desactivado por defecto.",
     "narratorPlusRequired": "El presentador con IA forma parte de Crossword Clash Plus. Esa era la muestra gratuita. Sigue cuando alguien de la sala tiene Plus.",
-    "narratorAllowanceSpent": "Has agotado tus minutos de presentador con IA de este mes. Se renuevan el día 1.",
+    "narratorAllowanceSpent": "El presentador con IA alcanzó el límite de este mes en tu Plus. Vuelve el día 1.",
     "narratorPlusNote": "El presentador con IA es una función de Crossword Clash Plus: funciona cuando tú o alguien de la sala tiene Plus. Cualquiera puede escuchar una breve muestra gratuita.",
-    "narratorPlusIncluded": "Incluido en tu Plus: 60 minutos de presentador con IA al mes."
+    "narratorPlusIncluded": "El presentador con IA está incluido en tu Plus."
   },
   "hostView": {
     "tvHostView": "Vista TV / Anfitrión",
@@ -790,8 +790,13 @@
     "about": "Sobre Plus",
     "subtitle": "Todos los diarios pasados, el crucigrama Daily Plus, el estudio de construcción y el presentador con IA.",
     "youHavePlus": "Tienes Plus.",
+    "usageTitle": "Uso de este mes",
+    "usageDrafts": "Borradores con IA en el estudio",
+    "usageHost": "Minutos del presentador con IA",
+    "usageOf": "{{used}} de {{limit}}",
+    "usageResets": "Se reinicia el día 1 de cada mes.",
     "benefitArchive": "Juega todos los diarios anteriores",
-    "benefitStudio": "Crea tus propios crucigramas en el estudio",
+    "benefitStudio": "Crea crucigramas y redacta pistas con IA",
     "benefitNarrator": "Un presentador de concurso con IA en la vista de TV",
     "annualSave": "Ahorra un {{percent}}%",
     "monthly": "Mensual",
@@ -863,15 +868,15 @@
     "loading": "Cargando el estudio…",
     "gateFeatureLayoutTitle": "Monta una cuadrícula alrededor de tus entradas",
     "gateFeatureLayoutBody": "Escribe las entradas temáticas; el motor las coloca, da forma a los bloques y rellena el resto con una lista de 100.000 palabras.",
-    "gateFeatureCluesTitle": "Pistas redactadas por IA, decididas por ti",
-    "gateFeatureCluesBody": "40 borradores de pistas con IA al mes, fila por fila; las pistas que escribes o eliges nunca se sobrescriben.",
+    "gateFeatureCluesTitle": "Redacta pistas con IA",
+    "gateFeatureCluesBody": "Un toque propone tres pistas para cada entrada. Elige una, edítala o escribe la tuya; tus pistas nunca se sobrescriben.",
     "gateFeaturePublishTitle": "Prueba, publica, exporta",
     "gateFeaturePublishBody": "Prueba el crucigrama en el juego, publícalo en la comunidad con tu nombre de usuario o expórtalo en .puz e .ipuz.",
     "gateFeatureAnywhereTitle": "En la web y en la app",
     "gateFeatureAnywhereBody": "Tus borradores se guardan sobre la marcha en Mis crucigramas, con versiones que conservan sus pistas.",
     "gateTitle": "Construye tu propio crucigrama",
     "gateBody": "El estudio coloca tus entradas temáticas, rellena la cuadrícula con un motor de construcción real, muestra dónde aprieta y redacta pistas con IA. Forma parte de Crossword Clash Plus.",
-    "draftsLeft": "Te quedan {{left}} de {{limit}} borradores con IA este mes"
+    "draftsLeft": "Te quedan {{left}} de {{limit}} borradores con IA este mes. Cada uno escribe las pistas de todo el crucigrama."
   },
   "community": {
     "title": "Crucigramas de la comunidad",
