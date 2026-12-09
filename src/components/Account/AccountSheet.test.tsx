@@ -41,6 +41,7 @@ const account: AccountContextValue = {
   sessionUserId: null,
   openAccount: vi.fn(),
   openPaywall: vi.fn(),
+  signIn: vi.fn(),
 };
 
 const onClose = vi.fn();

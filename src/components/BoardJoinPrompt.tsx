@@ -1,25 +1,17 @@
 import { useTranslation } from "react-i18next";
-import { Loader2, Trophy } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "./ui";
 import type { BoardJoin } from "../hooks/useBoardJoin";
 
 /**
- * The way onto the board for a finish that is not on it (useBoardJoin): make
- * an account, or choose who may watch your solves. Being on the board and
+ * The way onto the board for an account whose finish is not on it (useBoardJoin):
+ * choose who may watch your solves. Being on the board and
  * being watchable are one choice, so the two buttons are the choice.
  */
 export function BoardJoinPrompt({ join, darkMode, className = "" }: { join: BoardJoin; darkMode?: boolean; className?: string }) {
   const { t } = useTranslation();
-  if (join.kind === "account") {
-    return (
-      <div data-testid="board-join" className={className}>
-        <Button variant="secondary" size="lg" block onClick={join.onCreate}>
-          <Trophy className="size-4 shrink-0" aria-hidden="true" />
-          {t("boardJoin.create")}
-        </Button>
-      </div>
-    );
-  }
+  // Without an account the offer is GuestBoardOffer (the rank card with the sign-in buttons).
+  if (join.kind === "account") return null;
   return (
     <div data-testid="board-join" role="group" aria-labelledby="board-join-title" className={`text-center ${className}`}>
       <p id="board-join-title" className={`text-sm font-semibold ${darkMode ? "text-white" : "text-ink"}`}>{t("boardJoin.title")}</p>

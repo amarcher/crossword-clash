@@ -73,6 +73,8 @@ export type AnalyticsEvent =
   | "friend_link_opened"
   | "leaderboard_filter"
   | "board_join"
+  /** The guest's rank or streak card was drawn (guestOffer.ts). Params `placement` (finish | board), `kind` (rank | streak). A tap is `account_sign_in_started` with placement `<placement>-<kind>`. */
+  | "guest_offer_shown"
   /** A website visitor on iOS followed the App Store link. Param `placement`. */
   | "app_store_click"
   /** A phone visitor closed our own get-the-app banner (AppStoreBanner). Params `placement`, `store` (ios | android). */

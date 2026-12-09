@@ -22,6 +22,7 @@ import { DAILY_FINISH_CLOSED_EVENT } from "../../lib/push";
 import type { DailySlot } from "../../lib/dailyFeed";
 import { BoardSignForm } from "../BoardSignForm";
 import { BoardJoinPrompt } from "../BoardJoinPrompt";
+import { GuestBoardOffer } from "../GuestBoardOffer";
 import type { BoardJoin } from "../../hooks/useBoardJoin";
 import { buildShareBlock, claimantLegend, MAX_ROW_WIDTH, type ShareBlock } from "../../lib/shareBlock";
 import { buildPuzzleLink } from "../../lib/dailyChallenge";
@@ -107,6 +108,12 @@ interface CompletionModalProps {
   dailyPostingNotice?: string;
   /** The finish is not on the board: the way onto it (an account, or who may watch). */
   boardJoin?: BoardJoin;
+  /**
+   * For a finish parked because the player has no account (`boardJoin.kind`
+   * "account"): where the time would stand on today's board, shown as a tile
+   * beside the time and named by the offer under Share. Null while unknown.
+   */
+  guestRank?: number | null;
   /**
    * Async ("time trial") mode: per-player standings ranked by finish time.
    * When present the player table shows times instead of cells/clues, and
@@ -220,6 +227,7 @@ export function CompletionModal({
   boardNotPosted,
   dailyPostingNotice,
   boardJoin,
+  guestRank,
   raceStandings,
   coop,
   players,
@@ -670,9 +678,12 @@ export function CompletionModal({
               const hasStreak = streakCount !== undefined && streakCount > 0;
               if (finishSeconds === undefined && !hasStreak) return null;
               const tile = "rounded-xl px-3 py-2 text-center";
+              // A guest's would-be rank is a third tile between the two (guestOffer.ts); three tiles take a smaller figure.
+              const rankTile = boardJoin?.kind === "account" && !!guestRank && finishSeconds !== undefined;
+              const figure = rankTile && hasStreak ? "text-2xl" : "text-3xl";
               // The time and the streak sit side by side, each a tile; one alone takes the row.
               return (
-                <div className="mb-3 grid grid-cols-2 gap-2 [&>*:only-child]:col-span-2">
+                <div className={`mb-3 grid gap-2 [&>*:only-child]:col-span-2 ${rankTile && hasStreak ? "grid-cols-3" : "grid-cols-2"}`}>
                   {finishSeconds !== undefined && (
                     <div
                       className={`${tile} ${
@@ -683,7 +694,7 @@ export function CompletionModal({
                           : tableBg
                       }`}
                     >
-                      <div className={`font-display text-3xl font-bold tracking-tight tabular-nums ${text}`}>
+                      <div className={`font-display ${figure} font-bold tracking-tight tabular-nums ${text}`}>
                         {formatDuration(finishSeconds)}
                       </div>
                       <div
@@ -707,9 +718,15 @@ export function CompletionModal({
                       </div>
                     </div>
                   )}
+                  {rankTile && (
+                    <div data-testid="guest-rank" className={`${tile} ${darkMode ? "bg-gold-500/15 ring-1 ring-gold-500/40" : "bg-gold-50 ring-1 ring-gold-100"}`} aria-label={t('guestOffer.rankTileLabel', { rank: guestRank })}>
+                      <div className={`font-display ${figure} font-bold tracking-tight tabular-nums ${text}`} aria-hidden="true">#{guestRank}</div>
+                      <div className={`mt-0.5 text-xs font-medium ${darkMode ? "text-gold-400" : "text-gold-700"}`} aria-hidden="true">{t('guestOffer.rankTile')}</div>
+                    </div>
+                  )}
                   {hasStreak && (
                     <div className={`${tile} ${tableBg}`} aria-label={t('soloStats.streakDays', { count: streakCount })}>
-                      <div className={`flex items-center justify-center gap-1.5 font-display text-3xl font-bold tracking-tight tabular-nums ${text}`} aria-hidden="true">
+                      <div className={`flex items-center justify-center gap-1.5 font-display ${figure} font-bold tracking-tight tabular-nums ${text}`} aria-hidden="true">
                         <Flame className="size-6 text-gold-500" />
                         {streakCount}
                       </div>
@@ -751,7 +768,8 @@ export function CompletionModal({
                 className="mb-5"
               />
             )}
-            {boardJoin && <BoardJoinPrompt join={boardJoin} darkMode={darkMode} className="mb-5" />}
+            {/* Without an account the offer is the rank card under Share (below); the prompt here is the who-may-watch choice. */}
+            {boardJoin && boardJoin.kind !== "account" && <BoardJoinPrompt join={boardJoin} darkMode={darkMode} className="mb-5" />}
             {dailyPostingNotice && <p role="status" className={`mb-5 text-center text-sm ${darkMode ? "text-white/70" : "text-muted"}`}>{dailyPostingNotice}</p>}
 
             {boardNotPosted && (
@@ -861,6 +879,9 @@ export function CompletionModal({
             to menu" is the quiet exit. The importer is never offered here —
             the game header keeps "Load different puzzle". */}
         {!isMultiplayer && shareActions}
+        {!isMultiplayer && boardJoin?.kind === "account" && (
+          <GuestBoardOffer rank={guestRank ?? null} streak={streakCount} placement="finish" returnTo="/" darkMode={darkMode} className="mt-3" />
+        )}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           {/* A room: the standings fill the first column, so the replay and its Share lead the second. */}

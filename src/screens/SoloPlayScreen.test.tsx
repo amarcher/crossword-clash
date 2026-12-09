@@ -24,14 +24,15 @@ vi.mock("../lib/supabaseClient", () => ({ supabase: null }));
 // Filing a finish's replay: nothing without Supabase, as in the app, unless a test gives it an ID.
 const replays = vi.hoisted(() => ({ create: vi.fn(async (): Promise<string | null> => null) }));
 vi.mock("../lib/replayShare", async original => ({ ...await original<typeof import("../lib/replayShare")>(), createReplayShare: replays.create }));
-const posting = vi.hoisted(() => ({ user: null as User | null, daily: false, preference: vi.fn(), setVisibility: vi.fn(), openAccount: vi.fn(), sheet: false, username: null as string | null, profileReady: true }));
+const posting = vi.hoisted(() => ({ user: null as User | null, daily: false, preference: vi.fn(), setVisibility: vi.fn(), openAccount: vi.fn(), signIn: vi.fn(), board: [] as { userId: string; displayName: string; mode: string; seconds: number; rank: number }[], sheet: false, username: null as string | null, profileReady: true }));
 vi.mock("../lib/race", async original => ({ ...await original<typeof import("../lib/race")>(), fetchRaceVisibility: posting.preference, setRaceVisibility: posting.setVisibility }));
 vi.mock("../contexts/AuthContext", () => ({ useAuth: () => ({ user: posting.user, loading: false }) }));
 
-vi.mock("../lib/dailyLeaderboard", async original => ({ ...await original<typeof import("../lib/dailyLeaderboard")>(), boardPostsHere: () => true }));
+vi.mock("../lib/dailyLeaderboard", async original => ({ ...await original<typeof import("../lib/dailyLeaderboard")>(), boardPostsHere: () => true, fetchDailyLeaderboard: async () => posting.board }));
+vi.mock("../lib/account", async original => ({ ...await original<typeof import("../lib/account")>(), fetchEnabledProviders: async () => ({ apple: true, google: true }) }));
 vi.mock("../contexts/AccountContext", () => ({
   useAccountContext: () => ({ user: null, available: false, ready: true, profileReady: posting.profileReady, profile: posting.username ? { username: posting.username } : null, openAccount: vi.fn() }),
-  useMaybeAccount: () => (posting.username || posting.sheet ? { available: true, openAccount: posting.openAccount, profile: posting.username ? { username: posting.username } : null } : null),
+  useMaybeAccount: () => (posting.username || posting.sheet ? { available: true, openAccount: posting.openAccount, signIn: posting.signIn, profile: posting.username ? { username: posting.username } : null } : null),
 }));
 // The start countdown (SoloStartGate.test.tsx) is skipped: these tests begin at "Start now".
 vi.mock("../components/SoloStartGate", async () => {
@@ -366,11 +367,23 @@ async function finishDaily(anonymous: boolean) {
   await screen.findByRole("dialog", { name: "Puzzle complete" });
 }
 
-it("a player with no account is offered one in place of a name form, and the finish posts once they have it", async () => {
+it("a player with no account sees the rank their time would hold and the sign-in buttons under Share, and the finish posts once they have an account", async () => {
   posting.sheet = true;
+  posting.signIn.mockReset().mockResolvedValue("signed-in");
+  posting.board = [{ userId: "ada", displayName: "Ada", mode: "solo", seconds: 0, rank: 1 }];
   await finishDaily(true);
-  fireEvent.click(await screen.findByRole("button", { name: "Create an account to post your time" }));
-  expect(posting.openAccount).toHaveBeenCalledWith({ placement: "board-join" });
+  // (The test solve takes no time, so it ties the board's one row for first.) The rank the time would hold is a tile beside it, and the offer under Share is the sign-in buttons themselves.
+  expect((await screen.findByTestId("guest-rank")).textContent).toBe("#1today");
+  const offer = screen.getByTestId("guest-offer");
+  expect(offer.textContent).toContain("Your #1 isn't on the leaderboard yet");
+  expect(screen.queryByRole("button", { name: "Create an account to post your time" })).toBeNull();
+  const share = screen.getByRole("button", { name: "Share your time" });
+  expect(share.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const apple = within(offer).getByRole("button", { name: "Continue with Apple" }) as HTMLButtonElement;
+  await waitFor(() => expect(apple.disabled).toBe(false));
+  fireEvent.click(apple);
+  expect(posting.signIn).toHaveBeenCalledWith("apple", { placement: "finish-rank", returnTo: "/" });
+  expect(track).toHaveBeenCalledWith("guest_offer_shown", { placement: "finish", kind: "rank" });
   expect(screen.queryByPlaceholderText("Your name")).toBeNull();
   expect(game.pendingDailyResult?.posted).toBe(false);
   posting.user = { id: "me", is_anonymous: false } as User;
@@ -380,6 +393,7 @@ it("a player with no account is offered one in place of a name form, and the fin
     await waitFor(() => expect(game.pendingDailyResult).toMatchObject({ posted: true, entry: { displayName: "archer" } }));
   } finally {
     posting.username = null;
+    posting.board = [];
   }
 });
 

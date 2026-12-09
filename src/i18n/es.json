@@ -347,10 +347,21 @@
     "seeStats": "Estadísticas",
     "raceFreshHint": "Elige uno e invita por enlace"
   },
+  "guestOffer": {
+    "rankTile": "hoy",
+    "rankTileLabel": "Número {{rank}} hoy, aún fuera de la clasificación",
+    "rankTitle": "Tu n.º {{rank}} aún no está en la clasificación",
+    "timeTitle": "Tu tiempo aún no está en la clasificación",
+    "streakTitle_one": "Tu racha de {{count}} día solo está en este dispositivo",
+    "streakTitle": "Tu racha de {{count}} días solo está en este dispositivo",
+    "streakBodyRank": "Inicia sesión para conservarla y poner tu tiempo en la clasificación en el n.º {{rank}}.",
+    "streakBody": "Inicia sesión para conservarla y poner tu tiempo en la clasificación.",
+    "rowSignIn": "Iniciar sesión",
+    "failed": "No se pudo iniciar sesión. Inténtalo de nuevo."
+  },
   "boardJoin": {
     "watchSheetTitle": "Inicia sesión para ver",
     "sheetTitle": "Publica tu tiempo",
-      "create": "Crea una cuenta para publicar tu tiempo",
       "title": "Añádeme a la clasificación",
       "everyone": "Todos pueden ver",
       "friends": "Solo amigos"
