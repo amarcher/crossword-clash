@@ -137,6 +137,8 @@ export const routes: RouteObject[] = [
       { path: "/terms", errorElement: <RouteErrorScreen />, lazy: () => m.terms().then((s) => ({ Component: s.TermsScreen })) },
       { path: "/support", errorElement: <RouteErrorScreen />, lazy: () => m.support().then((s) => ({ Component: s.SupportScreen })) },
       { path: "/copyright", errorElement: <RouteErrorScreen />, lazy: () => m.copyright().then((s) => ({ Component: s.CopyrightScreen })) },
+      // A diagnostic page with no link to it: this device's refused letters (src/lib/typingLog.ts).
+      { path: "/typing-log", errorElement: <RouteErrorScreen />, lazy: () => m.typingLog().then((s) => ({ Component: s.TypingLogScreen })) },
       // Construction studio: a Plus feature on the web (gated by StudioGateScreen,
       // which loads the editor only once the gate passes); dev and VITE_STUDIO
       // builds skip the gate; the apps have no route (src/lib/studioGate.ts).

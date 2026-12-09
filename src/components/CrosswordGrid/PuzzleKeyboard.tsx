@@ -1,6 +1,7 @@
 import { useMemo, useRef, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { NavigationActions } from "./CrosswordGrid";
+import { noteMiss, notePress } from "../../lib/typingLog";
 
 interface PuzzleKeyboardProps {
   actions: NavigationActions;
@@ -43,6 +44,15 @@ function usePressHandlers(disabled: boolean) {
         event.preventDefault();
         if (disabled || (event.pointerType === "mouse" && event.button !== 0)) return;
         pressed.current.set(id, HELD);
+        // Letters tell the typing log where in the key the finger landed.
+        if (id.length === 1) {
+          const box = event.currentTarget.getBoundingClientRect();
+          notePress({
+            letter: id, at: event.timeStamp, source: "keys",
+            dx: box.width ? (event.clientX - box.left) / box.width - 0.5 : undefined,
+            dy: box.height ? (event.clientY - box.top) / box.height - 0.5 : undefined,
+          });
+        }
         run();
       },
       onPointerUp: lift(id),
@@ -54,7 +64,9 @@ function usePressHandlers(disabled: boolean) {
           pressed.current.delete(id);
           if (at === HELD || event.timeStamp - at < CLICK_AFTER_POINTER_MS) return;
         }
-        if (!disabled) run();
+        if (disabled) return;
+        if (id.length === 1) notePress({ letter: id, at: event.timeStamp, source: "click" });
+        run();
       },
     });
   }, [disabled]);
@@ -65,7 +77,9 @@ export function PuzzleKeyboard({ actions, disabled = false, allowDelete = true }
   const { t } = useTranslation();
   const press = usePressHandlers(disabled);
   return (
-    <div className="puzzle-keyboard" role="group" aria-label={t("keyboard.label")}>
+    <div className="puzzle-keyboard" role="group" aria-label={t("keyboard.label")}
+      // A touch on the keyboard that found no key: the typing log counts it.
+      onPointerDown={(event) => { if (!disabled && !(event.target as Element).closest("button")) noteMiss(); }}>
       {["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((row, index) => (
         <div className={`puzzle-keyboard-row puzzle-keyboard-row-${index}`} key={row}>
           {index === 2 && (
