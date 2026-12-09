@@ -25,7 +25,7 @@ export function useSpectatorRoom(code: string, enabled: boolean) {
     // player state or grant this screen the ability to complete/close a game.
     const schedule = () => {
       if (disposed || timer) return;
-      timer = setTimeout(() => { timer = undefined; void refresh(); }, 200);
+      timer = setTimeout(() => { timer = undefined; void refresh(); }, 450);
     };
     const refresh = async () => {
       if (disposed) return;

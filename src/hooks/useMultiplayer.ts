@@ -241,6 +241,7 @@ export function useMultiplayer({
   const channelRef = useRef<RealtimeChannel | null>(null);
   const playerCellsRef = useRef(playerCells);
   playerCellsRef.current = playerCells;
+  const hydratingPromiseRef = useRef<ReturnType<typeof fetchGameState> | null>(null);
   const onCellClaimedRef = useRef(onCellClaimed);
   onCellClaimedRef.current = onCellClaimed;
   const onWrongLetterRef = useRef(onWrongLetter);
@@ -283,7 +284,12 @@ export function useMultiplayer({
   // Hydrate state from DB — returns fetched state for callers
   const hydrate = useCallback(async () => {
     if (!gameId) return null;
-    const state = await fetchGameState(gameId);
+    if (!hydratingPromiseRef.current) {
+      hydratingPromiseRef.current = fetchGameState(gameId).finally(() => {
+        hydratingPromiseRef.current = null;
+      });
+    }
+    const state = await hydratingPromiseRef.current;
     if (!state) return null;
 
     dbPlayersRef.current = state.players;
@@ -362,13 +368,10 @@ export function useMultiplayer({
         if (data?.short_code) setShareCode(data.short_code);
       });
 
-    // ack:true gives `await channel.send(...)` real meaning — the promise
-    // resolves on server acknowledgment instead of immediately. Adds one
-    // round-trip per send (~50-100ms); acceptable because cell_claimed is
-    // optimistic on the client and falls back to hydrate() on rollback.
-    const channel = supabase.channel(`game:${gameId}`, {
-      config: { broadcast: { ack: true } },
-    });
+    // Fire-and-forget broadcasts (default ack: false) avoid a per-message
+    // server ack round-trip/frame on every letter, cursor, and progress
+    // update; DB RPCs + hydrate() on rollback remain the source of truth.
+    const channel = supabase.channel(`game:${gameId}`);
     channelRef.current = channel;
 
     channel.on("broadcast", { event: "cell_claimed" }, ({ payload }) => {
