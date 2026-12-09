@@ -1,6 +1,6 @@
 This build (1.1.7, build 99) is about typing and speed. Nothing should look different.
 
-1. Solve a daily as fast as you can on the on-screen keys. Every time a letter shakes, the app now notes why. After a few solves, open crosswordclash.com/typing-log on the same phone (or in the app) to see the counts: one square early, typed twice, neighbouring key, other.
+1. Solve a daily as fast as you can on the on-screen keys. Every time a letter shakes, the app now notes why. After a few solves, open the menu, tap Support at the bottom, and tap "Typing log" at the foot of that page to see the counts: one square early, typed twice, neighbouring key, other.
 2. If a letter shakes when you are sure you hit the right key, note roughly when, so it can be matched to the log.
 3. Leave a puzzle half done, close the app, and come back: your letters, the clock and the cursor should be where you left them.
 4. Play a room with someone: letters should appear on both phones as quickly as before, and a room should start and be joined without delay.

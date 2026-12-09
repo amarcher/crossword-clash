@@ -3,6 +3,8 @@ import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { PageShell } from "../../components/PageShell";
 import { Card, TransitionLink } from "../../components/ui";
 import { LEGAL_CONTENT, LEGAL_LAST_UPDATED, type LegalDoc } from "./legalContent";
+import { useEffect, useState } from "react";
+import { loadTypingLog } from "../../lib/typingLog";
 
 interface LegalPageProps {
   kind: "privacy" | "terms" | "support" | "copyright";
@@ -15,6 +17,13 @@ export function LegalPage({ kind }: LegalPageProps) {
   // The document title comes from the shared route meta (src/lib/pageMeta.ts,
   // applied in main.tsx and written by the prerender), not from here.
   const title = t(`legal.${kind}Title`);
+
+  // The typing log (src/lib/typingLog.ts) has no other way in from the apps,
+  // which have no address bar. Read after mount: this page is prerendered.
+  const [hasTypingLog, setHasTypingLog] = useState(false);
+  useEffect(() => {
+    setHasTypingLog(kind === "support" && loadTypingLog().length > 0);
+  }, [kind]);
 
   return (
     <PageShell as="main" width="2xl" bar={{ backLabel: t("legal.back"), right: <LanguageSwitcher /> }}>
@@ -57,6 +66,11 @@ export function LegalPage({ kind }: LegalPageProps) {
                 </TransitionLink>
               ))}
           </nav>
+          {hasTypingLog && (
+            <TransitionLink to="/typing-log" className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-brand-500">
+              Typing log
+            </TransitionLink>
+          )}
         </article>
       </Card>
     </PageShell>

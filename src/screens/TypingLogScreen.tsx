@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PageShell } from "../components/PageShell";
 import { clearTypingLog, countByCause, loadTypingLog, type RefusalCause, type RefusalEntry } from "../lib/typingLog";
 
 /**
@@ -30,7 +31,8 @@ export function TypingLogScreen() {
   };
   const button = "min-h-11 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-ink";
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 text-ink">
+    <PageShell as="main" width="2xl" bar={{ backLabel: "Back" }}>
+      <div className="py-6 text-ink">
       <h1 className="text-xl font-semibold">Refused letters on this device</h1>
       <p className="mt-1 text-sm text-ink-soft">The last {entries.length} letters autocheck refused, newest first.</p>
       <dl className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -83,6 +85,7 @@ export function TypingLogScreen() {
         </table>
       </div>
       <p className="mt-4 text-xs text-ink-soft">dx and dy are where the touch landed in the key, from its centre: beyond ±0.5 is the key's margin. Positive dy is low.</p>
-    </main>
+      </div>
+    </PageShell>
   );
 }
