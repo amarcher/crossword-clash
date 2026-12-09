@@ -2,8 +2,8 @@
 --
 -- Several tables added after the initial schema rely on primary keys or
 -- user-leading indexes that do not match either their hottest read paths
--- (`race_candidates`, unseen `race_replies`) or their nightly retention
--- sweeps (`retention_sweep`, `solve_traces_sweep`, `replay_shares_sweep`).
+-- (`race_candidates`) or their nightly retention sweeps (`retention_sweep`,
+-- `solve_traces_sweep`, `replay_shares_sweep`).
 -- All indexes use IF NOT EXISTS so re-runs are idempotent.
 
 -- `race_candidates(p_puzzle_key)` filters by puzzle_key and orders by seconds;
@@ -36,8 +36,3 @@ CREATE INDEX IF NOT EXISTS daily_results_user_idx
 
 CREATE INDEX IF NOT EXISTS narrator_sessions_user_idx
   ON narrator_sessions (user_id);
-
--- Menu inbox reads unseen race replies for a recipient.
-CREATE INDEX IF NOT EXISTS race_replies_to_unseen_idx
-  ON race_replies (to_user_id, created_at DESC)
-  WHERE seen_at IS NULL;
