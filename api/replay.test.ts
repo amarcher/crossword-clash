@@ -234,6 +234,16 @@ describe("a shared-grid race (version 3)", () => {
     // "1:11" on the clock is the winner's 71 s, the same pixels as a clip whose own length is 71 s.
     const seventyOne = await lastOf({ ...race, seconds: 71 });
     expect(ink(timed, 760, 0, W, 330)).toBe(ink(seventyOne, 760, 0, W, 330));
+    // Every solver finished: each row's bar is full in its own colour, where the plain clip's bars stop at the squares won.
+    const coloured = (frame: Uint8Array) => {
+      let n = 0;
+      for (let y = 360; y < H; y++) for (let x = 760; x < W; x++) {
+        const i = (y * W + x) * 3;
+        if (Math.max(frame[i], frame[i + 1], frame[i + 2]) - Math.min(frame[i], frame[i + 1], frame[i + 2]) > 60) n++;
+      }
+      return n;
+    };
+    expect(coloured(timed)).toBeGreaterThan(coloured(plain));
     // Times that are not one per player are ignored by the endpoint.
     const res = await GET(new Request(`https://example.test/api/replay?r=${code}&poster=1&fin=71`));
     expect(res.status).toBe(200);

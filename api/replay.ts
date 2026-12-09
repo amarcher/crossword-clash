@@ -124,7 +124,8 @@ export interface Race {
    * in seconds, from the link (`fin`, raceTimes below). The code itself holds
    * only who reached each square first, and the last of those is nobody's
    * finish. With them the clock runs to the winner's time and the end frame,
-   * which is the still, shows every solver's time on their row. A room's
+   * which is the still, shows every solver's bar full with their time beside it,
+   * as a finished lane reads in the product (FriendRaceDialog). A room's
    * shared grid has none: there the squares are the result.
    */
   times?: number[];
@@ -466,7 +467,8 @@ export async function drawRaceFrames(race: Race, emit: (frame: Uint8Array, index
     drawClock(buf, clockText((clipS / ANIM_S) * endS), panelX, panelW, clockY);
     for (let p = 0; p < n; p++) {
       const y = rowsY + p * pitch;
-      const share = white.length ? counts[p] / white.length : 0;
+      // Once a friends' race is over every solver has finished: a full bar beside their time, as a finished lane reads in the race dialog.
+      const share = holding && times ? 1 : white.length ? counts[p] / white.length : 0;
       const barY = y + Math.floor((digitH - barH) / 2);
       fillRect(buf, barX, barY, barW, barH, WHITE);
       fillRect(buf, barX, barY, barW * share, barH, race.colors[p]);
