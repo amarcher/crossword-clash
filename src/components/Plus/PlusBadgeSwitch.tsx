@@ -42,7 +42,7 @@ export function PlusBadgeSwitch({ userId, username }: { userId: string; username
         title={
           <span className="inline-flex items-center gap-1.5">
             {t("plus.showBadge")}
-            <PlusBadge interactive={false} />
+            <PlusBadge />
           </span>
         }
         hint={t("plus.showBadgeBody")}

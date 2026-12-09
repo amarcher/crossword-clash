@@ -44,7 +44,7 @@ export function BoardPoster({ heading: Heading, eyebrow, title, theme, tone = "d
       {art}
       <div className={`relative z-10 flex min-h-48 flex-col gap-1.5 p-4 ${fade ? "w-[58%] pr-6" : "w-[calc(100%-var(--poster-grid)-1.5rem)] pr-3"} ${fade ? "bg-gradient-to-r from-surface from-85% to-transparent" : ""}`}>
         <p aria-live="polite" className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] ${plus ? "text-gold-700" : "text-brand-700"}`}>
-          {plus && <PlusBadge interactive={false} size="1.1em" />}
+          {plus && <PlusBadge size="1.1em" />}
           <span className="truncate">{eyebrow}</span>
         </p>
         {title ? (

@@ -123,7 +123,7 @@ export function BonusCard() {
       <div data-card-head className="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1 px-5 pt-4 sm:min-h-11 sm:px-6 sm:pt-5">
         <Eyebrow className="inline-flex shrink-0 items-center gap-1">
           {t("bonus.eyebrow")}
-          <PlusBadge interactive={false} size="1.15em" />
+          <PlusBadge size="1.15em" />
         </Eyebrow>
         {card.theme && (
           <span data-theme className="max-w-full min-w-0 truncate rounded-full bg-gold-50 px-2.5 py-0.5 text-xs leading-5 font-semibold text-gold-700 ring-1 ring-gold-100" title={card.theme}>
@@ -210,7 +210,7 @@ function BonusCardPlaceholder() {
       <div data-card-head className="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1 px-5 pt-4 sm:min-h-11 sm:px-6 sm:pt-5">
         <Eyebrow className="inline-flex shrink-0 items-center gap-1">
           {t("bonus.eyebrow")}
-          <PlusBadge interactive={false} size="1.15em" />
+          <PlusBadge size="1.15em" />
         </Eyebrow>
       </div>
       <div data-card-body className="flex items-start gap-5 px-5 pt-2 pb-4 sm:px-6 sm:pt-2.5 sm:pb-6" aria-hidden="true">
