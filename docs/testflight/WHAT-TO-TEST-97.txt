@@ -1,0 +1,8 @@
+This build (1.1.7, build 97) changes how Plus talks about its AI features.
+
+1. Open the Plus paywall (menu, About Plus): the studio line should read "Build crosswords and draft clues with AI".
+2. Without Plus, open Build a crossword: the pitch should have a "Draft clues with AI" heading and name no monthly numbers.
+3. With Plus, open the studio and the account page: neither should show a drafts or minutes counter unless you have used most of the month's allowance.
+4. TV mode settings with Plus: the note should say "The AI host is included in your Plus."
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
