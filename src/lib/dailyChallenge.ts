@@ -149,13 +149,20 @@ export function parseDailyChallenge(search: string, fallbackName: string): Chall
  * them. Links sent before `race` was added carry the ID alone, so the ID is
  * enough. Null when there is none, or the link is a challenge.
  */
-export function parseRaceLink(search: string): { id: string; names: string[] } | null {
+export function parseRaceLink(search: string): { id: string; names: string[]; times: number[]; pace?: { at: number; progress: number[] } } | null {
   try {
     const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
     if (params.get(BEAT_PARAM) != null) return null;
     const replay = params.get(REPLAY_PARAM) ?? "";
     if (!/^[A-Za-z0-9_-]{11}$/.test(replay)) return null;
-    return { id: replay, names: raceNames((params.get(WHO_PARAM) ?? "").split(",")) };
+    // Each solver's finish time, in the clip's order, when the link has them (`fin`).
+    const fin = (params.get(TIMES_PARAM) ?? "").split(",");
+    const times = fin.every((s) => /^[1-9]\d{0,4}$/.test(s) && Number(s) <= 36_000) ? fin.map(Number) : [];
+    // Where each stood when the sharer finished (`at`, `p`), for the lanes' pace; only beside the times.
+    const at = Number(/^[1-9]\d{0,4}$/.test(params.get(AT_PARAM) ?? "") ? params.get(AT_PARAM) : NaN);
+    const p = (params.get(PROGRESS_PARAM) ?? "").split(",");
+    const paced = times.length > 0 && at <= 36_000 && p.length === times.length && p.every((s) => /^(100|[1-9]?\d)$/.test(s));
+    return { id: replay, names: raceNames((params.get(WHO_PARAM) ?? "").split(",")), times, ...(paced ? { pace: { at, progress: p.map(Number) } } : {}) };
   } catch {
     return null;
   }

@@ -21,6 +21,26 @@ export interface RaceSolve {
   color: string;
   seconds: number;
   events: TraceEvent[];
+  /**
+   * A shared clip's solver, whose whole solve the link does not hold: the one
+   * point it does carry, the share of the grid (0-1) they had settled `at`
+   * seconds in (the moment the sharer finished). Their lane fills evenly to
+   * that point and on to their finish (clipProgress).
+   */
+  pace?: { at: number; share: number };
+}
+
+/**
+ * How full a shared clip's lane is `ms` in, from its finish time and the one
+ * point the link carries: even to that point, even from it to the finish. It
+ * is the pace the preview clip draws (api/replay.ts), so the two agree.
+ */
+export function clipProgress(solve: Pick<RaceSolve, "seconds" | "pace">, ms: number): number {
+  const t = ms / 1000;
+  if (t >= solve.seconds) return 1;
+  const pace = solve.pace;
+  if (!pace || solve.seconds <= pace.at || pace.at <= 0) return Math.max(0, t / solve.seconds);
+  return t <= pace.at ? pace.share * (t / pace.at) : pace.share + (1 - pace.share) * ((t - pace.at) / (solve.seconds - pace.at));
 }
 
 /** The viewer's colour in the race. */

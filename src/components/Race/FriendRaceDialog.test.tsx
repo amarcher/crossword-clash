@@ -73,6 +73,15 @@ describe("FriendRaceDialog", () => {
     expect(screen.getAllByRole("gridcell").map((c) => c.textContent?.replace(/\d+/g, "") ?? "").join("|")).toBe("A|||");
     // Ann's two squares and Bo's one, each marked; your own square carries your letter.
     expect(document.querySelectorAll("[data-ghost]").length).toBe(3);
+    // Each other solver keeps a place of their own on every square (Andrew, 2026-12-09): at 12 s Ann has
+    // all four and Bo two, so those two squares carry both marks, Ann's in the first place and Bo's in the second.
+    fireEvent.change(screen.getByRole("slider", { name: "Race clock" }), { target: { value: "12000" } });
+    const marks = (cell: Element) => [...cell.querySelectorAll("[data-ghost]")].map((m) => `${m.getAttribute("data-ghost-slot")}:${(m as HTMLElement).style.backgroundColor}`);
+    const cells = screen.getAllByRole("gridcell");
+    expect(marks(cells[0])).toEqual(["0:rgb(239, 68, 68)", "1:rgb(34, 197, 94)"]);
+    expect(marks(cells[3])).toEqual(["0:rgb(239, 68, 68)"]);
+    expect(document.querySelectorAll("[data-ghost]").length).toBe(6);
+    fireEvent.change(screen.getByRole("slider", { name: "Race clock" }), { target: { value: "5000" } });
     // Both readings take the dialog's one grid size, so switching never resizes it (Andrew, 2026-12-03).
     expect((screen.getByRole("grid").closest(".w-fit") as HTMLElement).style.getPropertyValue("--native-grid-size")).toBe("var(--race-grid)");
     fireEvent.click(screen.getByRole("button", { name: "Who got there first" }));
@@ -128,6 +137,24 @@ describe("FriendRaceDialog", () => {
     expect(onAddFriend).toHaveBeenLastCalledWith(ann);
     expect(screen.queryByTestId("race-add-friend")).toBeNull();
     expect(screen.getAllByTestId("race-lane")[1].textContent).toContain("Requested");
+  });
+
+  it("a clip with the link's finish times runs to the slowest finish, and a lane is whole with its time from its solver's finish", () => {
+    // The clip's lanes: the squares each was first to, and their real finish times from the link.
+    const clipOf = (s: RaceSolve, cells: number[]): RaceSolve => ({ ...s, events: s.events.filter((e) => cells.includes(e[1])).map((e) => [e[0], e[1], 1]) });
+    render(<FriendRaceDialog puzzle={puzzle} solves={[clipOf(you, [0]), clipOf(ann, [3, 2]), clipOf(bo, [1])]} letters={false} clip clipTimed onClose={() => {}} />);
+    const clock = screen.getByRole("slider", { name: "Race clock" }) as HTMLInputElement;
+    expect(clock.max).toBe("30000");
+    fireEvent.change(clock, { target: { value: "5000" } });
+    expect(lanes().every((l) => !/\d:\d\d/.test(l ?? ""))).toBe(true);
+    // On the way each lane says how far along it is, at an even pace to its finish: 5 s of 20, 12 and 30.
+    expect(lanes().map((l) => /(\d\d)%/.exec(l ?? "")?.[1])).toEqual(["25", "41", "16"]);
+    fireEvent.change(clock, { target: { value: "12000" } });
+    expect(lanes().filter((l) => /0:12/.test(l ?? "")).length).toBe(1);
+    fireEvent.change(clock, { target: { value: "30000" } });
+    expect(lanes().map((l) => /0:(12|20|30)/.exec(l ?? "")?.[0])).toEqual(["0:20", "0:12", "0:30"]);
+    // Places follow the finish times, not the squares won (Ann won two squares and also finished first here).
+    expect(lanes().map((l) => l?.[0])).toEqual(["2", "1", "3"]);
   });
 
   it("shares the puzzle's link carrying a clip of whoever is showing; no Share without a link to send", async () => {

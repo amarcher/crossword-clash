@@ -22,6 +22,10 @@ interface SharedRaceProps {
   shareId: string;
   /** The link's names for the clip's solvers, in its order; "Solver 1…" without them. */
   names?: readonly string[];
+  /** The link's finish time for each of the clip's solvers, in its order (parseRaceLink). */
+  times?: readonly number[];
+  /** Where each of them stood when the sharer finished (parseRaceLink's `pace`). */
+  pace?: { at: number; progress: readonly number[] };
   /** Where the site links to this puzzle, for sharing the race on. */
   shareRef?: PuzzleRef | null;
   /** Start the puzzle: the clip's "Let me solve it", for a viewer who has not solved it. */
@@ -40,6 +44,8 @@ interface Shown {
   letters: boolean;
   /** The link's clip, not the viewer's own race. */
   clip: boolean;
+  /** The clip's lanes hold their solvers' real finish times. */
+  timed?: boolean;
 }
 
 const hex = ([r, g, b]: [number, number, number]) => `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
@@ -55,7 +61,7 @@ const hex = ([r, g, b]: [number, number, number]) => `#${[r, g, b].map((n) => n.
  * names, no letters, lanes counting squares won.
  * Renders nothing when the ID is not a race's (a solve's replay, or gone).
  */
-export function SharedRace({ puzzle, puzzleKey, shareId, names, shareRef, onSolve, locked, onClose }: SharedRaceProps) {
+export function SharedRace({ puzzle, puzzleKey, shareId, names, times, pace, shareRef, onSolve, locked, onClose }: SharedRaceProps) {
   const { t } = useTranslation();
   const ownName = useRaceName();
   const { user, loading } = useAuth();
@@ -92,15 +98,19 @@ export function SharedRace({ puzzle, puzzleKey, shareId, names, shareRef, onSolv
         setShown({ solves: race.solves, letters: race.letters, clip: false });
       } else {
         // The clip as lanes: each solver's squares are the ones they were first to, on the clip's one clock.
+        // With the link's finish times each lane ends at its solver's own, and the clock runs to the slowest:
+        // the clip alone stops when the last square was first reached, which is nobody's finish.
+        const timed = times?.length === clip.colors.length;
         const seconds = Math.max(1, clip.seconds, Math.ceil(Math.max(...clip.claims.map((c) => c.ms)) / 1000));
         const solves = clip.colors.map((c, i): RaceSolve => ({
           id: `solver-${i}`,
           name: named ? (names as readonly string[])[i] : t("friendRace.sharedSolver", { n: i + 1 }),
           color: hex(c),
-          seconds,
+          seconds: timed ? (times as readonly number[])[i] : seconds,
+          ...(timed && pace?.progress.length === clip.colors.length ? { pace: { at: pace.at, share: pace.progress[i] / 100 } } : {}),
           events: clip.claims.filter((claim) => claim.player === i).map((claim) => [claim.ms, claim.cell, 1]),
         }));
-        setShown({ solves, letters: false, clip: true });
+        setShown({ solves, letters: false, clip: true, timed });
       }
       track("shared_race_opened", { view: race ? "race" : "clip", racers: race ? race.solves.length : clip.colors.length });
     })();
@@ -131,7 +141,7 @@ export function SharedRace({ puzzle, puzzleKey, shareId, names, shareRef, onSolv
   return (
     <Presence>{shown && (
     <Suspense fallback={null}>
-      <FriendRaceDialog puzzle={puzzle} solves={shown.solves} letters={shown.letters} clip={shown.clip} shareRef={shareRef} friendable={friendable?.size ? friendable : undefined} onAddFriend={addFriend} cta={(shown.clip || locked) && onSolve && unsolved ? { label: t("challenge.solveYourself"), onClick: onSolve } : undefined} onClose={onClose} />
+      <FriendRaceDialog puzzle={puzzle} solves={shown.solves} letters={shown.letters} clip={shown.clip} clipTimed={shown.timed} shareRef={shareRef} friendable={friendable?.size ? friendable : undefined} onAddFriend={addFriend} cta={(shown.clip || locked) && onSolve && unsolved ? { label: t("challenge.solveYourself"), onClick: onSolve } : undefined} onClose={onClose} />
     </Suspense>
     )}</Presence>
   );

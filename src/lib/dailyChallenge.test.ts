@@ -84,10 +84,10 @@ describe("a shared race's link", () => {
   it("carries the clip and how many are in it, and is read back as a race", () => {
     const url = buildPuzzleLink("https://crosswordclash.com", { day: "2026-11-17", slot: "mini" }, { replay: "yESHp2hxuzp", race: 2 });
     expect(url).toBe("https://crosswordclash.com/daily/2026-11-17/mini?r=yESHp2hxuzp&race=2");
-    expect(parseRaceLink(new URL(url).search)).toEqual({ id: "yESHp2hxuzp", names: [] });
+    expect(parseRaceLink(new URL(url).search)).toEqual({ id: "yESHp2hxuzp", names: [], times: [] });
     const named = buildPuzzleLink("https://crosswordclash.com", { day: "2026-11-17", slot: "mini" }, { replay: "yESHp2hxuzp", race: 2, who: ["minna", "archer"] });
     expect(named).toBe("https://crosswordclash.com/daily/2026-11-17/mini?r=yESHp2hxuzp&race=2&who=minna%2Carcher");
-    expect(parseRaceLink(new URL(named).search)).toEqual({ id: "yESHp2hxuzp", names: ["minna", "archer"] });
+    expect(parseRaceLink(new URL(named).search)).toEqual({ id: "yESHp2hxuzp", names: ["minna", "archer"], times: [] });
     // Everyone named, or nobody.
     expect(buildPuzzleLink("https://x.test", { day: "2026-11-17", slot: "mini" }, { replay: "yESHp2hxuzp", race: 3, who: ["minna", "archer"] })).toBe("https://x.test/daily/2026-11-17/mini?r=yESHp2hxuzp&race=3");
   });
@@ -101,7 +101,11 @@ describe("a shared race's link", () => {
     expect(buildPuzzleLink("https://x.test", mini, { replay: "yESHp2hxuzp", race: 2, moment: { times: [22, 0], at: 22, progress: [100, 50] } })).toBe("https://x.test/daily/2026-12-09/mini?r=yESHp2hxuzp&race=2");
     expect(buildPuzzleLink("https://x.test", mini, { replay: "yESHp2hxuzp", race: 2, moment: { times: [22, 25], at: 22, progress: [100, 101] } })).toBe("https://x.test/daily/2026-12-09/mini?r=yESHp2hxuzp&race=2");
     expect(buildPuzzleLink("https://x.test", mini, { race: 2, moment: { times: [22, 25], at: 22, progress: [100, 50] } })).toBe("https://x.test/daily/2026-12-09/mini");
-    expect(parseRaceLink("?r=yESHp2hxuzp")).toEqual({ id: "yESHp2hxuzp", names: [] });
+    // Read back, the finish times ride with the names; a broken list is no times.
+    expect(parseRaceLink("?r=yESHp2hxuzp&race=3&who=a1b,c2d,e3f&fin=22%2C25%2C39&at=22&p=100%2C88%2C61")).toEqual({ id: "yESHp2hxuzp", names: ["a1b", "c2d", "e3f"], times: [22, 25, 39], pace: { at: 22, progress: [100, 88, 61] } });
+    expect(parseRaceLink("?r=yESHp2hxuzp&race=3&fin=22,25,39&at=22&p=100,88")).toEqual({ id: "yESHp2hxuzp", names: [], times: [22, 25, 39] });
+    expect(parseRaceLink("?r=yESHp2hxuzp&race=2&fin=22,x")?.times).toEqual([]);
+    expect(parseRaceLink("?r=yESHp2hxuzp")).toEqual({ id: "yESHp2hxuzp", names: [], times: [] });
   });
 
   it("is not a challenge link, or a link without a clip", () => {
