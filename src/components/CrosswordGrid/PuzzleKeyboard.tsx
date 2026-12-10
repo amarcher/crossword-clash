@@ -1,12 +1,18 @@
 import { useMemo, useRef, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { NavigationActions } from "./CrosswordGrid";
-import { noteMiss, notePress } from "../../lib/typingLog";
+import { landsInGrownKey } from "../../lib/keyTargets";
+import { noteCorrection, noteMiss, notePress } from "../../lib/typingLog";
 
 interface PuzzleKeyboardProps {
   actions: NavigationActions;
   disabled?: boolean;
   allowDelete?: boolean;
+  /**
+   * The letter the next press is most likely meant to be (src/lib/keyTargets.ts).
+   * A finger that lands on another letter's key, close to this one, types this one.
+   */
+  likely?: string;
 }
 
 /**
@@ -32,8 +38,11 @@ const HELD = Number.POSITIVE_INFINITY;
  * when its pointer went down (HELD) and came up, so the click a tap also
  * produces is recognised and dropped instead of typing the letter twice.
  */
-function usePressHandlers(disabled: boolean) {
+function usePressHandlers(disabled: boolean, likely: string | undefined, typeLetter: (letter: string) => void) {
   const pressed = useRef(new Map<string, number>());
+  // Read when a finger lands, so a letter typed since the last render is not aimed at the square before.
+  const aim = useRef({ likely, typeLetter });
+  aim.current = { likely, typeLetter };
   return useMemo(() => {
     const lift = (id: string) => (event: PointerEvent<HTMLButtonElement>) => {
       if (pressed.current.has(id)) pressed.current.set(id, event.timeStamp);
@@ -44,16 +53,28 @@ function usePressHandlers(disabled: boolean) {
         event.preventDefault();
         if (disabled || (event.pointerType === "mouse" && event.button !== 0)) return;
         pressed.current.set(id, HELD);
-        // Letters tell the typing log where in the key the finger landed.
-        if (id.length === 1) {
-          const box = event.currentTarget.getBoundingClientRect();
-          notePress({
-            letter: id, at: event.timeStamp, source: "keys",
-            dx: box.width ? (event.clientX - box.left) / box.width - 0.5 : undefined,
-            dy: box.height ? (event.clientY - box.top) / box.height - 0.5 : undefined,
-          });
+        if (id.length !== 1) { run(); return; }
+        // A finger (not a mouse) on a letter next to the likely one, inside that key's grown target, means the likely one.
+        const { likely, typeLetter } = aim.current;
+        let letter = id;
+        let box = event.currentTarget.getBoundingClientRect();
+        if (likely && likely !== id && event.pointerType !== "mouse") {
+          const key = event.currentTarget.closest(".puzzle-keyboard")?.querySelector(`[data-key="${likely}"]`);
+          const grown = key?.getBoundingClientRect();
+          if (grown && landsInGrownKey(event.clientX, event.clientY, grown)) {
+            letter = likely;
+            box = grown;
+            noteCorrection(id);
+          }
         }
-        run();
+        // Letters tell the typing log where in the key the finger landed.
+        notePress({
+          letter, at: event.timeStamp, source: "keys",
+          dx: box.width ? (event.clientX - box.left) / box.width - 0.5 : undefined,
+          dy: box.height ? (event.clientY - box.top) / box.height - 0.5 : undefined,
+        });
+        if (letter === id) run();
+        else typeLetter(letter);
       },
       onPointerUp: lift(id),
       onPointerCancel: lift(id),
@@ -73,9 +94,9 @@ function usePressHandlers(disabled: boolean) {
 }
 
 /** Always-visible game controls: no text field, OS keyboard, or autocomplete. */
-export function PuzzleKeyboard({ actions, disabled = false, allowDelete = true }: PuzzleKeyboardProps) {
+export function PuzzleKeyboard({ actions, disabled = false, allowDelete = true, likely }: PuzzleKeyboardProps) {
   const { t } = useTranslation();
-  const press = usePressHandlers(disabled);
+  const press = usePressHandlers(disabled, likely, actions.inputLetter);
   return (
     <div className="puzzle-keyboard" role="group" aria-label={t("keyboard.label")}
       // A touch on the keyboard that found no key: the typing log counts it.
@@ -92,7 +113,7 @@ export function PuzzleKeyboard({ actions, disabled = false, allowDelete = true }
             </button>
           )}
           {[...row].map(letter => (
-            <button type="button" className="puzzle-key" key={letter} disabled={disabled}
+            <button type="button" className="puzzle-key" key={letter} data-key={letter} disabled={disabled}
               {...press(letter, () => actions.inputLetter(letter))}>
               {letter}
             </button>

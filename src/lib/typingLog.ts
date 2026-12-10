@@ -132,9 +132,33 @@ export function loadTypingLog(): RefusalEntry[] {
 export function clearTypingLog(): void {
   try {
     localStorage.removeItem(TYPING_LOG_KEY);
+    localStorage.removeItem(CORRECTIONS_KEY);
   } catch {
     // Nothing to clear.
   }
+}
+
+// --- Touches the keyboard moved to the likely key (src/lib/keyTargets.ts) ---
+
+export const CORRECTIONS_KEY = "crossword-clash:typing-corrections";
+
+/** How many touches on a neighbouring key were taken as the cursor square's letter. */
+export function loadCorrections(): number {
+  try {
+    return Number(localStorage.getItem(CORRECTIONS_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** One touch that landed on `landedOn` was taken as the likely letter. */
+export function noteCorrection(landedOn: string): void {
+  try {
+    localStorage.setItem(CORRECTIONS_KEY, String(loadCorrections() + 1));
+  } catch {
+    // Uncounted, still corrected.
+  }
+  track("letter_touch_corrected", { landed_on: landedOn });
 }
 
 export function countByCause(entries: readonly RefusalEntry[]): Record<RefusalCause, number> {
