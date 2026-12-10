@@ -11,7 +11,7 @@ const actions = () => ({ inputLetter: vi.fn(), deleteLetter: vi.fn(), moveSelect
 describe("puzzle keyboard", () => {
   it("takes a finger just off the likely key as that key, and leaves the rest of its neighbours alone", () => {
     const a = actions();
-    const ui = render(<PuzzleKeyboard actions={a} likely="S" />);
+    const ui = render(<PuzzleKeyboard actions={a} likely={["S"]} />);
     const key = (name: string) => ui.getByRole("button", { name });
     // Keys 40 wide, 5 apart, in one row for the test: A at 0, S at 45, D at 90.
     const place = (name: string, left: number) => {
@@ -29,6 +29,12 @@ describe("puzzle keyboard", () => {
     touch("A", 10);   // The far side of A is A.
     touch("D", 95, "mouse"); // A mouse points where it means.
     expect(a.inputLetter.mock.calls).toEqual([["S"], ["S"], ["D"], ["A"], ["D"]]);
+    // Typing through a letter already on the grid: it is likely too, and its own key is never taken from it.
+    ui.rerender(<PuzzleKeyboard actions={a} likely={["S", "A"]} />);
+    place("A", 0); place("S", 45); place("D", 90);
+    touch("A", 35);
+    touch("D", 95);
+    expect(a.inputLetter.mock.calls.slice(-2)).toEqual([["A"], ["S"]]);
     // No likely letter (autocheck off, or a settled square): every key is its own.
     ui.rerender(<PuzzleKeyboard actions={a} />);
     place("A", 0); place("S", 45); place("D", 90);

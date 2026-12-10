@@ -1,7 +1,7 @@
 import { useMemo, useRef, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { NavigationActions } from "./CrosswordGrid";
-import { landsInGrownKey } from "../../lib/keyTargets";
+import { nearestGrownKey } from "../../lib/keyTargets";
 import { noteCorrection, noteMiss, notePress } from "../../lib/typingLog";
 
 interface PuzzleKeyboardProps {
@@ -9,10 +9,10 @@ interface PuzzleKeyboardProps {
   disabled?: boolean;
   allowDelete?: boolean;
   /**
-   * The letter the next press is most likely meant to be (src/lib/keyTargets.ts).
-   * A finger that lands on another letter's key, close to this one, types this one.
+   * The letters the next press is most likely meant to be (src/lib/keyTargets.ts).
+   * A finger that lands on another letter's key, close to one of these, types that one.
    */
-  likely?: string;
+  likely?: readonly string[];
 }
 
 /**
@@ -38,7 +38,7 @@ const HELD = Number.POSITIVE_INFINITY;
  * when its pointer went down (HELD) and came up, so the click a tap also
  * produces is recognised and dropped instead of typing the letter twice.
  */
-function usePressHandlers(disabled: boolean, likely: string | undefined, typeLetter: (letter: string) => void) {
+function usePressHandlers(disabled: boolean, likely: readonly string[] | undefined, typeLetter: (letter: string) => void) {
   const pressed = useRef(new Map<string, number>());
   // Read when a finger lands, so a letter typed since the last render is not aimed at the square before.
   const aim = useRef({ likely, typeLetter });
@@ -54,16 +54,17 @@ function usePressHandlers(disabled: boolean, likely: string | undefined, typeLet
         if (disabled || (event.pointerType === "mouse" && event.button !== 0)) return;
         pressed.current.set(id, HELD);
         if (id.length !== 1) { run(); return; }
-        // A finger (not a mouse) on a letter next to the likely one, inside that key's grown target, means the likely one.
+        // A finger (not a mouse) on a letter next to a likely one, inside that key's grown target, means the likely one.
         const { likely, typeLetter } = aim.current;
         let letter = id;
         let box = event.currentTarget.getBoundingClientRect();
-        if (likely && likely !== id && event.pointerType !== "mouse") {
-          const key = event.currentTarget.closest(".puzzle-keyboard")?.querySelector(`[data-key="${likely}"]`);
-          const grown = key?.getBoundingClientRect();
-          if (grown && landsInGrownKey(event.clientX, event.clientY, grown)) {
-            letter = likely;
-            box = grown;
+        if (likely?.length && !likely.includes(id) && event.pointerType !== "mouse") {
+          const keyboard = event.currentTarget.closest(".puzzle-keyboard");
+          const boxes = likely.map((l) => keyboard?.querySelector(`[data-key="${l}"]`)?.getBoundingClientRect());
+          const hit = nearestGrownKey(event.clientX, event.clientY, boxes);
+          if (hit >= 0) {
+            letter = likely[hit];
+            box = boxes[hit]!;
             noteCorrection(id);
           }
         }

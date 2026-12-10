@@ -68,7 +68,7 @@ import { useGuestRank } from "../hooks/useGuestRank";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
 import { RoomResultScreen } from "./RoomResultScreen";
 import { navigateBackWithTransition } from "../lib/transitionNavigate";
-import { likelyLetter } from "../lib/keyTargets";
+import { likelyLetters } from "../lib/keyTargets";
 
 /** The viewer's own solve beside someone else's in a race replay: the brand blue. */
 const MY_REPLAY_COLOR = "#3a6bf0";
@@ -111,6 +111,7 @@ export function SoloPlayScreen() {
     checkCells,
     revealCell,
   } = game;
+  const likelyKeys = likelyLetters(puzzle, playerCells, selectedCell, autocheck, game.typedThrough);
 
   const { soloInputLetter, rejectedCell, wrongLetters, wrongCells, completedClues: correctClues } = mp;
   const { setAutocheck } = useSoloSettings();
@@ -979,7 +980,7 @@ export function SoloPlayScreen() {
           A filter makes this box what the app's fixed layout measures against, so it fills the screen itself. */}
       <div inert={paused} aria-hidden={paused || undefined} className={startGate ? (isComplete ? undefined : "fixed inset-0 overflow-hidden blur-lg") : paused ? "hidden" : undefined} data-testid="solo-board">
       <GameLayout
-        keyboard={<PuzzleKeyboard actions={guardedActions} disabled={isComplete || clueSheetOpen} likely={likelyLetter(puzzle, playerCells, selectedCell, autocheck)} />}
+        keyboard={<PuzzleKeyboard actions={guardedActions} disabled={isComplete || clueSheetOpen} likely={likelyKeys} />}
         header={
           <>
             <div className="flex items-center justify-between gap-2">

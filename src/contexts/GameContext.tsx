@@ -60,6 +60,8 @@ interface GameContextValue {
   autocheck: boolean;
   /** The reducer's last refused letter (autocheck on); see `PuzzleState.rejection`. */
   rejection: Rejection | null;
+  /** Letters already on the grid that the cursor just passed over; see `PuzzleState.typedThrough`. */
+  typedThrough: string[];
   /** The letters the reducer accepted under a player's id, with their squares; see `PuzzleState.claims`. */
   claims: Claim[];
   /** Mark the wrong letters among the given squares (solo, autocheck off). */
