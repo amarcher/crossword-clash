@@ -164,7 +164,10 @@ function raceTimes(url: URL, racers: number): [string, string][] {
   const fin = list("fin", seconds);
   const at = clean(url, "at", 6);
   const p = list("p", (s) => /^(100|[1-9]?\d)$/.test(s));
-  return fin && seconds(at) && p ? [["fin", fin], ["at", at], ["p", p]] : [];
+  if (!(fin && seconds(at) && p)) return [];
+  // `pc`: the share ID of the race's steps (when each solver's squares settled), for the page's own replay.
+  const pc = clean(url, "pc", 11);
+  return [["fin", fin], ["at", at], ["p", p], ...(/^[A-Za-z0-9_-]{11}$/.test(pc) ? ([["pc", pc]] as [string, string][]) : [])];
 }
 
 /** "archer vs minna" for two named solvers; else how many raced. */
@@ -266,7 +269,7 @@ export default async function handler(req: Request): Promise<Response> {
     og.set("glyph", time ? "⏱" : "🧩");
 
     // With a replay the preview plays the solve (og:video), its last frame as the poster.
-    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.map(([key, value]) => `&${key}=${value}`).join("")}` : "";
+    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.filter(([key]) => key !== "pc").map(([key, value]) => `&${key}=${value}`).join("")}` : "";
     const image = hasReplay ? `${replayUrl}&poster=1` : `${origin}/api/og?${og.toString()}`;
     const tags: HeadTags = { title: pageTitle, description, image, url: `${origin}${dest}`, ...(hasReplay ? { video: replayUrl } : {}) };
     return serveShell(tags, origin);
@@ -309,7 +312,7 @@ export default async function handler(req: Request): Promise<Response> {
     if (time) og.set("metric", time);
     og.set("detail", time ? (hasReplay ? "Race my solve" : "Compare times") : "Play it");
     og.set("glyph", time ? "⏱" : "🧩");
-    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.map(([key, value]) => `&${key}=${value}`).join("")}` : "";
+    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.filter(([key]) => key !== "pc").map(([key, value]) => `&${key}=${value}`).join("")}` : "";
     const image = hasReplay ? `${replayUrl}&poster=1` : `${origin}/api/og?${og.toString()}`;
     return serveShell({ title: pageTitle, description, image, url: `${origin}${dest}`, ...(hasReplay ? { video: replayUrl } : {}) }, origin);
   }
@@ -355,7 +358,7 @@ export default async function handler(req: Request): Promise<Response> {
     if (time) og.set("metric", time);
     og.set("detail", time ? (hasReplay ? `Race ${by || "my"}${by ? "'s" : ""} solve` : "Compare times") : facts ? `by @${facts.author} · ${facts.width}×${facts.height}` : "Play it");
     og.set("glyph", time ? "⏱" : "🧩");
-    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.map(([key, value]) => `&${key}=${value}`).join("")}` : "";
+    const replayUrl = hasReplay ? `${origin}/api/replay?s=${replay}${finished.filter(([key]) => key !== "pc").map(([key, value]) => `&${key}=${value}`).join("")}` : "";
     const image = replayUrl ? `${replayUrl}&poster=1` : `${origin}/api/og?${og.toString()}`;
     return serveShell({ title: pageTitle, description, image, url: `${origin}${dest}`, ...(replayUrl ? { video: replayUrl } : {}) }, origin);
   }

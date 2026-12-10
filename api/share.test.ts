@@ -193,6 +193,12 @@ describe("daily link", () => {
     expect(meta(html, "og:image")).toBe("https://x.test/api/replay?s=VJ0ncnWyJ9j&fin=22,25,39&at=22&p=100,88,61&poster=1");
     expect(meta(html, "og:video")).toBe("https://x.test/api/replay?s=VJ0ncnWyJ9j&fin=22,25,39&at=22&p=100,88,61");
     expect(meta(html, "og:url")).toBe("https://x.test/daily/2026-12-09/mini?r=VJ0ncnWyJ9j&race=3&who=archer%2Cayang%2Cben&fin=22%2C25%2C39&at=22&p=100%2C88%2C61");
+    // The steps ID rides on to the page, not to the clip; a malformed one is dropped.
+    const stepped = await (await handler(new Request("https://x.test/api/share?t=daily&day=2026-12-09&slot=mini&r=VJ0ncnWyJ9j&race=3&fin=22,25,39&at=22&p=100,88,61&pc=abcDEF_-123"))).text();
+    expect(meta(stepped, "og:url")).toBe("https://x.test/daily/2026-12-09/mini?r=VJ0ncnWyJ9j&race=3&fin=22%2C25%2C39&at=22&p=100%2C88%2C61&pc=abcDEF_-123");
+    expect(meta(stepped, "og:video")).toBe("https://x.test/api/replay?s=VJ0ncnWyJ9j&fin=22,25,39&at=22&p=100,88,61");
+    const junk = await (await handler(new Request("https://x.test/api/share?t=daily&day=2026-12-09&slot=mini&r=VJ0ncnWyJ9j&race=3&fin=22,25,39&at=22&p=100,88,61&pc=nope"))).text();
+    expect(meta(junk, "og:url")).not.toContain("pc=");
     for (const bad of ["fin=22,25&at=22&p=100,88,61", "fin=22,x,39&at=22&p=100,88,61", "fin=22,25,39&p=100,88,61", "fin=22,25,39&at=22", "fin=22,25,39&at=22&p=100,88,101", "fin=22,25,39&at=0&p=100,88,61"]) {
       const other = await (await handler(new Request(`https://x.test/api/share?t=daily&day=2026-12-09&slot=mini&r=VJ0ncnWyJ9j&race=3&${bad}`))).text();
       expect(meta(other, "og:image")).toBe("https://x.test/api/replay?s=VJ0ncnWyJ9j&poster=1");

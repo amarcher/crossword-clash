@@ -6,7 +6,7 @@ import { useBestTimes, useSolveHistory } from "../../hooks/useSolveHistory";
 import { useRaceName } from "../../hooks/useRaceName";
 import type { RaceSolve } from "../../lib/friendRace";
 import { loadNamedRace, loadViewerRace } from "../../lib/viewerRace";
-import { decodeRaceReplay } from "../../lib/replayCode";
+import { decodeRaceReplay, decodeRaceSteps } from "../../lib/replayCode";
 import { fetchReplayShare } from "../../lib/replayShare";
 import { track } from "../../lib/analytics";
 import type { Puzzle, PuzzleRef } from "../../types/puzzle";
@@ -26,6 +26,8 @@ interface SharedRaceProps {
   times?: readonly number[];
   /** Where each of them stood when the sharer finished (parseRaceLink's `pace`). */
   pace?: { at: number; progress: readonly number[] };
+  /** The share ID of the race's steps code (parseRaceLink's `steps`): when each solver's squares settled. */
+  steps?: string;
   /** Where the site links to this puzzle, for sharing the race on. */
   shareRef?: PuzzleRef | null;
   /** Start the puzzle: the clip's "Let me solve it", for a viewer who has not solved it. */
@@ -61,7 +63,7 @@ const hex = ([r, g, b]: [number, number, number]) => `#${[r, g, b].map((n) => n.
  * names, no letters, lanes counting squares won.
  * Renders nothing when the ID is not a race's (a solve's replay, or gone).
  */
-export function SharedRace({ puzzle, puzzleKey, shareId, names, times, pace, shareRef, onSolve, locked, onClose }: SharedRaceProps) {
+export function SharedRace({ puzzle, puzzleKey, shareId, names, times, pace, steps: stepsId, shareRef, onSolve, locked, onClose }: SharedRaceProps) {
   const { t } = useTranslation();
   const ownName = useRaceName();
   const { user, loading } = useAuth();
@@ -102,12 +104,18 @@ export function SharedRace({ puzzle, puzzleKey, shareId, names, times, pace, sha
         // the clip alone stops when the last square was first reached, which is nobody's finish.
         const timed = times?.length === clip.colors.length;
         const seconds = Math.max(1, clip.seconds, Math.ceil(Math.max(...clip.claims.map((c) => c.ms)) / 1000));
+        // Each solver's own steps, when the link names them: the lanes then move as the race did.
+        const stepsCode = timed && stepsId ? await fetchReplayShare(stepsId).catch(() => null) : null;
+        if (!alive) return;
+        const decoded = stepsCode ? decodeRaceSteps(stepsCode) : null;
+        const steps = decoded?.length === clip.colors.length ? decoded : null;
         const solves = clip.colors.map((c, i): RaceSolve => ({
           id: `solver-${i}`,
           name: named ? (names as readonly string[])[i] : t("friendRace.sharedSolver", { n: i + 1 }),
           color: hex(c),
           seconds: timed ? (times as readonly number[])[i] : seconds,
           ...(timed && pace?.progress.length === clip.colors.length ? { pace: { at: pace.at, share: pace.progress[i] / 100 } } : {}),
+          ...(steps && steps[i].length > 0 ? { steps: steps[i] } : {}),
           events: clip.claims.filter((claim) => claim.player === i).map((claim) => [claim.ms, claim.cell, 1]),
         }));
         setShown({ solves, letters: false, clip: true, timed });

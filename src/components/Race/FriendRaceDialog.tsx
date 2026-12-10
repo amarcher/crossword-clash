@@ -9,7 +9,7 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { formatDuration } from "../../lib/soloStats";
 import { formatShareDay } from "../../lib/shareBlock";
 import { replaySpeed, whiteCellCount } from "../../lib/race";
-import { clipProgress, firstToSquare, progressAt, raceLane, raceShareCode, raceShareOrder, raceShareMoment, RACE_SHOWN_AT_FIRST, runningOrder, squaresFirst, type RaceSolve } from "../../lib/friendRace";
+import { clipProgress, firstToSquare, progressAt, raceLane, raceShareCode, raceStepsCode, raceShareOrder, raceShareMoment, RACE_SHOWN_AT_FIRST, runningOrder, squaresFirst, type RaceSolve } from "../../lib/friendRace";
 import { cellsAt, dotsAt } from "../../lib/replayCells";
 import { ghostMarkStyle, joinGhostColors } from "../../lib/ghostMarks";
 import { buildPuzzleLink } from "../../lib/dailyChallenge";
@@ -153,6 +153,9 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
   const shareRef = givenRef ?? puzzle.ref;
   const shareCode = useMemo(() => (shareRef ? raceShareCode(puzzle, lanes) : null), [shareRef, puzzle, lanes]);
   const filed = useRef<{ code: string; id: string } | null>(null);
+  // When each solver's squares settled, filed beside the clip so its lanes move as the race did.
+  const stepsCode = useMemo(() => (shareRef ? raceStepsCode(lanes) : null), [shareRef, lanes]);
+  const filedSteps = useRef<{ code: string; id: string } | null>(null);
   const [sharing, setSharing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const share = async () => {
@@ -167,10 +170,12 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
     try {
       const id = filed.current?.code === shareCode ? filed.current.id : await createReplayShare(shareCode);
       if (id) filed.current = { code: shareCode, id };
+      const steps = !id || !stepsCode ? null : filedSteps.current?.code === stepsCode ? filedSteps.current.id : await createReplayShare(stepsCode);
+      if (steps && stepsCode) filedSteps.current = { code: stepsCode, id: steps };
       // Named only when everyone is: a viewer without a username is "You", which means nothing to the others.
       const you = t("ghostRace.you");
       const who = raceShareOrder(lanes).map((i) => lanes[i].solve.name);
-      const url = buildPuzzleLink(SHARE_URL, shareRef, { replay: id ?? undefined, race: lanes.length, who: who.includes(you) ? undefined : who, moment: raceShareMoment(lanes, total) });
+      const url = buildPuzzleLink(SHARE_URL, shareRef, { replay: id ?? undefined, race: lanes.length, who: who.includes(you) ? undefined : who, moment: raceShareMoment(lanes, total), steps: steps ?? undefined });
       // The link alone: its preview (the clip, the headline) says what it is, and a message that is only a link is the one iMessage plays.
       const result = await shareText({ text: url, body: "", url, title: t("friendRace.title") }, await runtimeDeps());
       if (result.outcome === "dismissed") return;

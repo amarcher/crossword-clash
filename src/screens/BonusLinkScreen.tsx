@@ -212,6 +212,7 @@ export function BonusLinkScreen() {
           names={race.names}
           times={race.times}
           pace={race.pace}
+          steps={race.steps}
           shareRef={{ bonusDay: day }}
           onSolve={solve}
           locked={!plus}

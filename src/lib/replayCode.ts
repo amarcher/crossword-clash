@@ -327,3 +327,81 @@ export function decodeRaceReplay(code: string): DecodedRaceReplay | null {
   if (claims.length === 0) return null;
   return { width, height, blocks, seconds, colors, claims };
 }
+
+// --- A shared race's steps: when each solver's squares settled ---
+
+/**
+ * Version byte of a race's steps code. A race's clip (version 3) holds only
+ * who reached each square first, so its lanes could not move as the race did
+ * (Andrew, 2026-12-09: a bar moves "in fits and starts", a letter at a time,
+ * never as one fluid fill). This second code, filed beside the clip and named
+ * on the link as `pc`, holds for each solver, in the clip's order, the moments
+ * their squares settled: times only, in tenths of a second, never which square
+ * or which letter.
+ *
+ *   [5, solvers, then per solver: count, then `count` gaps since the one before]
+ */
+export const RACE_STEPS_VERSION = 5;
+const MAX_STEPS = MAX_SIDE * MAX_SIDE;
+
+/** The steps code for a race: each solver's settle times (ms), in the clip's order. Null when it cannot be told or would not fit. */
+export function encodeRaceSteps(solvers: readonly (readonly number[])[]): string | null {
+  if (solvers.length < 1 || solvers.length > MAX_RACE_PLAYERS) return null;
+  const bytes: number[] = [RACE_STEPS_VERSION, solvers.length];
+  for (const times of solvers) {
+    if (times.length > MAX_STEPS || times.some((ms) => !Number.isFinite(ms) || ms < 0)) return null;
+    const tenths = times.map((ms) => Math.min(MAX_SECONDS * 10, Math.round(ms / 100))).sort((a, b) => a - b);
+    pushVarint(bytes, tenths.length);
+    let last = 0;
+    for (const at of tenths) {
+      pushVarint(bytes, at - last);
+      last = at;
+    }
+  }
+  const code = toBase64Url(bytes);
+  return code.length >= 4 && code.length <= 3000 ? code : null;
+}
+
+/** The inverse of encodeRaceSteps: each solver's settle times in ms, ascending; null for anything malformed. */
+export function decodeRaceSteps(code: string): number[][] | null {
+  if (!/^[A-Za-z0-9_-]{4,3000}$/.test(code)) return null;
+  let bytes: Uint8Array;
+  try {
+    const bin = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+    bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  let at = 0;
+  const varint = () => {
+    let v = 0;
+    let scale = 1;
+    for (let i = 0; i < 5; i++) {
+      if (at >= bytes.length) return -1;
+      const b = bytes[at++];
+      v += (b & 0x7f) * scale;
+      if (!(b & 0x80)) return v;
+      scale *= 128;
+    }
+    return -1;
+  };
+  if (bytes[at++] !== RACE_STEPS_VERSION) return null;
+  const solvers = bytes[at++];
+  if (!(solvers >= 1 && solvers <= MAX_RACE_PLAYERS)) return null;
+  const out: number[][] = [];
+  for (let i = 0; i < solvers; i++) {
+    const count = varint();
+    if (count < 0 || count > MAX_STEPS) return null;
+    const times: number[] = [];
+    let tenths = 0;
+    for (let k = 0; k < count; k++) {
+      const gap = varint();
+      if (gap < 0) return null;
+      tenths += gap;
+      if (tenths > MAX_SECONDS * 10) return null;
+      times.push(tenths * 100);
+    }
+    out.push(times);
+  }
+  return at === bytes.length ? out : null;
+}
