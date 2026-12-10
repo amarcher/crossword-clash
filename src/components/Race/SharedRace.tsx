@@ -5,7 +5,7 @@ import { useFriends } from "../../contexts/FriendsContext";
 import { useBestTimes, useSolveHistory } from "../../hooks/useSolveHistory";
 import { useRaceName } from "../../hooks/useRaceName";
 import type { RaceSolve } from "../../lib/friendRace";
-import { loadViewerRace } from "../../lib/viewerRace";
+import { loadNamedRace, loadViewerRace } from "../../lib/viewerRace";
 import { decodeRaceReplay } from "../../lib/replayCode";
 import { fetchReplayShare } from "../../lib/replayShare";
 import { track } from "../../lib/analytics";
@@ -48,7 +48,9 @@ const hex = ([r, g, b]: [number, number, number]) => `#${[r, g, b].map((n) => n.
  * A shared race link, opened (Andrew, 2026-11-17: the link went to the
  * puzzle, not the race). Someone whose friends have solved the puzzle gets
  * the race itself (FriendRaceDialog), as the menu's link would open it: for
- * the sender and their friends that is the race that was shared. Anyone else
+ * the sender and their friends that is the race that was shared. A race with
+ * solvers who are not the viewer's friends (shared from a board) is loaded by
+ * the link's names (loadNamedRace), for any account. Anyone else
  * gets the clip the link carries in the same dialog: colours and the link's
  * names, no letters, lanes counting squares won.
  * Renders nothing when the ID is not a race's (a solve's replay, or gone).
@@ -82,8 +84,12 @@ export function SharedRace({ puzzle, puzzleKey, shareId, names, shareRef, onSolv
       const named = names?.length === clip.colors.length;
       const have = new Set(mine?.solves.map((s) => s.name.toLowerCase()));
       const covers = !named || (names as readonly string[]).every((n) => have.has(n.toLowerCase()));
-      if (mine && covers) {
-        setShown({ solves: mine.solves, letters: mine.letters, clip: false });
+      // A race shared from a board holds people the viewer may not be friends with: their recordings, by the link's names.
+      const theirs = !(mine && covers) && named && userId ? await loadNamedRace(userId, puzzleKey, names as readonly string[], best, ownName, locked).catch(() => null) : null;
+      if (!alive) return;
+      const race = mine && covers ? mine : theirs;
+      if (race) {
+        setShown({ solves: race.solves, letters: race.letters, clip: false });
       } else {
         // The clip as lanes: each solver's squares are the ones they were first to, on the clip's one clock.
         const seconds = Math.max(1, clip.seconds, Math.ceil(Math.max(...clip.claims.map((c) => c.ms)) / 1000));
@@ -96,7 +102,7 @@ export function SharedRace({ puzzle, puzzleKey, shareId, names, shareRef, onSolv
         }));
         setShown({ solves, letters: false, clip: true });
       }
-      track("shared_race_opened", { view: mine && covers ? "race" : "clip", racers: mine && covers ? mine.solves.length : clip.colors.length });
+      track("shared_race_opened", { view: race ? "race" : "clip", racers: race ? race.solves.length : clip.colors.length });
     })();
     return () => {
       alive = false;
