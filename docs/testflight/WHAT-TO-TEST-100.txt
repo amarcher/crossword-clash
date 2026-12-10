@@ -1,4 +1,4 @@
-This build (1.1.8, build 100) is the first after 1.1.7 went live. It makes the on-screen keys more forgiving. Nothing should look different.
+This build (1.1.8, build 100) is the first after 1.1.7 was approved. It makes the on-screen keys more forgiving. Nothing should look different.
 
 1. Solve a daily as fast as you can on the on-screen keys. A finger that lands on the near edge of the key next to the right letter now types the right letter instead of shaking. It should feel like fewer false shakes, not like the keyboard is guessing for you.
 2. Deliberately type a wrong letter by pressing the middle of its key: it should still shake.
