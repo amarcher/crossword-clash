@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clipProgress, firstToSquare, progressAt, raceLane, raceShareCode, raceShareMoment, runningOrder, settledAt, squaresFirst, type RaceSolve } from "./friendRace";
-import { decodeRaceReplay } from "./replayCode";
+import { clipProgress, raceStepsCode, firstToSquare, progressAt, raceLane, raceShareCode, raceShareMoment, runningOrder, settledAt, squaresFirst, type RaceSolve } from "./friendRace";
+import { decodeRaceReplay, decodeRaceSteps } from "./replayCode";
 
 const solve = (id: string, seconds: number, events: RaceSolve["events"]): RaceSolve => ({ id, name: id, color: "#000000", seconds, events });
 
@@ -31,6 +31,24 @@ describe("a shared clip's lane", () => {
     // Finished by then, or no point on the link: even to the finish.
     expect(clipProgress({ seconds: 20, pace: { at: 22, share: 1 } }, 10_000)).toBeCloseTo(0.5);
     expect(clipProgress({ seconds: 20 }, 5_000)).toBeCloseTo(0.25);
+  });
+
+  it("moves as the race did when the link names its steps: a square at a time, in bursts, never between them", () => {
+    // Four squares: two at once, a long stall, then the last two.
+    const lane = { seconds: 20, steps: [2_000, 2_400, 15_000, 19_600], pace: { at: 10, share: 0.5 } };
+    expect(clipProgress(lane, 1_900)).toBe(0);
+    expect(clipProgress(lane, 2_000)).toBe(0.25);
+    expect(clipProgress(lane, 2_400)).toBe(0.5);
+    // Nothing moves through the stall.
+    expect(clipProgress(lane, 9_000)).toBe(0.5);
+    expect(clipProgress(lane, 14_999)).toBe(0.5);
+    expect(clipProgress(lane, 15_000)).toBe(0.75);
+    expect(clipProgress(lane, 20_000)).toBe(1);
+    // The steps code holds the same solvers in the clip's order (fastest first), times only.
+    const slow = solve("slow", 30, [[3_040, 1, "B"], [10_000, 0, "A"], [29_960, 2, "C"]]);
+    const fast = solve("fast", 12, [[1_000, 3, "D"], [1_250, 2, "C"], [9_000, 1, "B"], [12_000, 0, "A"]]);
+    const steps = decodeRaceSteps(raceStepsCode([raceLane(slow), raceLane(fast)]) as string);
+    expect(steps).toEqual([[1_000, 1_300, 9_000, 12_000], [3_000, 10_000, 30_000]]);
   });
 });
 

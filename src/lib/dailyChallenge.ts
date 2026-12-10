@@ -23,6 +23,8 @@ const WHO_PARAM = "who";
 const TIMES_PARAM = "fin";
 const AT_PARAM = "at";
 const PROGRESS_PARAM = "p";
+/** The share ID of the race's steps code (replayCode's encodeRaceSteps): when each solver's squares settled. */
+const STEPS_PARAM = "pc";
 const MAX_RACE_NAMES = 8;
 
 /** A race link's names, as written into and read out of `who`: trimmed, comma-free, at most 20 characters each. */
@@ -69,6 +71,8 @@ export interface DailyLinkInput {
    * the end frame from them.
    */
   moment?: { times: readonly number[]; at: number; progress: readonly number[] };
+  /** The share ID of the race's steps code, so the clip's lanes move as the race did; only beside the moment. */
+  steps?: string;
 }
 
 /** `https://crosswordclash.com/daily/2026-10-20/mini?beat=102&by=Archer`. */
@@ -89,7 +93,7 @@ export function puzzleRefPath(ref: PuzzleRef): string {
  * `/bonus/2026-11-18?beat=102&by=Archer&r=…`, which BonusLinkScreen turns
  * into it for Plus and into the pitch for everyone else.
  */
-export function buildPuzzleLink(origin: string, ref: PuzzleRef, input: Pick<DailyLinkInput, "seconds" | "name" | "replay" | "race" | "who" | "moment">): string {
+export function buildPuzzleLink(origin: string, ref: PuzzleRef, input: Pick<DailyLinkInput, "seconds" | "name" | "replay" | "race" | "who" | "moment" | "steps">): string {
   const base = origin.replace(/\/+$/, "");
   const params = new URLSearchParams();
   if (input.seconds !== undefined && Number.isFinite(input.seconds)) {
@@ -111,6 +115,7 @@ export function buildPuzzleLink(origin: string, ref: PuzzleRef, input: Pick<Dail
     params.set(TIMES_PARAM, m.times.join(","));
     params.set(AT_PARAM, String(m.at));
     params.set(PROGRESS_PARAM, m.progress.join(","));
+    if (input.steps && /^[A-Za-z0-9_-]{11}$/.test(input.steps)) params.set(STEPS_PARAM, input.steps);
   }
   const query = params.toString();
   return `${base}${puzzleRefPath(ref)}${query ? `?${query}` : ""}`;
@@ -149,7 +154,7 @@ export function parseDailyChallenge(search: string, fallbackName: string): Chall
  * them. Links sent before `race` was added carry the ID alone, so the ID is
  * enough. Null when there is none, or the link is a challenge.
  */
-export function parseRaceLink(search: string): { id: string; names: string[]; times: number[]; pace?: { at: number; progress: number[] } } | null {
+export function parseRaceLink(search: string): { id: string; names: string[]; times: number[]; pace?: { at: number; progress: number[] }; steps?: string } | null {
   try {
     const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
     if (params.get(BEAT_PARAM) != null) return null;
@@ -161,8 +166,9 @@ export function parseRaceLink(search: string): { id: string; names: string[]; ti
     // Where each stood when the sharer finished (`at`, `p`), for the lanes' pace; only beside the times.
     const at = Number(/^[1-9]\d{0,4}$/.test(params.get(AT_PARAM) ?? "") ? params.get(AT_PARAM) : NaN);
     const p = (params.get(PROGRESS_PARAM) ?? "").split(",");
+    const steps = params.get(STEPS_PARAM) ?? "";
     const paced = times.length > 0 && at <= 36_000 && p.length === times.length && p.every((s) => /^(100|[1-9]?\d)$/.test(s));
-    return { id: replay, names: raceNames((params.get(WHO_PARAM) ?? "").split(",")), times, ...(paced ? { pace: { at, progress: p.map(Number) } } : {}) };
+    return { id: replay, names: raceNames((params.get(WHO_PARAM) ?? "").split(",")), times, ...(paced ? { pace: { at, progress: p.map(Number) } } : {}), ...(times.length > 0 && /^[A-Za-z0-9_-]{11}$/.test(steps) ? { steps } : {}) };
   } catch {
     return null;
   }

@@ -11,7 +11,7 @@
  * or empty, so there a square settles when it was last filled from empty.
  */
 import { supabase } from "./supabaseClient";
-import { encodeRaceReplay, MAX_RACE_PLAYERS } from "./replayCode";
+import { encodeRaceReplay, MAX_RACE_PLAYERS, encodeRaceSteps } from "./replayCode";
 import { cleanEvents, type TraceEvent } from "./race";
 
 /** One solver in the race. */
@@ -28,16 +28,30 @@ export interface RaceSolve {
    * that point and on to their finish (clipProgress).
    */
   pace?: { at: number; share: number };
+  /**
+   * A shared clip's solver whose link names the race's steps code
+   * (replayCode's encodeRaceSteps): the moments (ms, ascending) their squares
+   * settled. Their lane then moves as it did in the race, a square at a time.
+   */
+  steps?: readonly number[];
 }
 
 /**
- * How full a shared clip's lane is `ms` in, from its finish time and the one
- * point the link carries: even to that point, even from it to the finish. It
- * is the pace the preview clip draws (api/replay.ts), so the two agree.
+ * How full a shared clip's lane is `ms` in: by its solver's own steps when the
+ * link names them, the lane moving as it did in the race. Without them (a link
+ * from before the steps were filed, or one whose steps cannot be read), from
+ * its finish time and the one point the link carries: even to that point, even
+ * from it to the finish, as the preview clip draws it (api/replay.ts).
  */
-export function clipProgress(solve: Pick<RaceSolve, "seconds" | "pace">, ms: number): number {
+export function clipProgress(solve: Pick<RaceSolve, "seconds" | "pace" | "steps">, ms: number): number {
   const t = ms / 1000;
   if (t >= solve.seconds) return 1;
+  // The real thing when the link has it: a square at a time, in the fits and starts of the solve.
+  if (solve.steps && solve.steps.length > 0) {
+    let n = 0;
+    while (n < solve.steps.length && solve.steps[n] <= ms) n++;
+    return n / solve.steps.length;
+  }
   const pace = solve.pace;
   if (!pace || solve.seconds <= pace.at || pace.at <= 0) return Math.max(0, t / solve.seconds);
   return t <= pace.at ? pace.share * (t / pace.at) : pace.share + (1 - pace.share) * ((t - pace.at) / (solve.seconds - pace.at));
@@ -181,6 +195,12 @@ export function raceShareMoment(lanes: readonly RaceLane[], total: number): Race
  * with it, and the names ride on the link (buildPuzzleLink's `who`). Null when it cannot be told (more than eight
  * solvers, nothing settled).
  */
+/** The race's steps code (encodeRaceSteps) for the same solvers in the same order as its clip: when each one's squares settled. */
+export function raceStepsCode(lanes: readonly RaceLane[]): string | null {
+  if (lanes.length === 0 || lanes.length > MAX_RACE_PLAYERS) return null;
+  return encodeRaceSteps(raceShareOrder(lanes).map((i) => lanes[i].times));
+}
+
 export function raceShareCode(puzzle: { width: number; height: number; cells: readonly (readonly { solution: string | null }[])[] }, lanes: readonly RaceLane[]): string | null {
   if (lanes.length === 0 || lanes.length > MAX_RACE_PLAYERS) return null;
   const first = firstToSquare(lanes);

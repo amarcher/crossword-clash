@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import "../../i18n/i18n";
 import { FriendRaceDialog } from "./FriendRaceDialog";
 import { buildPuzzle } from "../../lib/samplePuzzles";
+import { decodeRaceSteps } from "../../lib/replayCode";
 import type { RaceSolve } from "../../lib/friendRace";
 
 const puzzle = buildPuzzle({ title: "Tiny", grid: ["ab", "cd"], clueTexts: {} });
@@ -139,6 +140,23 @@ describe("FriendRaceDialog", () => {
     expect(screen.getAllByTestId("race-lane")[1].textContent).toContain("Requested");
   });
 
+  it("a clip whose link names the race's steps moves each lane as its solver did: a square at a time, still through a stall", () => {
+    const clipOf = (s: RaceSolve, cells: number[]): RaceSolve => ({ ...s, steps: s.events.map((e) => e[0]), events: s.events.filter((e) => cells.includes(e[1])).map((e) => [e[0], e[1], 1]) });
+    render(<FriendRaceDialog puzzle={puzzle} solves={[clipOf(you, [0]), clipOf(ann, [3, 2]), clipOf(bo, [1])]} letters={false} clip clipTimed onClose={() => {}} />);
+    const clock = screen.getByRole("slider", { name: "Race clock" }) as HTMLInputElement;
+    const percents = () => lanes().map((l) => /(\d\d?)%/.exec((l ?? "").replace(/^\d/, ""))?.[1] ?? "done");
+    // You settle at 2, 8, 14, 20 s; Ann at 1, 4, 9, 12; Bo at 3, 10, 20, 30.
+    fireEvent.change(clock, { target: { value: "5000" } });
+    expect(percents()).toEqual(["25", "50", "25"]);
+    // Nothing moves between letters: at 7.9 s everyone is where they were.
+    fireEvent.change(clock, { target: { value: "7900" } });
+    expect(percents()).toEqual(["25", "50", "25"]);
+    fireEvent.change(clock, { target: { value: "9000" } });
+    expect(percents()).toEqual(["50", "75", "25"]);
+    fireEvent.change(clock, { target: { value: "30000" } });
+    expect(percents()).toEqual(["done", "done", "done"]);
+  });
+
   it("a clip with the link's finish times runs to the slowest finish, and a lane is whole with its time from its solver's finish", () => {
     // The clip's lanes: the squares each was first to, and their real finish times from the link.
     const clipOf = (s: RaceSolve, cells: number[]): RaceSolve => ({ ...s, events: s.events.filter((e) => cells.includes(e[1])).map((e) => [e[0], e[1], 1]) });
@@ -162,8 +180,10 @@ describe("FriendRaceDialog", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Share" }));
     });
-    expect(share.create).toHaveBeenCalledTimes(1);
-    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=3&fin=12%2C20%2C30&at=20&p=100%2C100%2C75" });
+    // Two codes filed: the clip, and when each solver's squares settled (so its lanes move as the race did).
+    expect(share.create).toHaveBeenCalledTimes(2);
+    expect(decodeRaceSteps(String((share.create.mock.calls as unknown[][])[1][0]))).toEqual([ann, you, bo].map((s) => s.events.map((e) => e[0])));
+    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=3&fin=12%2C20%2C30&at=20&p=100%2C100%2C75&pc=abcdefghijk" });
     // "You" is nobody to the others, so this link names no one; named solvers ride along in the clip's order.
     cleanup();
     share.send.mockClear();
@@ -171,7 +191,7 @@ describe("FriendRaceDialog", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Share" }));
     });
-    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20&at=20&p=100%2C100" });
+    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/daily/2026-11-16/mini?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20&at=20&p=100%2C100&pc=abcdefghijk" });
     expect(screen.getByRole("status").textContent).toBe("Link copied — paste it anywhere");
     cleanup();
 
@@ -186,7 +206,7 @@ describe("FriendRaceDialog", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Share" }));
     });
-    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/bonus/2026-11-18?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20&at=20&p=100%2C100" });
+    expect(share.send.mock.calls[0][0]).toMatchObject({ url: "https://crosswordclash.com/bonus/2026-11-18?r=abcdefghijk&race=2&who=ann%2Carcher&fin=12%2C20&at=20&p=100%2C100&pc=abcdefghijk" });
   });
 
   it("says which puzzle and how it was replayed, and keeps the legend behind a button", () => {

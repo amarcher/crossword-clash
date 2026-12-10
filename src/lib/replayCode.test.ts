@@ -80,3 +80,30 @@ describe("replay codes", () => {
     }
   });
 });
+
+describe("a race's steps code", () => {
+  it("holds when each solver's squares settled, to a tenth of a second, and nothing else", async () => {
+    const { decodeRaceSteps, encodeRaceSteps } = await import("./replayCode");
+    const code = encodeRaceSteps([[2_000, 2_449, 15_000], [900, 30_050]]) as string;
+    expect(code).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(decodeRaceSteps(code)).toEqual([[2_000, 2_400, 15_000], [900, 30_100]]);
+    // Sorted on the way in; a solver with nothing settled is an empty lane.
+    expect(decodeRaceSteps(encodeRaceSteps([[5_000, 1_000], []]) as string)).toEqual([[1_000, 5_000], []]);
+    // A full 15×15 for eight solvers fits a share.
+    const big = Array.from({ length: 8 }, (_, s) => Array.from({ length: 190 }, (_, k) => (k + 1) * 3_000 + s * 100));
+    expect((encodeRaceSteps(big) as string).length).toBeLessThanOrEqual(3000);
+  });
+
+  it("refuses what it cannot tell, and reads nothing else as steps", async () => {
+    const { decodeRaceSteps, encodeRaceSteps } = await import("./replayCode");
+    expect(encodeRaceSteps([])).toBeNull();
+    expect(encodeRaceSteps(Array.from({ length: 9 }, () => [1_000]))).toBeNull();
+    expect(encodeRaceSteps([[Number.NaN]])).toBeNull();
+    expect(decodeRaceSteps("")).toBeNull();
+    expect(decodeRaceSteps("AAAA")).toBeNull();
+    // Trailing bytes, or a lane cut short.
+    const code = encodeRaceSteps([[1_000, 2_000]]) as string;
+    expect(decodeRaceSteps(code.slice(0, -2))).toBeNull();
+    expect(decodeRaceSteps(code + "AA")).toBeNull();
+  });
+});
