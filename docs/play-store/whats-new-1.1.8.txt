@@ -1,0 +1,7 @@
+Fewer false shakes: a thumb that lands just off the right key now types the letter you meant.
+
+Share a race and the preview shows the board when you finished, with everyone's real times. Anyone with an account sees the full race.
+
+Shared replays move like the solve, a letter at a time. On "All solves", each solver has their own corner.
+
+Quicker to start and join a race.

@@ -1,0 +1,7 @@
+Fewer false shakes. When you type fast and a thumb lands just off the right key, you now get the letter you meant. Press a wrong key squarely and it still shakes.
+
+Share a race, and it shows what happened. The preview is the board at the moment you finished, with everyone's real times. Anyone with an account who opens the link sees the full race, every solver included.
+
+Replays that move like the solve. In a shared race each bar steps forward a letter at a time, in the bursts and pauses of the real thing. On "All solves", every solver has their own corner of each square.
+
+Quicker rooms. Starting a race and joining one take less time, and long solo sessions stay smooth.
