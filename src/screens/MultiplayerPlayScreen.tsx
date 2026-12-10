@@ -42,6 +42,7 @@ import { encodeReplay } from "../lib/replayCode";
 import { useSolveRecorder } from "../hooks/useRace";
 import { RoomReplayDialog } from "../components/Race/RoomReplayDialog";
 import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
+import { likelyLetters } from "../lib/keyTargets";
 
 export function MultiplayerPlayScreen() {
   const { t } = useTranslation();
@@ -77,6 +78,7 @@ export function MultiplayerPlayScreen() {
     completionModalDismissed,
     setCompletionModalDismissed,
   } = game;
+  const likelyKeys = likelyLetters(puzzle, playerCells, selectedCell, true, game.typedThrough);
 
   const {
     multiplayerActive,
@@ -412,7 +414,7 @@ export function MultiplayerPlayScreen() {
   return (
     <>
       <GameLayout
-        keyboard={<PuzzleKeyboard actions={navActions} allowDelete={false} disabled={isComplete || clueSheetOpen || gameStatus !== "active"} />}
+        keyboard={<PuzzleKeyboard actions={navActions} allowDelete={false} disabled={isComplete || clueSheetOpen || gameStatus !== "active"} likely={likelyKeys} />}
         header={
           <>
             <div className="flex items-center justify-between gap-2">

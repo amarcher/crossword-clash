@@ -48,6 +48,7 @@ export type AnalyticsEvent =
   | "letter_refused_repeat"
   | "letter_refused_neighbour"
   | "letter_refused_other"
+  | "letter_touch_corrected"
   /** A solver opened the Stats page from somewhere other than the account page. Param `from` (completion). */
   | "stats_opened"
   | "room_replay_opened"

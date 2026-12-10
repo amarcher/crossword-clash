@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageShell } from "../components/PageShell";
-import { clearTypingLog, countByCause, loadTypingLog, type RefusalCause, type RefusalEntry } from "../lib/typingLog";
+import { clearTypingLog, countByCause, loadCorrections, loadTypingLog, type RefusalCause, type RefusalEntry } from "../lib/typingLog";
 
 /**
  * This device's refused letters (src/lib/typingLog.ts). A diagnostic page,
@@ -19,6 +19,7 @@ const time = (t: number) => new Date(t).toLocaleString(undefined, { month: "shor
 
 export function TypingLogScreen() {
   const [entries, setEntries] = useState<RefusalEntry[]>(loadTypingLog);
+  const [corrections, setCorrections] = useState(loadCorrections);
   const [copied, setCopied] = useState(false);
   const counts = countByCause(entries);
   const copy = async () => {
@@ -44,9 +45,10 @@ export function TypingLogScreen() {
           </div>
         ))}
       </dl>
+      <p className="mt-3 text-sm">Touches on a neighbouring key taken as the square's letter: <span className="font-semibold tabular-nums">{corrections}</span></p>
       <div className="mt-4 flex gap-2">
         <button type="button" className={button} onClick={copy}>{copied ? "Copied" : "Copy as JSON"}</button>
-        <button type="button" className={button} onClick={() => { clearTypingLog(); setEntries([]); setCopied(false); }}>Clear</button>
+        <button type="button" className={button} onClick={() => { clearTypingLog(); setEntries([]); setCorrections(0); setCopied(false); }}>Clear</button>
       </div>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-sm tabular-nums">

@@ -1,0 +1,9 @@
+This build (1.1.7, build 100) makes the on-screen keys more forgiving. Nothing should look different.
+
+1. Solve a daily as fast as you can on the on-screen keys. A finger that lands on the near edge of the key next to the right letter now types the right letter instead of shaking. It should feel like fewer false shakes, not like the keyboard is guessing for you.
+2. Deliberately type a wrong letter by pressing the middle of its key: it should still shake.
+3. Type a word straight through a letter that is already on the grid: it should go through as before.
+4. Turn Autocheck off in a solo puzzle: every key should type exactly the letter under your finger.
+5. After a few solves, open the menu, tap Support, then "Typing log" at the foot of that page. It now also shows how many touches were corrected, alongside the reasons for any letters that still shook.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
