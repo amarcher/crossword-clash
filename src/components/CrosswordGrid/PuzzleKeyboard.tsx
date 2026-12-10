@@ -37,15 +37,26 @@ const HELD = Number.POSITIVE_INFINITY;
  * switch control, a screen reader's activate. `pressed` remembers per key
  * when its pointer went down (HELD) and came up, so the click a tap also
  * produces is recognised and dropped instead of typing the letter twice.
+ *
+ * That click does not always come to the key the finger landed on: the phone
+ * aims a tap's click from the whole touch, and for a finger near the line
+ * between two keys it can pick the neighbour (Andrew's typing log, 2026-12-10:
+ * 19 of 300 refusals were a click on the key beside the one pressed 55-130 ms
+ * before; four of them a second letter after a correct one). So a click on any
+ * key soon after a pointer touched or left any key (`lastPointer`) is that
+ * touch's click, never a press of its own.
  */
 function usePressHandlers(disabled: boolean, likely: readonly string[] | undefined, typeLetter: (letter: string) => void) {
   const pressed = useRef(new Map<string, number>());
+  const lastPointer = useRef(Number.NEGATIVE_INFINITY);
   // Read when a finger lands, so a letter typed since the last render is not aimed at the square before.
   const aim = useRef({ likely, typeLetter });
   aim.current = { likely, typeLetter };
   return useMemo(() => {
     const lift = (id: string) => (event: PointerEvent<HTMLButtonElement>) => {
-      if (pressed.current.has(id)) pressed.current.set(id, event.timeStamp);
+      if (!pressed.current.has(id)) return;
+      pressed.current.set(id, event.timeStamp);
+      lastPointer.current = event.timeStamp;
     };
     return (id: string, run: () => void) => ({
       onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
@@ -53,6 +64,7 @@ function usePressHandlers(disabled: boolean, likely: readonly string[] | undefin
         event.preventDefault();
         if (disabled || (event.pointerType === "mouse" && event.button !== 0)) return;
         pressed.current.set(id, HELD);
+        lastPointer.current = event.timeStamp;
         if (id.length !== 1) { run(); return; }
         // A finger (not a mouse) on a letter next to a likely one, inside that key's grown target, means the likely one.
         const { likely, typeLetter } = aim.current;
@@ -86,6 +98,8 @@ function usePressHandlers(disabled: boolean, likely: readonly string[] | undefin
           pressed.current.delete(id);
           if (at === HELD || event.timeStamp - at < CLICK_AFTER_POINTER_MS) return;
         }
+        // The click of a touch that landed on the key next door.
+        if (event.timeStamp - lastPointer.current < CLICK_AFTER_POINTER_MS) return;
         if (disabled) return;
         if (id.length === 1) notePress({ letter: id, at: event.timeStamp, source: "click" });
         run();
