@@ -1,0 +1,17 @@
+This build (1.1.8, build 102) is build 100 plus one typing fix and one change to shared races.
+
+Typing (new in 102)
+0. Type fast with both thumbs. One touch should never type two letters: before, a touch near the line between two keys could type the key you pressed and then the one beside it, which shook at the next square.
+
+Typing (as in build 100)
+1. Solve a daily as fast as you can on the on-screen keys. A finger that lands on the near edge of the key next to the right letter now types the right letter instead of shaking.
+2. Deliberately type a wrong letter by pressing the middle of its key: it should still shake.
+3. Turn Autocheck off in a solo puzzle: every key should type exactly the letter under your finger.
+
+Shared races (new since 100)
+4. Solve a daily, open its leaderboard, tap "Watch you vs. the board", pick two or three solves and tap Share. Send the link to yourself.
+5. Open the link in the app while signed in: you should get the full race, with the "All solves" switch. On "All solves", each other solver's mark sits in its own corner of a square.
+6. Sign out and open the same link: the replay should run to the slowest finish, and each bar should move a letter at a time, stopping and starting, not fill smoothly.
+7. The link's preview in Messages should show the board at the moment you finished, with everyone's times.
+
+Anything confusing, slow or broken: send a screenshot from TestFlight.
