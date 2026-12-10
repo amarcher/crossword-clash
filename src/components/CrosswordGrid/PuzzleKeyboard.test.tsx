@@ -112,6 +112,29 @@ describe("puzzle keyboard", () => {
     c.dispatchEvent(late);
     expect(a.inputLetter).toHaveBeenCalledTimes(3);
   });
+  it("a touch whose click the phone aims at the key next door is still one letter", () => {
+    const a = actions();
+    const ui = render(<PuzzleKeyboard actions={a} />);
+    const key = (name: string) => ui.getByRole("button", { name });
+    const at = (type: string, name: string, timeStamp: number) => {
+      const event = type === "click" ? new MouseEvent("click", { bubbles: true }) : new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+      key(name).dispatchEvent(event);
+    };
+    // A finger on E near R: the touch is E's, its click arrives on R.
+    at("pointerdown", "E", 1000);
+    at("pointerup", "E", 1080);
+    at("click", "R", 1085);
+    expect(a.inputLetter.mock.calls).toEqual([["E"]]);
+    // A long hold ends the same way: the click follows the lift, not the landing.
+    at("pointerdown", "O", 3000);
+    at("pointerup", "O", 3000 + CLICK_AFTER_POINTER_MS + 200);
+    at("click", "I", 3000 + CLICK_AFTER_POINTER_MS + 205);
+    expect(a.inputLetter.mock.calls).toEqual([["E"], ["O"]]);
+    // A click with no touch near it in time (Enter on a key, a screen reader) is a press.
+    at("click", "R", 3000 + 3 * CLICK_AFTER_POINTER_MS);
+    expect(a.inputLetter.mock.calls).toEqual([["E"], ["O"], ["R"]]);
+  });
   it("a disabled keyboard takes no touch, and a right mouse button is no press", () => {
     const a = actions();
     const ui = render(<PuzzleKeyboard actions={a} disabled />);
