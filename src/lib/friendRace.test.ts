@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstToSquare, progressAt, raceLane, raceShareCode, raceShareMoment, runningOrder, settledAt, squaresFirst, type RaceSolve } from "./friendRace";
+import { clipProgress, firstToSquare, progressAt, raceLane, raceShareCode, raceShareMoment, runningOrder, settledAt, squaresFirst, type RaceSolve } from "./friendRace";
 import { decodeRaceReplay } from "./replayCode";
 
 const solve = (id: string, seconds: number, events: RaceSolve["events"]): RaceSolve => ({ id, name: id, color: "#000000", seconds, events });
@@ -18,6 +18,19 @@ describe("settledAt", () => {
 
   it("reads a recording without letters as filled or empty", () => {
     expect([...settledAt([[1_000, 0, 1], [2_000, 0, 1], [3_000, 1, 1], [4_000, 1, 0]])]).toEqual([[0, 1_000]]);
+  });
+});
+
+describe("a shared clip's lane", () => {
+  it("fills evenly to where the link says its solver stood, then on to their finish", () => {
+    const lane = { seconds: 40, pace: { at: 20, share: 0.4 } };
+    expect(clipProgress(lane, 10_000)).toBeCloseTo(0.2);
+    expect(clipProgress(lane, 20_000)).toBeCloseTo(0.4);
+    expect(clipProgress(lane, 30_000)).toBeCloseTo(0.7);
+    expect(clipProgress(lane, 40_000)).toBe(1);
+    // Finished by then, or no point on the link: even to the finish.
+    expect(clipProgress({ seconds: 20, pace: { at: 22, share: 1 } }, 10_000)).toBeCloseTo(0.5);
+    expect(clipProgress({ seconds: 20 }, 5_000)).toBeCloseTo(0.25);
   });
 });
 

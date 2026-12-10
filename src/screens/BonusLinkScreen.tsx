@@ -210,6 +210,8 @@ export function BonusLinkScreen() {
           puzzleKey={plus ? puzzleIdentity(board) : card?.identity ?? ""}
           shareId={race.id}
           names={race.names}
+          times={race.times}
+          pace={race.pace}
           shareRef={{ bonusDay: day }}
           onSolve={solve}
           locked={!plus}

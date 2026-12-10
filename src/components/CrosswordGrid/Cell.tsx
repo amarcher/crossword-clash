@@ -1,3 +1,4 @@
+import { ghostMarkStyle, splitGhostColors } from "../../lib/ghostMarks";
 import { memo } from "react";
 import type { PuzzleCell, CellState } from "../../types/puzzle";
 
@@ -50,7 +51,11 @@ interface CellProps {
   wordCompleteColor?: string;
   /** Stagger delay (ms) for the word-completion sweep */
   wordCompleteDelay?: number;
-  /** A race ghost has this square filled (race.ts): a folded corner in its colour, never a letter. */
+  /**
+   * A race ghost has this square filled (race.ts): a folded corner in its colour, never a letter.
+   * Several solvers on one board (the race dialog's "All solves") come as ghostMarks' joined value,
+   * each in a place of their own.
+   */
   ghostColor?: string;
 }
 
@@ -151,14 +156,10 @@ export const Cell = memo(function Cell({
       {/* A race ghost's square: a folded corner in its colour, never a fill (Andrew, 2026-11-16: the
           dot it replaced read as decoration). Bottom-right: the clue number has the top-left and a
           revealed square's mark the top-right. */}
-      {ghostColor && (
-        <span
-          aria-hidden="true"
-          data-ghost
-          className="pointer-events-none absolute right-0 bottom-0 opacity-85"
-          style={{ width: "max(6px, 30cqi)", height: "max(6px, 30cqi)", backgroundColor: ghostColor, clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }}
-        />
-      )}
+      {ghostColor &&
+        splitGhostColors(ghostColor).map(([slot, color]) => (
+          <span key={slot} aria-hidden="true" data-ghost data-ghost-slot={slot} className="pointer-events-none absolute opacity-85" style={{ ...ghostMarkStyle(slot), backgroundColor: color }} />
+        ))}
       {cellState?.letter && (
         <span
           aria-hidden="true"

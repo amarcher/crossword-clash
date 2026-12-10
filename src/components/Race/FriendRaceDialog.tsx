@@ -9,8 +9,9 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { formatDuration } from "../../lib/soloStats";
 import { formatShareDay } from "../../lib/shareBlock";
 import { replaySpeed, whiteCellCount } from "../../lib/race";
-import { firstToSquare, progressAt, raceLane, raceShareCode, raceShareOrder, raceShareMoment, RACE_SHOWN_AT_FIRST, runningOrder, squaresFirst, type RaceSolve } from "../../lib/friendRace";
+import { clipProgress, firstToSquare, progressAt, raceLane, raceShareCode, raceShareOrder, raceShareMoment, RACE_SHOWN_AT_FIRST, runningOrder, squaresFirst, type RaceSolve } from "../../lib/friendRace";
 import { cellsAt, dotsAt } from "../../lib/replayCells";
+import { ghostMarkStyle, joinGhostColors } from "../../lib/ghostMarks";
 import { buildPuzzleLink } from "../../lib/dailyChallenge";
 import { createReplayShare } from "../../lib/replayShare";
 import { SHARE_URL } from "../../lib/resultCard";
@@ -32,6 +33,12 @@ interface FriendRaceDialogProps {
    * squares it was first to, so a lane counts squares won and has no finish.
    */
   clip?: boolean;
+  /**
+   * The clip's solvers carry their real finish times (the link's `fin`): the
+   * clock runs to the slowest and a lane is whole, with its time, from its
+   * solver's finish. Before that it fills at the link's pace (clipProgress).
+   */
+  clipTimed?: boolean;
   /**
    * What a visitor who has not solved the puzzle does next (ChallengeScreen:
    * "Solve it yourself"). The dialog's one primary action; sharing steps back
@@ -87,7 +94,7 @@ const SLOT_LABEL = { mini: "menu.dailyMiniEyebrow", midi: "menu.dailyMidiEyebrow
  * that link carrying a clip of the grid filling in by who got there first,
  * and the solvers' names, so it reads the same to each of them. No letters.
  */
-export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, clip, cta, onForward, friendable, onAddFriend, onClose }: FriendRaceDialogProps) {
+export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, clip, clipTimed, cta, onForward, friendable, onAddFriend, onClose }: FriendRaceDialogProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -249,10 +256,11 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
                   </li>
                 ))}
                 {showBoth &&
-                  rest.map((other) => (
+                  rest.map((other, slot) => (
                     <li key={other.id} className="flex items-center gap-2.5">
-                      <span className="mx-0.5 size-5 shrink-0 overflow-hidden rounded-[3px] bg-surface ring-1 ring-inset ring-ink/25" aria-hidden="true">
-                        <span className="block size-full opacity-85" style={{ backgroundColor: other.color, clipPath: "polygon(100% 45%, 100% 100%, 45% 100%)" }} />
+                      {/* The mark where this solver's sits on the board. */}
+                      <span className="relative mx-0.5 size-5 shrink-0 overflow-hidden rounded-[3px] bg-surface ring-1 ring-inset ring-ink/25" style={{ containerType: "inline-size" }} aria-hidden="true">
+                        <span className="absolute opacity-85" style={{ ...ghostMarkStyle(slot), backgroundColor: other.color }} />
                       </span>
                       {t("friendRace.bothBody", { b: other.name })}
                     </li>
@@ -296,9 +304,14 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
               <ol className="grid gap-2">
                 {lanes.map(({ solve }, i) => {
                   // A clip's lanes run on squares won: it holds nobody's whole solve.
-                  const place = clip ? counts.filter((n, k) => n > counts[i] || (n === counts[i] && k < i)).length : order.indexOf(i);
-                  const done = !clip && ms >= solve.seconds * 1000;
-                  const p = clip ? (total > 0 ? counts[i] / total : 0) : progressAt(lanes[i], ms, total);
+                  const done = (!clip || !!clipTimed) && ms >= solve.seconds * 1000;
+                  const finished = (k: number) => !!clipTimed && ms >= lanes[k].solve.seconds * 1000;
+                  // A timed clip ranks whoever has finished by their time, then the rest by how far along they are; an untimed one by squares won.
+                  const rank = (k: number) => (clipTimed ? clipProgress(lanes[k].solve, ms) : counts[k]);
+                  const ahead = (k: number) =>
+                    finished(k) !== finished(i) ? finished(k) : finished(i) ? lanes[k].solve.seconds < solve.seconds || (lanes[k].solve.seconds === solve.seconds && k < i) : rank(k) > rank(i) || (rank(k) === rank(i) && k < i);
+                  const place = clip ? lanes.filter((_, k) => k !== i && ahead(k)).length : order.indexOf(i);
+                  const p = clip ? (clipTimed ? clipProgress(solve, ms) : total > 0 ? counts[i] / total : 0) : progressAt(lanes[i], ms, total);
                   const lit = Math.round(p * TRACK);
                   return (
                     <li key={solve.id} data-testid="race-lane">
@@ -334,7 +347,7 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
                             {counts[i]}
                           </span>
                         )}
-                        {!clip && (
+                        {(!clip || clipTimed) && (
                           <span className={`inline-flex min-w-9 items-center justify-end gap-0.5 tabular-nums ${done ? "font-bold text-ink" : "text-muted"}`}>
                             {done && <Check className="size-3.5" aria-hidden="true" />}
                             {done ? formatDuration(solve.seconds) : `${Math.floor(p * 100)}%`}
@@ -465,9 +478,15 @@ export function FriendRaceDialog({ puzzle, solves, letters, shareRef: givenRef, 
   );
 }
 
-/** Every other solver's filled squares as corner marks; a square two of them filled shows the first listed. */
+/** Every other solver's filled squares as marks, each solver in a place of their own on every square (ghostMarks). */
 function othersAt(others: readonly RaceSolve[], ms: number, width: number): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const other of others) for (const [key, color] of dotsAt(other, ms, width)) if (!out.has(key)) out.set(key, color);
-  return out;
+  const marks = new Map<string, (string | null)[]>();
+  others.forEach((other, slot) => {
+    for (const [key, color] of dotsAt(other, ms, width)) {
+      const at = marks.get(key) ?? others.map(() => null);
+      at[slot] = color;
+      marks.set(key, at);
+    }
+  });
+  return new Map([...marks].map(([key, colors]) => [key, joinGhostColors(colors)]));
 }
