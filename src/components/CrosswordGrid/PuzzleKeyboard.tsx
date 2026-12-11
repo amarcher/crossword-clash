@@ -2,7 +2,6 @@ import { useMemo, useRef, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { NavigationActions } from "./CrosswordGrid";
 import { nearestGrownKey } from "../../lib/keyTargets";
-import { noteCorrection, noteMiss, notePress } from "../../lib/typingLog";
 
 interface PuzzleKeyboardProps {
   actions: NavigationActions;
@@ -69,23 +68,12 @@ function usePressHandlers(disabled: boolean, likely: readonly string[] | undefin
         // A finger (not a mouse) on a letter next to a likely one, inside that key's grown target, means the likely one.
         const { likely, typeLetter } = aim.current;
         let letter = id;
-        let box = event.currentTarget.getBoundingClientRect();
         if (likely?.length && !likely.includes(id) && event.pointerType !== "mouse") {
           const keyboard = event.currentTarget.closest(".puzzle-keyboard");
           const boxes = likely.map((l) => keyboard?.querySelector(`[data-key="${l}"]`)?.getBoundingClientRect());
           const hit = nearestGrownKey(event.clientX, event.clientY, boxes);
-          if (hit >= 0) {
-            letter = likely[hit];
-            box = boxes[hit]!;
-            noteCorrection(id);
-          }
+          if (hit >= 0) letter = likely[hit];
         }
-        // Letters tell the typing log where in the key the finger landed.
-        notePress({
-          letter, at: event.timeStamp, source: "keys",
-          dx: box.width ? (event.clientX - box.left) / box.width - 0.5 : undefined,
-          dy: box.height ? (event.clientY - box.top) / box.height - 0.5 : undefined,
-        });
         if (letter === id) run();
         else typeLetter(letter);
       },
@@ -101,7 +89,6 @@ function usePressHandlers(disabled: boolean, likely: readonly string[] | undefin
         // The click of a touch that landed on the key next door.
         if (event.timeStamp - lastPointer.current < CLICK_AFTER_POINTER_MS) return;
         if (disabled) return;
-        if (id.length === 1) notePress({ letter: id, at: event.timeStamp, source: "click" });
         run();
       },
     });
@@ -113,9 +100,7 @@ export function PuzzleKeyboard({ actions, disabled = false, allowDelete = true, 
   const { t } = useTranslation();
   const press = usePressHandlers(disabled, likely, actions.inputLetter);
   return (
-    <div className="puzzle-keyboard" role="group" aria-label={t("keyboard.label")}
-      // A touch on the keyboard that found no key: the typing log counts it.
-      onPointerDown={(event) => { if (!disabled && !(event.target as Element).closest("button")) noteMiss(); }}>
+    <div className="puzzle-keyboard" role="group" aria-label={t("keyboard.label")}>
       {["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((row, index) => (
         <div className={`puzzle-keyboard-row puzzle-keyboard-row-${index}`} key={row}>
           {index === 2 && (

@@ -65,6 +65,14 @@ const app = (
 
 const rootEl = document.getElementById("root")!;
 
+// The typing log of builds 99-102 (a beta diagnostic, removed) left its records on the device.
+try {
+  localStorage.removeItem("crossword-clash:typing-log");
+  localStorage.removeItem("crossword-clash:typing-corrections");
+} catch {
+  // No storage, nothing to tidy.
+}
+
 // The content routes ship as prerendered HTML (scripts/prerender). When this
 // page is one of them, and the inline guard in that page kept its markup
 // (same route, English, no pending redirect), take the HTML over with

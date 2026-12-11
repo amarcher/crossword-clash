@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { notePress } from "../../lib/typingLog";
 
 interface NavigationActions {
   inputLetter: (letter: string) => void;
@@ -35,7 +34,6 @@ export function useGridNavigation(actions: NavigationActions) {
       // Letter input
       if (/^[a-zA-Z]$/.test(key)) {
         e.preventDefault();
-        notePress({ letter: key, at: e.timeStamp, source: "hardware" });
         a.inputLetter(key);
         return;
       }
