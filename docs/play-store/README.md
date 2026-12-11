@@ -276,7 +276,8 @@ Done by Claude, nothing submitted or rolled out:
   console and rolled out to internal testing with `whats-new-1.1.8.txt`, then
   promoted to production at 100% with the same notes and sent for review on
   Andrew's go-ahead. Version codes 49 and 50 were built and never uploaded
-  (they carried the typing log that iOS builds 99 to 102 tested).
+  (they carried the typing log that iOS builds 99 to 102 tested). Andrew
+  reported it live on Play the same day.
 
 ## Uploading without the API
 
