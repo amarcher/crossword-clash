@@ -272,6 +272,12 @@ Done by Claude, nothing submitted or rolled out:
   were not changed: the rebuilt Play tiles in the repo differ from the live
   ones only by a fresh capture.
 
+- **December 11, 2026:** 51 (1.1.8) built on the Studio, uploaded through the
+  console and rolled out to internal testing with `whats-new-1.1.8.txt`, then
+  promoted to production at 100% with the same notes and sent for review on
+  Andrew's go-ahead. Version codes 49 and 50 were built and never uploaded
+  (they carried the typing log that iOS builds 99 to 102 tested).
+
 ## Uploading without the API
 
 The play-publisher service-account key and `play-upload.mjs` live on the
