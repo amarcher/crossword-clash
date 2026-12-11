@@ -125,6 +125,23 @@ the three screenshot sets of ten rebuilt that day with `pnpm store:shots`
 archive tile failed to capture (fonts did not load) and is the 1.1.6 picture.
 State after the submit: WAITING_FOR_REVIEW.
 
+## 1.1.8 (December 11, 2026): sent for review with build 103
+
+On Andrew's go-ahead, through the App Store Connect API: version 1.1.8 created
+(release after approval) with build 103 and `whats-new-1.1.8.txt`; the
+description, promotional text, review notes and screenshots carried over from
+1.1.7 unchanged. Builds 99 to 102 were TestFlight builds with a typing log (a
+diagnostic page reached from Support); 103 is the first without it and the one
+that ships. State after the submit: WAITING_FOR_REVIEW.
+
+**Live on the App Store since December 11, 2026** (the public lookup shows
+version 1.1.8 released 2026-12-11T20:12:17Z).
+It is the current iOS release.
+
+After an upload, a build reaches testers only once it is added to the internal
+"Development" group (`POST /v1/betaGroups/{id}/relationships/builds`); 101 and
+102 sat unassigned until that was done by hand.
+
 ## Regenerating the screenshots (`pnpm store:shots`)
 
 Added November 18, 2026 with the two iPhone Duo sets (Apple requires Duo
