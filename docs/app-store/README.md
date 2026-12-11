@@ -134,6 +134,10 @@ description, promotional text, review notes and screenshots carried over from
 diagnostic page reached from Support); 103 is the first without it and the one
 that ships. State after the submit: WAITING_FOR_REVIEW.
 
+**Live on the App Store since December 11, 2026** (the public lookup shows
+version 1.1.8 released 2026-12-11T20:12:17Z).
+It is the current iOS release.
+
 After an upload, a build reaches testers only once it is added to the internal
 "Development" group (`POST /v1/betaGroups/{id}/relationships/builds`); 101 and
 102 sat unassigned until that was done by hand.
