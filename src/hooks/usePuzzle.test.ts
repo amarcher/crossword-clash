@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { puzzleReducer, initialState } from "./usePuzzle";
+import { puzzleReducer, initialState, TRAILING_LETTER_MS } from "./usePuzzle";
 import type { PuzzleState } from "./usePuzzle";
 import type { Puzzle } from "../types/puzzle";
 
@@ -137,7 +137,26 @@ describe("puzzleReducer", () => {
       expect(state.playerCells["0,0"]).toBeUndefined();
       expect(state.score).toBe(0);
       expect(state.selectedCell).toEqual(before.selectedCell);
-      expect(state.rejection).toEqual({ row: 0, col: 0, letter: "Z", seq: 1 });
+      expect(state.rejection).toMatchObject({ row: 0, col: 0, letter: "Z", seq: 1 });
+    });
+
+    it("drops the letter that was following a slip: right for the next square, close behind the refusal, never refused itself", () => {
+      // CAT across the top row: aiming for C-A, the solver hits X, and the A is already on its way.
+      const type = (s: PuzzleState, letter: string, at: number) => puzzleReducer(s, { type: "INPUT_LETTER", letter, at });
+      const slipped = type(loadedState(), "x", 1000);
+      expect(slipped.rejection?.seq).toBe(1);
+      const trailing = type(slipped, "a", 1000 + TRAILING_LETTER_MS - 1);
+      expect(trailing).toBe(slipped);
+      // Then the word as meant.
+      const fixed = type(type(trailing, "c", 3000), "a", 3200);
+      expect(fixed.playerCells["0,0"]?.letter).toBe("C");
+      expect(fixed.playerCells["0,1"]?.letter).toBe("A");
+      expect(fixed.rejection?.seq).toBe(1);
+      // Too late, it is a wrong letter like any other; so is any letter that is not the next one.
+      expect(type(slipped, "a", 1000 + TRAILING_LETTER_MS).rejection?.seq).toBe(2);
+      expect(type(slipped, "t", 1100).rejection?.seq).toBe(2);
+      // Only after a refusal at this square: a lone early letter is still refused.
+      expect(type(loadedState(), "a", 1000).rejection?.seq).toBe(1);
     });
 
     it("numbers refusals so a consumer can tell a new one from the last shown; the record is per puzzle", () => {
@@ -147,7 +166,7 @@ describe("puzzleReducer", () => {
       state = puzzleReducer(state, { type: "INPUT_LETTER", letter: "c" });
       expect(state.rejection?.seq).toBe(1);
       state = puzzleReducer(state, { type: "INPUT_LETTER", letter: "z" });
-      expect(state.rejection).toEqual({ row: 0, col: 1, letter: "Z", seq: 2 });
+      expect(state.rejection).toMatchObject({ row: 0, col: 1, letter: "Z", seq: 2 });
       expect(puzzleReducer(state, { type: "RESET" }).rejection).toBeNull();
       expect(puzzleReducer(state, { type: "LOAD_PUZZLE", puzzle: state.puzzle! }).rejection).toBeNull();
     });

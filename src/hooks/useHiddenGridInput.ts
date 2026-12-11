@@ -1,5 +1,4 @@
 import { useCallback, useRef, type FormEvent, type KeyboardEvent, type RefObject } from "react";
-import { notePress } from "../lib/typingLog";
 
 /**
  * The hidden input always holds this zero-width character, so a soft-keyboard
@@ -70,7 +69,6 @@ export function useHiddenGridInput(handlers: HiddenGridInputHandlers | null, opt
     if (!h || e.metaKey || e.ctrlKey || e.altKey) return;
     const key = e.key;
     if (/^[a-zA-Z]$/.test(key)) {
-      notePress({ letter: key, at: e.timeStamp, source: "hardware" });
       h.onLetter(key);
     } else if (key === "Backspace" || key === "Delete") {
       h.onErase();

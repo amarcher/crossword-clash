@@ -72,6 +72,29 @@ export interface Rejection {
   /** Upper-cased. */
   letter: string;
   seq: number;
+  /** When it was refused (ms): a letter close behind it may be its word's next letter, see `TRAILING_LETTER_MS`. */
+  at: number;
+}
+
+/**
+ * A slip is rarely one key: aiming for M-E and hitting N, the E is already on
+ * its way, and it used to be refused too, at the square still waiting for M:
+ * a shake, a wrong letter and in a room a second penalty for a key pressed
+ * correctly (Andrew's typing log, 2026-12-10: nine refusals of a letter that
+ * was right for the next square, each within 0.4 s of a slip). A letter this
+ * soon after a refusal at the same square that is the word's next open letter
+ * is dropped without a word: nothing is placed and nothing is refused.
+ */
+export const TRAILING_LETTER_MS = 400;
+
+/** The solution of the first square after (row, col) in its word that holds no correct letter. */
+function nextOpenLetter(puzzle: Puzzle, cells: Record<string, CellState>, row: number, col: number, direction: Direction): string | null {
+  const word = getWordCells(puzzle, row, col, direction);
+  const here = word.findIndex((c) => c.row === row && c.col === col);
+  for (const c of word.slice(here + 1)) {
+    if (!cells[`${c.row},${c.col}`]?.correct) return puzzle.cells[c.row][c.col].solution;
+  }
+  return null;
 }
 
 /**
@@ -372,11 +395,22 @@ function reduce(state: PuzzleState, action: PuzzleAction): PuzzleState {
         if (through >= 0) {
           return { ...state, typedThrough: state.typedThrough.slice(through + 1) };
         }
+        // The letter that was following a slip: see TRAILING_LETTER_MS.
+        const now = action.at ?? Date.now();
+        const last = state.rejection;
+        if (
+          last && last.row === row && last.col === col &&
+          now - last.at >= 0 && now - last.at < TRAILING_LETTER_MS &&
+          letter !== last.letter &&
+          letter === nextOpenLetter(state.puzzle, state.playerCells, row, col, state.direction)
+        ) {
+          return state;
+        }
         // Incorrect letter — refuse it (nothing is placed, the cursor stays)
         // and record the refusal for the flash and the wrong-letter count.
         return {
           ...state,
-          rejection: { row, col, letter, seq: (state.rejection?.seq ?? 0) + 1 },
+          rejection: { row, col, letter, seq: (state.rejection?.seq ?? 0) + 1, at: now },
         };
       }
 

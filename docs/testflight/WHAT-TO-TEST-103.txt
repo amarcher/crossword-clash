@@ -1,4 +1,7 @@
-This build (1.1.8, build 102) is build 100 plus one typing fix and one change to shared races.
+This build (1.1.8, build 103) is build 102 with one more typing change, and without the typing log (the Support page no longer links to it and nothing is recorded).
+
+Typing (new in 103)
+00. Slip on purpose: at an empty word, press a wrong key and then at once the word's second letter. Only the wrong key should shake; the second letter is dropped quietly, not counted as wrong. Press that second letter alone, or half a second later, and it still shakes.
 
 Typing (new in 102)
 0. Type fast with both thumbs. One touch should never type two letters: before, a touch near the line between two keys could type the key you pressed and then the one beside it, which shook at the next square.

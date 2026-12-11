@@ -8,7 +8,6 @@ import { useMultiplayer } from "../hooks/useMultiplayer";
 import { getCompletedClues, getCompletedCluesByPlayer, countCluesPerPlayer } from "../lib/gridUtils";
 import { saveMpSession, clearMpSession, touchMpSession } from "../lib/sessionPersistence";
 import { resolveRaceMode } from "../lib/gameSettings";
-import { nextOpenSolution, recordRefusal } from "../lib/typingLog";
 import type { Player, GameSettings, RaceMode } from "../types/game";
 import type { PlayerResult } from "../components/CompletionModal";
 import type { FinalStandings } from "../lib/finalStandings";
@@ -318,14 +317,6 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
     seenRejectionRef.current = rejection.seq;
     triggerReject(rejection.row, rejection.col);
     const solution = puzzle?.cells[rejection.row]?.[rejection.col]?.solution;
-    // The typing log: what was expected here and at the word's next open square.
-    if (puzzle && solution) {
-      recordRefusal({
-        typed: rejection.letter, expected: solution,
-        next: nextOpenSolution(puzzle, playerCells, rejection.row, rejection.col, direction),
-        mode: !multiplayerActive ? "solo" : sharedGrid ? "shared" : "async",
-      });
-    }
     if (!multiplayerActive) return;
     if (sharedGrid) {
       if (solution) multiplayer.broadcastWrongLetter(rejection.row, rejection.col, solution, rejection.letter, direction);

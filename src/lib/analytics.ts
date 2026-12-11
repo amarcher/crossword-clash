@@ -43,12 +43,6 @@ export type AnalyticsEvent =
   | "bonus_viewed"
   | "bonus_started"
   | "bonus_completed"
-  /** A letter autocheck refused, named for its likely cause (src/lib/typingLog.ts). Params `mode`, `gap_ms`, `input`. */
-  | "letter_refused_next"
-  | "letter_refused_repeat"
-  | "letter_refused_neighbour"
-  | "letter_refused_other"
-  | "letter_touch_corrected"
   /** A solver opened the Stats page from somewhere other than the account page. Param `from` (completion). */
   | "stats_opened"
   | "room_replay_opened"
